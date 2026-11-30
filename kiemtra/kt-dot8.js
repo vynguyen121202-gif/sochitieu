@@ -56,8 +56,8 @@ const tim=(db,f)=>db.txns.filter(f);
 const khop=(d,ten)=>{const t=F.bangTien(d);eq(t.cuoi,F.balAt(d),ten||'bảng (1)…(5) vẫn cộng về đúng số dư cuối tháng');};
 
 console.log('\nA · Mục mới Sinh nhật');
-eq([F.groupOf('gd_sn').id,F.labelOf('gd_sn')],['gd','Sinh nhật'],'gd_sn = Gia đình & hiếu hỉ › Sinh nhật');
-ok(F.codeList('chi').includes('gd_sn=Gia đình & hiếu hỉ › Sinh nhật'),'mã gd_sn có trong câu lệnh A.I');
+eq([F.groupOf('gd_sn').id,F.labelOf('gd_sn')],['gd','Sinh nhật'],'gd_sn = Gia đình & Mối quan hệ XH › Sinh nhật');
+ok(F.codeList('chi').includes('gd_sn=Gia đình & Mối quan hệ XH › Sinh nhật'),'mã gd_sn có trong câu lệnh A.I');
 
 console.log('\nB · Tách 56.000 = Cà phê 28.000 + Ứng trước 28.000');
 let db=so(); ctx.__set(db,T10);
@@ -65,7 +65,7 @@ let db=so(); ctx.__set(db,T10);
   F.splitStart('txn','1');
   eq(ctx.__sp().rows.map(r=>[r.code,r.a]),[['an_cafe',28000],['',28000]],'mở ra hai mục: nhóm cũ + một mục trống, chia đôi');
   let h=F.vSplit();
-  ok(h.includes('Ứng trước · nhận lại tiền mặt')&&h.includes('label="Gia đình &amp; hiếu hỉ"')&&h.includes('label="Sức khỏe"'),'ô chọn có MỌI nhóm chi + mục Ứng trước');
+  ok(h.includes('Ứng trước · nhận lại tiền mặt')&&h.includes('label="Gia đình &amp; Mối quan hệ XH"')&&h.includes('label="Sức khỏe"'),'ô chọn có MỌI nhóm chi + mục Ứng trước');
   ok(!h.includes('label="Lương"'),'dòng chi KHÔNG hiện nhóm thu');
   ok(/disabled onclick="splitSave\(\)"/.test(h),'mục chưa chọn nhóm → khóa nút Lưu');
   F.splitMa(1,'__ung'); h=F.vSplit();

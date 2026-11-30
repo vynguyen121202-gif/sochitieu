@@ -9,7 +9,7 @@ const GROUPS=[
  {id:'ld', sn:'Làm đẹp', k:'chi', n:'Làm đẹp & chăm sóc bản thân', c:'#B4709A', subs:[]},
  {id:'sk', k:'chi', n:'Sức khỏe', c:'#C07470', subs:[['sk_thuoc','Thuốc'],['sk_tpcn','Thực phẩm chức năng'],['sk_kham','Khám bệnh']]},
  {id:'gt', k:'chi', n:'Giải trí', c:'#C08F4E', subs:[['gt_dichoi','Đi chơi, du lịch'],['gt_phim','Phim, sách, game'],['gt_ban','Đi ăn với bạn bè']]},
- {id:'gd', sn:'Gia đình', k:'chi', n:'Gia đình & hiếu hỉ', c:'#A96A58', subs:[['gd_bome','Biếu bố mẹ'],['gd_cuoi','Cưới hỏi'],['gd_ma','Ma chay'],['gd_qua','Quà tặng'],['gd_sn','Sinh nhật']]},
+ {id:'gd', sn:'Gia đình', k:'chi', n:'Gia đình & Mối quan hệ XH', c:'#A96A58', subs:[['gd_bome','Biếu bố mẹ'],['gd_ae','Anh em'],['gd_cuoi','Cưới hỏi'],['gd_ma','Ma chay'],['gd_qua','Quà tặng'],['gd_sn','Sinh nhật']]},
  {id:'ht', k:'chi', n:'Học tập', c:'#7A9470', subs:[['ht_khoa','Khóa học'],['ht_sach','Sách'],['ht_thi','Thi chứng chỉ']]},
  {id:'tk', sn:'Tiết kiệm', k:'chi', n:'Tiết kiệm & đầu tư (tiền nhàn rỗi)', c:'#47897A', subs:[['tk_gui','Gửi tiết kiệm'],['tk_vang','Mua vàng']]},
  {id:'tt',  k:'chi', n:'Từ thiện', c:'#9A6B95', subs:[]},
@@ -780,15 +780,34 @@ function daCoTheoSoDu(t){
   });
   return co||Object.values(sg).some(v=>v===t.a);
 }
+/* Giữ bản đang dở ở tab Nhập (Vy 30/11/2026): chữ vừa dán và màn Kiểm tra chưa bấm Lưu nằm trong bộ nhớ trình
+   duyệt của máy, thoát app mở lại vẫn còn. KHÔNG phải sổ: chỉ máy này thấy, bấm Lưu hoặc Quay lại là xóa. */
+const NHAP_KHO='sochi:nhap', DAN_KHO='sochi:dan';
+let danNhap='', nhapLuc=0;
+function giuDan(v){danNhap=v; try{v?localStorage.setItem(DAN_KHO,v):localStorage.removeItem(DAN_KHO);}catch(e){}}
+function giuNhap(){try{
+  if(pending)localStorage.setItem(NHAP_KHO,JSON.stringify({luc:nhapLuc||Date.now(),pending,splCho,boQua}));
+  else localStorage.removeItem(NHAP_KHO);}catch(e){}}
+function layNhap(){try{
+  danNhap=localStorage.getItem(DAN_KHO)||'';
+  const d=JSON.parse(localStorage.getItem(NHAP_KHO)||'null');
+  if(d&&Array.isArray(d.pending)&&!pending){pending=d.pending; splCho=d.splCho||[]; boQua=d.boQua||[]; nhapLuc=d.luc||Date.now();}
+}catch(e){}}
+function boNhap(){pending=null; splCho=[]; nhapLuc=0; render();}
 function doPaste(){
-  const raw=document.getElementById('paste').value;
+  const raw=document.getElementById('paste').value; nhapLuc=0;
   splTuDan=[];
   const rows=parsePaste(raw);
   splCho=splTuDan.length?splDocDan():[];
   if(!rows.length&&!splCho.length){
     if(boQua.some(b=>b.so==='SPayLater')){pending=[];msg='';render();return;}
     flash('Chưa đọc được dòng nào. Mỗi dòng cần đủ: ngày | nguồn | chi/thu | số tiền | nội dung | nhóm | số dư | mã đối tác','err');return;}
-  const seen=new Set(DB.txns.map(fid)), have=new Set(), taken=new Set();
+  /* fid = ngày | số tiền | đối tác. Hai lần chuyển cùng ngày, cùng số tiền, cùng người là chuyện thường
+     (trà 15.000 sáng và chiều) → chỉ coi là MỘT khoản khi giờ và số dư cũng không khác nhau (Vy 30/11/2026).
+     Trước đây khớp fid là bỏ: dòng thứ hai cùng lần dán biến mất, dòng đã có trong sổ bị bỏ chọn. */
+  const khac=(x,t)=>(x.tm&&t.tm&&x.tm!==t.tm)||(x.b&&t.b&&x.b!==t.b);
+  const theoFid={}; DB.txns.forEach(x=>{(theoFid[fid(x)]=theoFid[fid(x)]||[]).push(x);});
+  const have={}, taken=new Set();
   pending=[];
   rows.forEach(t=>{
     t.w=walletOf(t); t.q=isQR(t);
@@ -801,8 +820,9 @@ function doPaste(){
       t.c=refineByTime(t.c,t.tm);
       if(t.c&&groupOf(t.c).k!==t.t)t.c='';
     }
-    const f=fid(t); if(have.has(f))return; have.add(f);
-    t.dup=seen.has(f)||daCoTheoSoDu(t); t.keep=!t.dup;
+    /* cùng lần dán: chỉ bỏ dòng A.I chép lặp y hệt (không khác giờ, không khác số dư) */
+    const f=fid(t); if((have[f]||[]).some(x=>!khac(x,t)))return; (have[f]=have[f]||[]).push(t);
+    t.dup=(theoFid[f]||[]).some(x=>!khac(x,t))||daCoTheoSoDu(t); t.keep=!t.dup;
     if(t.dup)t.warn='Đã có trong sổ, bỏ chọn sẵn';
     else{
       const old=findReplace(t,taken);
@@ -880,7 +900,7 @@ function commit(){
       .map(x=>splTra[x.k]&&!x.tra?Object.assign({},x,{tra:splTra[x.k]}):x);
     save();
     const nDrop=drop.size, nTach=Object.keys(splTra).length;
-    pending=null; splCho=[]; msg=''; cursor=new Date(); go('home'); autoBackup();
+    pending=null; splCho=[]; nhapLuc=0; giuDan(''); msg=''; cursor=new Date(); go('home'); autoBackup();
     const bao=[nDrop?'Đã thay '+nDrop+' khoản cũ bằng khoản mới.':'',
       hdMoi.length?'Đã ghi '+hdMoi.map(x=>splTen(x.k)).join(', ')+' vào tab Nợ.':'',
       nTach?'Đã tách '+nTach+' khoản thanh toán SPayLater theo món.':''].filter(Boolean).join(' ');
@@ -1070,6 +1090,7 @@ const coTach=t=>(t.t==='chi'||t.t==='thu')&&!t.debt;
    làm chuỗi đối chiếu BIDV gộp hai giao dịch khác nhau thành một */
 const maSg=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function splitStart(mode,ref){
+  if(mode==='pending')ghiNeo('rev-'+ref);
   const t=mode==='pending'?pending[ref]:DB.txns.find(x=>String(x.id)===ref);
   if(!t||!coTach(t))return;
   const nua=Math.round(t.a/2);
@@ -2813,10 +2834,10 @@ function splLichSu(){
 }
 /* bảng chọn nhóm hai bước, có hàng hay dùng và ô lọc */
 let picker=null;
-function openPicker(mode,ref,kind){ picker={mode,ref,kind:kind||'chi',g:'',q:''}; render(); }
+function openPicker(mode,ref,kind){ ghiNeo(mode==='pending'?'rev-'+ref:''); picker={mode,ref,kind:kind||'chi',g:'',q:''}; render(); }
 function closePicker(){ picker=null; render(); }
 function pickerStep(g){ picker.g=g; render(); }
-function pickerQ(v){ picker.q=v; render(); }
+function pickerQ(v){ picker.q=v; render(); const e=document.getElementById('pk-q'); if(e){e.focus(); try{e.setSelectionRange(v.length,v.length);}catch(_){}} }
 function pickCode(code){
   const pk=picker; picker=null;
   if(pk.mode==='pending')setCat(pk.ref,code);
@@ -2843,7 +2864,7 @@ function vPicker(){
       const hits=[];
       gs.forEach(g=>{ if(noAccent(g.n).indexOf(q)>=0)hits.push([g.id,g.n,g.c]);
         g.subs.forEach(([c2,n2])=>{ if(noAccent(n2).indexOf(q)>=0)hits.push([c2,g.n+' › '+n2,g.c]); }); });
-      h+=`<input class="rename" style="margin:0 0 10px" value="${esc(pk.q)}" placeholder="Gõ để lọc" oninput="pickerQ(this.value)">
+      h+=`<input id="pk-q" class="rename" style="margin:0 0 10px" value="${esc(pk.q)}" placeholder="Gõ để lọc" oninput="pickerQ(this.value)">
         <div class="panel">`+(hits.length?hits.map(([c2,n2,col])=>
         `<button class="src" style="width:100%;border:0;text-align:left" onclick="pickCode('${c2}')">
           <span><span class="spine" style="background:${gcA(col)};height:14px;display:inline-block;margin-right:8px"></span>${esc(n2)}</span></button>`).join('')
@@ -2854,7 +2875,7 @@ function vPicker(){
         h+=`<div class="stack-note"><span>HAY DÙNG</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px">`
           +top.map(c2=>`<button class="chip" style="margin-top:0;background:var(--tintb);border-color:var(--tintbd);color:var(--tinttx)" onclick="pickCode('${c2}')">${esc(labelOf(c2))}</button>`).join('')+`</div>`;
       }
-      h+=`<input class="rename" style="margin:0 0 10px" placeholder="Gõ để lọc" oninput="pickerQ(this.value)">
+      h+=`<input id="pk-q" class="rename" style="margin:0 0 10px" placeholder="Gõ để lọc" oninput="pickerQ(this.value)">
         <div class="grid3">`+gs.map(g=>
         `<button class="gtile" style="border-left-color:${gcA(g.c)}" onclick="${g.subs.length?`pickerStep('${g.id}')`:`pickCode('${g.id}')`}">${esc(g.sn||g.n)}</button>`).join('')+`</div>`;
     }
@@ -3809,6 +3830,7 @@ function vImport(){
           ask=pending.filter(needRep).length, hoiDu=pending.filter(needDu).length, hoiHoan=pending.filter(needHoan).length, hoiUng=pending.filter(needUng).length;
     const tatCa=pending.length&&on.length===pending.length;
     let h=`<h2>Kiểm tra trước khi lưu</h2>`;
+    if(nhapLuc)h+=`<div class="stack-note" style="margin:-4px 0 10px"><span>Bản kiểm tra dở từ ${new Date(nhapLuc).toTimeString().slice(0,5)} ${ddmm(iso(new Date(nhapLuc)))} — app đã giữ lại, chưa ghi vào sổ.</span></div>`;
     h+=khoiBoQua();
     /* hóa đơn SPayLater dán cùng lần: chờ bấm Lưu mới vào tab Nợ */
     if(splCho.length){const seGhi=splSeGhi();
@@ -3829,7 +3851,7 @@ function vImport(){
           tatCa?'bỏ chọn tất cả':'chọn tất cả'}</button></span></div>
       <div class="panel">`;
     pending.forEach((t,i)=>{
-      h+=`<div class="rev ${t.keep?'':'off'}">
+      h+=`<div class="rev ${t.keep?'':'off'}" id="rev-${i}">
         <button class="chk ${t.keep?'on':''}" onclick="tog(${i})" aria-label="Chọn">${t.keep?'✓':''}</button>
         <div class="tx-body"><div class="tx-n">${esc(t.n)}</div>
           <div class="tx-m">${t.d.slice(8,10)}/${t.d.slice(5,7)}${t.tm?' '+t.tm:''} · ${srcOf(t.s).n} · ${t.t==='thu'?'tiền vào':t.t==='mv'?'chuyển tiền':'tiền ra'}</div>
@@ -3905,13 +3927,13 @@ function vImport(){
     if(hoiUng)h+=`<div class="err">Còn ${hoiUng} khoản nhận lại tiền ứng chưa gắn khoản ứng (hoặc nhiều hơn số còn chờ).</div><div class="sp"></div>`;
     const nHD=splSeGhi().length;
     h+=`<button class="btn" ${(on.length||nHD)&&!miss&&!ask&&!hoiDu&&!hoiHoan&&!hoiUng?'':'disabled'} onclick="commit()">Lưu ${[on.length||!nHD?on.length+' giao dịch':'',nHD?nHD+' hóa đơn SPayLater':''].filter(Boolean).join(' · ')}</button>
-      <div class="sp"></div><button class="btn ghost" onclick="pending=null;splCho=[];render()">Quay lại</button>`;
+      <div class="sp"></div><button class="btn ghost" onclick="boNhap()">Quay lại</button>`;
     return h;
   }
   let h=`<h2>Dán kết quả đọc chi tiêu từ A.I</h2>
     <div class="stack-note"><span>Mở BIDV và ví, chụp các giao dịch trong ngày, thả vào chat của tháng, chép kết quả rồi dán xuống đây.</span></div>
     <div class="sp"></div>
-    <textarea id="paste" rows="7" placeholder="2026-08-22 10:07 | vi | chi | 20000 | Nạp data Viettel | hd_dt |  | 0900000000"></textarea>
+    <textarea id="paste" rows="7" oninput="giuDan(this.value)" placeholder="2026-08-22 10:07 | vi | chi | 20000 | Nạp data Viettel | hd_dt |  | 0900000000">${esc(danNhap)}</textarea>
     <div class="sp"></div><button class="btn" onclick="doPaste()">Đọc kết quả</button>`;
   h+=khoiBoQua();
   if(msg)h+=`<div class="${msgType==='ok'?'ok':'err'}">${esc(msg)}</div>`;
@@ -4865,13 +4887,13 @@ function payDebt(){
 }
 function tog(i){pending[i].keep=!pending[i].keep;render()}
 /* ngày hẹn cho dòng Cho mượn / Đi vay trong màn xem lại — lưu vào dòng chờ, KHÔNG vẽ lại */
-function setHanP(i,v){const h=dtRead(v,'toi');if(h===null)return;if(h)pending[i].han=h;else delete pending[i].han;}
+function setHanP(i,v){const h=dtRead(v,'toi');if(h===null)return;if(h)pending[i].han=h;else delete pending[i].han;giuNhap();}
 /* chọn hoặc bỏ chọn cả danh sách một lượt */
 function togAll(v){pending.forEach(t=>{t.keep=!!v});render()}
 function askSpend(i){const t=pending[i];t.t='chi';t.s='bidv';delete t.s2;t.decided=1;t.spend=true;t.c='';render()}
 function askKeep(i){const t=pending[i];t.decided=1;render()}
 function setName(i,v){const t=pending[i],s=String(v).trim().slice(0,60);
-  if(s){t.n=s;t.named=true;}else{t.n=t.n0||t.n;t.named=false;}}
+  if(s){t.n=s;t.named=true;}else{t.n=t.n0||t.n;t.named=false;}giuNhap();}
 function learn(t,code){
   if(!code)return;
   if(t.p)DB.rules['p:'+t.p]=code;
@@ -4879,7 +4901,7 @@ function learn(t,code){
 }
 function setCat(i,v){const t=pending[i];t.c=v;learn(t,v);save();render()}
 /* mục Sinh nhật: ghi sinh nhật của ai (Vy 24/11/2026) — để tổng kết năm biết đã mừng ai, bao nhiêu */
-function setAiP(i,v){const t=pending[i],s=String(v).trim().slice(0,40); if(s)t.ai=s; else delete t.ai;}
+function setAiP(i,v){const t=pending[i],s=String(v).trim().slice(0,40); if(s)t.ai=s; else delete t.ai;giuNhap();}
 function setAi(id,v){const t=DB.txns.find(x=>String(x.id)===id); if(!t)return;
   const s=String(v).trim().slice(0,40); if(s)t.ai=s; else delete t.ai; save(); render();}
 function reCat(id,v){const t=DB.txns.find(x=>String(x.id)===id);if(!t)return;t.c=v;learn(t,v);save();render()}
@@ -5073,9 +5095,21 @@ function render(){
   if(phu&&cuonNen===null){cuonNen=y; dich=0;}
   else if(!phu&&cuonNen!==null){if(!toTop)dich=cuonNen; cuonNen=null;}
   window.scrollTo(0, dich);
+  if(!phu&&!toTop)vaoNeo(); else if(toTop)neo=null;
   toTop=false;
+  giuNhap();
 }
 let cuonNen=null;
+/* Neo vị trí (Vy 30/11/2026): chọn nhóm cho một dòng ở màn Kiểm tra xong vẫn bị đẩy về đầu trang trên điện thoại.
+   Con số cuộn chưa đủ — bàn phím vừa đóng làm khung nhìn đổi cỡ, khối phía trên dòng đó co giãn. Nên nhớ DÒNG
+   đang chọn nằm cách mép trên bao nhiêu, đóng bảng chọn thì đặt dòng đó về đúng chỗ cũ, làm lại sau khi vẽ xong. */
+let neo=null;
+function ghiNeo(id){const e=id&&document.getElementById(id); neo=e?{id,top:e.getBoundingClientRect().top}:null;}
+function vaoNeo(){
+  if(!neo)return; const n=neo; neo=null;
+  const dat=()=>{const e=document.getElementById(n.id); if(e)window.scrollBy(0,e.getBoundingClientRect().top-n.top);};
+  dat(); if(window.requestAnimationFrame)requestAnimationFrame(dat); setTimeout(dat,350);
+}
 /* đổi tab hay đổi tháng mới cuộn lên đầu; bấm trong trang thì giữ nguyên chỗ đang xem */
 function go(t){msg='';tab=t;toTop=true;render();}
 function goTab(t){if(t!=='list'){filterCode='';selMode=false;selIds={};loc={nhom:[],nguon:[],tu:'',den:''};}delete open.lsNo;delete open.lns;go(t);}
@@ -5278,4 +5312,4 @@ try{
 try{const mq=window.matchMedia('(prefers-color-scheme: dark)');
   const on=()=>{applyTheme();render();};
   mq.addEventListener?mq.addEventListener('change',on):mq.addListener(on);}catch(e){}
-load().then(()=>{applyTheme();render();});
+load().then(()=>{applyTheme();layNhap();render();});

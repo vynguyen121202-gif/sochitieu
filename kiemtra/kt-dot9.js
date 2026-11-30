@@ -63,16 +63,16 @@ ctx.__row('3'); ok(F.vList().includes('chờ nhận lại 120.000')&&F.vList().i
 let p=[{d:'2026-11-08',tm:'14:20',t:'thu',a:150000,c:'thuno_ung',s:'bidv',n:'Bạn B chuyển tiền ăn',keep:true}];
 ctx.__pend(p);
 let h=F.vImport();
-ok(h.includes('Nhận lại cho khoản ứng nào?')&&h.includes('Khoản ứng đang chờ')&&h.includes('còn 120.000'),'tab Nhập: hộp bắt buộc, liệt kê khoản ứng đang chờ "còn 120.000"');
+ok(h.includes('Nhận lại cho khoản ứng nào?')&&h.includes('Khoản ứng đang chờ')&&h.includes('còn chờ 120.000'),'tab Nhập: hộp bắt buộc, liệt kê khoản ứng đang chờ "còn chờ 120.000"');
 ok(/class="btn" disabled onclick="commit\(\)"/.test(h),'chưa gắn → nút Lưu khóa');
 p[0].ungP='3'; ok(F.needUng(p[0]),'nhận 150.000 > còn 120.000 → VẪN bắt buộc sửa');
-ok(F.vImport().includes('nhiều hơn số còn chờ'),'báo "nhiều hơn số còn chờ"');
+ok(F.vImport().includes('Phần dư <b>30.000</b> là gì?'),'nhận dư 30.000 → hỏi phần dư là gì (đổi 30/11: chọn được Thu khác)');
 const n0=db.txns.length; F.commit(); eq(db.txns.length,n0,'nhận dư → KHÔNG lưu');
 p[0].a=120000; ok(!F.needUng(p[0]),'nhận đúng 120.000 → hợp lệ');
-ok(F.vImport().includes('khoản ứng đã nhận đủ ✓'),'hộp báo "khoản ứng đã nhận đủ ✓"');
+ok(F.vImport().includes('nhận 120.000</b><i>đủ ✓'),'hộp báo "nhận 120.000 · đủ ✓"');
 HOM='2026-11-08'; F.commit(); db=ctx.__db(); ctx.__set(db,T11);
 const ve=db.txns.find(x=>x.n==='Bạn B chuyển tiền ăn');
-eq(ve&&ve.ung,'3','lưu xong gắn đúng khoản ứng');
+eq(ve&&ve.ungDs,[{id:'3',a:120000}],'lưu xong gắn đúng khoản ứng (ungDs)');
 b=F.bangTien(T11);
 eq(b.choRong,0,'(4) về 0 khi nhận đủ');
 eq(b.tongRa,100000,'Thực chi vẫn 100.000');
@@ -88,7 +88,7 @@ p=[{d:'2026-11-07',t:'chi',a:50000,c:'muon_ung',s:'bidv',n:'Ứng tiền nước
 ctx.__pend(p); ok(!F.needUng(p[1]),'gắn được vào khoản ứng cùng lần nhập');
 F.commit(); db=ctx.__db(); ctx.__set(db,T11);
 const u=db.txns.find(x=>x.n==='Ứng tiền nước'), r=db.txns.find(x=>x.n==='Bạn trả tiền nước');
-ok(u&&r&&r.ung===String(u.id),'lưu xong: khoản nhận lại trỏ đúng id khoản ứng vừa ghi');
+ok(u&&r&&r.ungDs&&r.ungDs[0].id===String(u.id)&&r.ungDs[0].a===50000,'lưu xong: khoản nhận lại trỏ đúng id khoản ứng vừa ghi');
 eq(db.debts.length,0,'ứng trước qua tab Nhập KHÔNG tạo khoản nợ');
 
 console.log('\nD · SPayLater: đọc hóa đơn tháng 11 (11 món, 1.311.850, hạn 10/12)');

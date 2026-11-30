@@ -16,6 +16,7 @@ node kiemtra/chay-tat-ca.js
 | `kt-nhap-loi.js` | Tab Nhập: báo dòng dán hỏng, câu lệnh AI ở Cài đặt |
 | `kt-nhac-ghi-so.js` | Khối nhắc khi sổ lâu chưa cập nhật |
 | `kt-spl-nhap.js` | Tab Nhập: hóa đơn SPayLater chờ bấm Lưu, tự tách khoản thanh toán theo món, bắt trùng theo số dư |
+| `kt-dot10.js` | Ứng trước: nhận lại nhiều khoản (khoản cũ trước), dư thành Thu khác, không nhận lại nữa, vẫn chờ 3 ngày, ghi nhận lại tiền mặt; đổi lại dòng chuyển tiền bấm nhầm |
 | `kt-nhap-giu.js` | Tab Nhập: không bỏ khoản trùng ngày-số tiền-người khác giờ, giữ màn Kiểm tra khi thoát app, nhóm Gia đình & Mối quan hệ XH |
 
 Mỗi bài dựng `Date` giả nên kết quả không đổi theo ngày chạy.

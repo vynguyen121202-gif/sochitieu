@@ -18,7 +18,7 @@ globalThis.__f2={setAi,setAiP,commit,fixedOfGroup,applyBackup,vImport,needHoan,k
 globalThis.__mn=o=>{mNhap=Object.assign(mNhap,o);};
 globalThis.__msg=()=>msg;
 globalThis.__f={splitStart,splitSet,splitMa,splitThem,splitXoa,splitSave,vSplit,coTach,togTT,vList,
-  hoanUngVien,ganHoan,boHoan,daHoan,hoanGoc,balances,balAt,bangTien,spentOf,coCau,metrics,monthTx,monthRaw,groupOf,labelOf,codeList};`;
+  hoanUngVien,ganHoan,boHoan,daHoan,hoanGoc,balances,balAt,bangTien,spentOf,coCau,metrics,monthTx,monthRaw,groupOf,labelOf,codeList,openPicker,vPicker,pickCode,closePicker};`;
 const R=Date, FD=class extends R{constructor(...a){if(!a.length)super('2026-11-24T10:00:00');else super(...a);}
   static now(){return new R('2026-11-24T10:00:00').getTime();}};
 const el0={innerHTML:'',scrollIntoView(){},appendChild(){},click(){},remove(){},style:{},dataset:{},value:''};
@@ -65,8 +65,12 @@ let db=so(); ctx.__set(db,T10);
   F.splitStart('txn','1');
   eq(ctx.__sp().rows.map(r=>[r.code,r.a]),[['an_cafe',28000],['',28000]],'mở ra hai mục: nhóm cũ + một mục trống, chia đôi');
   let h=F.vSplit();
-  ok(h.includes('Ứng trước · nhận lại tiền mặt')&&h.includes('label="Gia đình &amp; Mối quan hệ XH"')&&h.includes('label="Sức khỏe"'),'ô chọn có MỌI nhóm chi + mục Ứng trước');
-  ok(!h.includes('label="Lương"'),'dòng chi KHÔNG hiện nhóm thu');
+  ok(h.includes('class="ch-pill')&&!h.includes('<select')&&h.includes("openPicker('split','1','chi')"),'mỗi mục là nút mở màn Chọn nhóm, không còn danh sách thả xuống (đổi 30/11)');
+  F.openPicker('split','1','chi'); let pk=F.vPicker();
+  ok(pk.includes('MỤC ĐẶC BIỆT KHI TÁCH')&&pk.includes("pickCode('muon_ung')")&&pk.includes('Ứng trước · chờ nhận lại'),'màn chọn có mục đặc biệt "Ứng trước · chờ nhận lại"');
+  ok(pk.includes('Gia đình')&&pk.includes('Sức khỏe')&&!pk.includes('>Lương<'),'màn chọn chỉ hiện nhóm chi');
+  F.pickCode('muon_ung'); eq(ctx.__sp().rows[1].code,'muon_ung','chọn xong → mục 2 là Ứng trước (muon_ung)');
+  ok(!F.vSplit().includes('ch-pill need" onclick="openPicker(\'split\',\'1\''),'nút mục 2 hết màu "cần chọn"');
   ok(/disabled onclick="splitSave\(\)"/.test(h),'mục chưa chọn nhóm → khóa nút Lưu');
   F.splitMa(1,'__ung'); h=F.vSplit();
   ok(!/disabled onclick="splitSave\(\)"/.test(h)&&h.includes('Tổng khớp 56.000.'),'chọn xong, tổng khớp → mở nút Lưu');
@@ -84,8 +88,10 @@ console.log('\nC · Tách 240.000 = Hoàn tiền 40.000 + Đổi tiền mặt 20
 db=so(); ctx.__set(db,T10);
 {const b0=F.balances();
   F.splitStart('txn','2'); let h=F.vSplit();
-  ok(h.includes('Đổi tiền mặt')&&!h.includes('Ứng trước · nhận lại'),'dòng thu có mục Đổi tiền mặt, không có Ứng trước');
-  ok(h.includes('label="Thu khác"')&&!h.includes('label="Ăn uống"'),'dòng thu chỉ hiện nhóm thu');
+  F.openPicker('split','1','thu'); let pk=F.vPicker();
+  ok(pk.includes("pickCode('__doi')")&&!pk.includes('Ứng trước'),'dòng thu: mục đặc biệt Đổi tiền mặt, không có Ứng trước');
+  ok(pk.includes('Thu khác')&&!pk.includes('>Ăn uống<'),'dòng thu chỉ hiện nhóm thu');
+  F.closePicker();
   F.splitSet(0,'40.000'); F.splitSet(1,'200.000'); F.splitMa(1,'__doi'); F.splitSave(); ctx.__set(db,T10);
   const p=tim(db,x=>x.sg&&x.d==='2026-10-20').map(x=>[x.t,x.c||'',x.s,x.s2||'',x.a]).sort();
   eq(p,[['mv','','tm','bidv',200000],['thu','tkhac_hoan','bidv','',40000]].sort(),'lưu thành Hoàn tiền 40.000 + Tiền mặt → BIDV 200.000');

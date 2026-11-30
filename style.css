@@ -882,3 +882,41 @@ h2.hl .tk-tag{flex:none}
 .tk-bang .ct-r.tot b.am{color:var(--brick)}
 .tk-bang .c3-r{border-left:0}
 .ls2-hd+.panel .tk-bang>.xo:first-child{border-top:0}
+
+/* ứng trước: nhận lại nhiều khoản, ghi nhận lại tiền mặt, không nhận lại nữa; đổi lại dòng chuyển tiền;
+   nút chọn nhóm ở màn tách nhiều mục (Vy duyệt phác thảo đợt 10, 30/11/2026) — tiền tố ung- */
+.ung-chk{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;margin-top:6px;border-radius:10px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);font:inherit;text-align:left;min-height:44px;transition:border-color .2s,box-shadow .2s,background .2s}
+.ung-chk.on{border-color:var(--jade);box-shadow:0 0 0 2px var(--tintbd);background:var(--tint)}
+.ung-bx{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--ink-3);display:grid;place-items:center;font-size:12px;color:var(--onacc);transition:background .2s,border-color .2s}
+.ung-chk.on .ung-bx{background:var(--jade);border-color:var(--jade)}
+.ung-t{flex:1;min-width:0;font-size:13px}
+.ung-m{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:2px}
+.ung-m small{color:var(--ink-3);font-size:11px}
+.ung-v{text-align:right;white-space:nowrap;font-size:12.5px}
+.ung-v b{font-weight:600}
+.ung-v i{font-style:normal;font-size:11px;color:var(--pos);font-weight:600;margin-left:6px}
+.ung-tong{display:flex;justify-content:space-between;gap:10px;margin-top:9px;font-size:12.5px;font-weight:600}
+.ung-nut{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.ung-nut button{display:inline-flex;align-items:center;min-height:40px;padding:8px 13px;border-radius:99px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;transition:background .2s,border-color .2s,color .2s}
+.ung-nut button.on{background:var(--jade);border-color:var(--jade);color:var(--onacc)}
+.ung-nut button.do{color:var(--brick)}
+.ung-nut button.do.on{background:var(--brick);border-color:var(--brick);color:var(--onacc)}
+.ung-o{display:flex;gap:8px;margin-top:8px}
+.ung-o input{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font:inherit;font-size:16px;min-width:0;width:100%;box-sizing:border-box}
+.ung-o input.so{text-align:right}
+.ung-kq{margin-top:9px;border-top:1px dashed var(--line);padding-top:8px}
+.ung-r{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:12.5px}
+.ung-r span{color:var(--ink-2)} .ung-r .am{color:var(--brick)} .ung-r .duong{color:var(--pos)} .ung-r .xam{color:var(--ink-3)}
+.ung-the{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.ung-the+.ung-the{margin-top:8px}
+.ung-h{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.ung-h small{display:block;color:var(--ink-3);font-size:11px;font-weight:400}
+.ung-con{color:var(--warntx);white-space:nowrap}
+.ung-chon{display:inline-block;font:inherit;font-size:12.5px;font-weight:500;padding:8px 12px;border-radius:999px;border:0;background:var(--warnbg);color:var(--warntx);margin-top:8px;min-height:36px}
+.ung-chon.da{background:var(--greybg);color:var(--ink)}
+.ch-pill{margin:0;min-height:44px;width:100%;text-align:left;border-radius:12px;padding:8px 12px;font-family:inherit;font-size:14px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+.ch-pill.need{background:var(--warnbg);border-color:var(--warnbd);color:var(--warntx)}
+.ch-pill.dac{border-style:dashed}

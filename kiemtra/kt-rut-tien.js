@@ -56,7 +56,7 @@ const so=()=>({v:15,txns:[
   ngayOK:{},chot:{},chotLS:[],nsChot:{},lichThu:{},batDau:'2026-10-01'});
 let db=so(); ctx.__set(db);
 {const nut=id=>{ctx.__mo(String(id));return F.vList();};
-  ok(nut(1).includes('Đây là rút tiền mặt')&&nut(1).includes('Ứng trước · nhận lại tiền mặt'),'dòng chi BIDV có hai nút mới');
+  ok(nut(1).includes('Đây là rút tiền mặt')&&nut(1).includes('Ứng trước · chờ nhận lại'),'dòng chi BIDV có hai nút: rút tiền mặt + Ứng trước · chờ nhận lại (đổi 30/11)');
   ok(!nut(3).includes('Đây là rút tiền mặt'),'dòng chi Tiền mặt KHÔNG có nút');
   ok(!nut(4).includes('Đây là rút tiền mặt'),'dòng Cho mượn KHÔNG có nút (gắn với sổ nợ)');
   ok(!nut(5).includes('Đây là rút tiền mặt'),'dòng thu KHÔNG có nút');

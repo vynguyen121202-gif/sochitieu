@@ -3961,7 +3961,7 @@ function vImport(){
     <div class="two">
       <div class="fld"><span>Loại</span><select id="mt" onchange="_mt=this.value;render()">
         ${[['chi','Chi'],['thu','Thu'],['mv','Chuyển nguồn'],['doi','Đổi tiền mặt']].map(([v,n])=>`<option value="${v}" ${_mt===v?'selected':''}>${n}</option>`).join('')}</select></div>
-      <div class="fld"><span>Số tiền</span><input id="ma" inputmode="text" placeholder="50k" value="${esc(mNhap.a)}" oninput="mNhap.a=this.value"></div>
+      <div class="fld"><span>Số tiền</span><input id="ma" inputmode="text" placeholder="50k" value="${esc(mNhap.a)}" oninput="mNhap.a=this.value" onchange="if(manualCode==='thuno_ung')render()"></div>
     </div>
     <div class="fld"><span>Nội dung</span><input id="mn" placeholder="${_mt==='mv'?'Rút tiền mặt':_mt==='doi'?'Đổi tiền mặt cho anh B':'Cà phê sáng'}" value="${esc(mNhap.n)}" oninput="mNhap.n=this.value"></div>
     ${_mt==='doi'?`<div class="dt-seg" id="mdoi" data-v="${mNhap.doi||'vao'}">
@@ -5094,6 +5094,7 @@ function addManual(){
   if(han===null){flash('Ngày hẹn chưa đúng — gõ dạng dd/mm/yy.','err');return;}
   const o={id:Date.now()+Math.random(),d:ngay,
     a,t:type,n:n||(type==='mv'?'Chuyển tiền':type==='doi'?'Đổi tiền mặt':'Giao dịch'),s:document.getElementById('msrc').value};
+  let themDu=null;   /* dòng Thu khác cho phần nhận dư tiền ứng */
   if(type==='doi'){
     /* đổi tiền mặt (Vy 17/10/2026): người khác chuyển vào → tiền mặt sang tài khoản; Vy chuyển đi → ngược lại */
     const tk=o.s; o.t='mv'; o.doi=1;
@@ -5107,13 +5108,17 @@ function addManual(){
       if(mNhap.hoan!=='khong'){if(!hoanDuoc(txById()[mNhap.hoan])){flash('Khoản chi gốc không còn trong sổ — chọn lại.','err');return;}
         o.hoan=mNhap.hoan;}}
     if(laNhanUng(o)){
-      const x=mNhap.ung&&txById()[mNhap.ung];
-      if(!x||!laUng(x)){flash('Chưa chọn khoản ứng trước được trả lại.','err');return;}
-      if(a>ungCon(x)){flash('Nhận '+money(a)+' nhiều hơn số còn chờ '+money(ungCon(x))+'.','err');return;}
-      o.ung=String(x.id);}}
+      /* chọn được nhiều khoản ứng, khoản cũ trước; dư thì Vy chọn "Thu khác" → 2 dòng (Vy 30/11/2026) */
+      const c=chiaUng(a,mUngDs()), ds=c.ds.filter(p=>p.a>0);
+      if(!c.dung){flash('Chưa chọn khoản ứng trước được trả lại.','err');return;}
+      if(c.du>0&&mNhap.ungDu!=='khac'){flash('Nhận '+money(a)+' nhiều hơn số còn chờ '+money(c.dung)+' — chọn "Thu khác" cho phần dư.','err');return;}
+      o.ungDs=ds;
+      if(c.du>0){o.a=c.dung; o.sg=maSg('s');
+        themDu={id:Date.now()+Math.random()+1,d:o.d,a:c.du,t:'thu',c:'tkhac',n:o.n,s:o.s,sg:o.sg};}}}
   const ngEl=document.getElementById('mng'), ng=ngEl?ngEl.value:'';
-  hoiChot({them:[o]},()=>{
-    DB.txns.push(o); noTuGD(o,han,ng); ganNg(o,ng);
+  const them=themDu?[o,themDu]:[o];
+  hoiChot({them},()=>{
+    DB.txns.push(...them); noTuGD(o,han,ng); ganNg(o,ng);
     manualCode=''; mNhap={a:'',n:'',s:'',d:'',han:''}; save();msg='';cursor=new Date();go('home');autoBackup();
   });
 }
@@ -5232,39 +5237,58 @@ function ungDuP(i){const t=pending[i]; t.ungDu=t.ungDu==='khac'?'':'khac'; rende
 /* phần dư "Thu khác": lưu thành 2 dòng chung sg, cùng giờ và số dư — vẫn là một lần nhận */
 function tachUngDu(t){const p=ungP(t), sg=maSg('s');
   return [splitDong(t,{code:'thuno_ung',a:p.dung},sg),splitDong(t,{code:'tkhac',a:p.du},sg)];}
+/* Hộp chọn khoản ứng — DÙNG CHUNG cho tab Nhập, tab Giao dịch (gắn sau khi lưu) và Ghi tay (Vy 30/11/2026),
+   để ba chỗ chia tiền giống hệt nhau: chọn được nhiều khoản, khoản cũ trước, dư thì Vy bấm "Thu khác".
+   o = {a, nhom:[{ten, ds:[{v,x,con}]}], chon:[v], phan:{v:a}, dung, du, duOn, fnChon:v=>'gọi()', fnDu:'gọi()', ghiDu} */
+function hopUng(o){
+  const nut=it=>{const on=o.chon.includes(it.v), a=o.phan[it.v]||0;
+    return '<button class="ung-chk'+(on?' on':'')+'" onclick="event.stopPropagation();'+o.fnChon(it.v)+'"><span class="ung-bx">'+(on?'✓':'')+'</span>'
+      +'<span class="ung-t">'+esc(it.x.n)+'<span class="ung-m"><small>'+ddmm(it.x.d)+' · còn chờ '+money(it.con)+'</small>'
+      +(on?'<span class="ung-v"><b>nhận '+money(a)+'</b><i>'+(a===it.con?'đủ ✓':a?'còn chờ '+money(it.con-a):'chưa tới lượt')+'</i></span>':'')
+      +'</span></span></button>';};
+  const co=o.nhom.some(g=>g.ds.length), soKhoan=Object.values(o.phan).filter(Boolean).length;
+  let h='<div class="ho-hop ho-bb" style="margin-top:0" onclick="event.stopPropagation()"><b>Nhận lại cho khoản ứng nào?</b> <span class="ho-req">bắt buộc · chọn được nhiều</span>'
+    +o.nhom.filter(g=>g.ds.length).map(g=>'<div class="ho-nh">'+g.ten+'</div>'+g.ds.map(nut).join('')).join('')
+    +(!co?'<div class="cat-meta" style="margin-top:6px"><span>Không có khoản ứng nào đang chờ. Ghi khoản ứng trước (Cho mượn › Ứng trước) rồi mới gắn được.</span></div>':'')
+    +(o.chon.length?'<div class="ung-tong"><span>Trả cho '+soKhoan+' khoản</span><span>'+money(o.dung)+(o.du?' · dư '+money(o.du):'')+'</span></div>':'')
+    +'</div>';
+  if(o.du>0&&o.dung>0)h+='<div class="du-hop" onclick="event.stopPropagation()">Các khoản đã chọn chỉ còn chờ <b>'+money(o.dung)+'</b>. Phần dư <b>'+money(o.du)+'</b> là gì?'
+    +'<div class="du-nut"><button class="'+(o.duOn?'on':'')+'" onclick="'+o.fnDu+'">Thu khác</button></div>'
+    +(o.duOn?'<div class="du-tach"><div class="du-r"><span>Nhận lại tiền ứng · '+soKhoan+' khoản</span><b class="du-vao">+'+money(o.dung)+'</b></div>'
+      +'<div class="du-r"><span>Thu khác</span><b class="du-vao">+'+money(o.du)+'</b></div>'
+      +'<div class="du-ghi">'+o.ghiDu+'</div></div>':'')+'</div>';
+  return h;
+}
+/* chia số tiền a cho các khoản ứng ĐÃ LƯU trong sổ (id), khoản cũ trước */
+function chiaUng(a,ids){
+  let con=a; const ds=[];
+  ids.map(id=>txById()[id]).filter(x=>x&&laUng(x)).sort((p,q)=>p.d.localeCompare(q.d))
+    .forEach(x=>{const v=Math.min(con,Math.max(0,ungCon(x))); ds.push({id:String(x.id),a:v}); con-=v;});
+  return {ds,dung:a-con,du:ds.length?con:0};
+}
+const ungSo=(bo)=>ungDangCho().filter(x=>!bo||String(x.id)!==String(bo)).map(x=>({v:String(x.id),x,con:ungCon(x)}));
 function khoiUngP(t,i){
   if(!laNhanUng(t)||!t.keep)return '';
-  const p=ungP(t), chon=ungChon(t), phan={}; p.ds.forEach(o=>{phan[o.v]=o.a;});
+  const p=ungP(t), phan={}; p.ds.forEach(o=>{phan[o.v]=o.a;});
   const cung=pending.map((x,j)=>({x,j})).filter(o=>o.j!==i&&o.x.keep&&laUng(o.x)).map(o=>({v:'p'+o.j,x:o.x,con:o.x.a}));
-  const so=ungDangCho().map(x=>({v:String(x.id),x,con:ungCon(x)}));
-  const nut=o=>{const on=chon.includes(o.v), a=phan[o.v]||0;
-    return '<button class="ung-chk'+(on?' on':'')+'" onclick="ungChonP('+i+',\''+o.v+'\')"><span class="ung-bx">'+(on?'✓':'')+'</span>'
-      +'<span class="ung-t">'+esc(o.x.n)+'<span class="ung-m"><small>'+ddmm(o.x.d)+' · còn chờ '+money(o.con)+'</small>'
-      +(on?'<span class="ung-v"><b>nhận '+money(a)+'</b><i>'+(a===o.con?'đủ ✓':a?'còn chờ '+money(o.con-a):'chưa tới lượt')+'</i></span>':'')
-      +'</span></span></button>';};
-  let h='<div class="ho-hop ho-bb" style="margin-top:0"><b>Nhận lại cho khoản ứng nào?</b> <span class="ho-req">bắt buộc · chọn được nhiều</span>'
-    +(cung.length?'<div class="ho-nh">Cùng lần nhập này</div>'+cung.map(nut).join(''):'')
-    +(so.length?'<div class="ho-nh">Khoản ứng đang chờ · cũ trước</div>'+so.map(nut).join(''):'')
-    +(!cung.length&&!so.length?'<div class="cat-meta" style="margin-top:6px"><span>Không có khoản ứng nào đang chờ. Ghi khoản ứng trước (Cho mượn › Ứng trước) rồi mới gắn được.</span></div>':'')
-    +(chon.length?'<div class="ung-tong"><span>Trả cho '+p.ds.filter(o=>o.a).length+' khoản</span><span>'+money(p.dung)+(p.du?' · dư '+money(p.du):'')+'</span></div>':'')
-    +'</div>';
-  if(p.du>0&&!p.loi)h+='<div class="du-hop">Các khoản đã chọn chỉ còn chờ <b>'+money(p.dung)+'</b>. Phần dư <b>'+money(p.du)+'</b> là gì?'
-    +'<div class="du-nut"><button class="'+(t.ungDu==='khac'?'on':'')+'" onclick="ungDuP('+i+')">Thu khác</button></div>'
-    +(t.ungDu==='khac'?'<div class="du-tach"><div class="du-r"><span>Nhận lại tiền ứng · '+p.ds.filter(o=>o.a).length+' khoản</span><b class="du-vao">+'+money(p.dung)+'</b></div>'
-      +'<div class="du-r"><span>Thu khác</span><b class="du-vao">+'+money(p.du)+'</b></div>'
-      +'<div class="du-ghi">Lưu sẽ thành 2 dòng, cùng giờ và số dư — vẫn là một lần nhận '+money(t.a)+'.</div></div>':'')+'</div>';
-  return '<div class="du-ngoai">'+h+'</div>';
+  return '<div class="du-ngoai">'+hopUng({a:t.a,nhom:[{ten:'Cùng lần nhập này',ds:cung},{ten:'Khoản ứng đang chờ · cũ trước',ds:ungSo()}],
+    chon:ungChon(t),phan,dung:p.dung,du:p.loi?0:p.du,duOn:t.ungDu==='khac',
+    fnChon:v=>"ungChonP("+i+",'"+v+"')",fnDu:'ungDuP('+i+')',
+    ghiDu:'Lưu sẽ thành 2 dòng, cùng giờ và số dư — vẫn là một lần nhận '+money(t.a)+'.'})+'</div>';
 }
-/* Ghi tay: tiền mặt (hay chuyển khoản) trả lại */
+/* Ghi tay: tiền mặt (hay chuyển khoản) trả lại — chọn nhiều khoản như tab Nhập */
+const mUngDs=()=>mNhap.ungs||(mNhap.ung?[mNhap.ung]:[]);
 function khoiUngTay(){
-  const a=parseAmt(mNhap.a||'')||0, so=ungDangCho();
-  return '<div class="ho-hop ho-bb" style="margin:4px 0 10px"><b>Nhận lại cho khoản ứng nào?</b> <span class="ho-req">bắt buộc</span>'
-    +(so.length?'<div class="ho-nh">Khoản ứng đang chờ</div>'+so.map(x=>hoanNut(x.n,ddmm(x.d)+' · ứng '+money(x.a),ungCon(x),mNhap.ung===String(x.id),"mUng('"+x.id+"')").replace('<b>','<b>còn ')).join('')
-      :'<div class="cat-meta" style="margin-top:6px"><span>Không có khoản ứng nào đang chờ.</span></div>')
-    +(mNhap.ung&&a>ungCon(txById()[mNhap.ung]||{a:0})?'<div class="ho-loi">Nhiều hơn số còn chờ — kiểm lại.</div>':'')+'</div>';
+  const a=parseAmt(mNhap.a||'')||0, chon=mUngDs(), c=chiaUng(a,chon), phan={}; c.ds.forEach(o=>{phan[o.id]=o.a;});
+  return '<div style="margin:4px 0 10px">'+hopUng({a,nhom:[{ten:'Khoản ứng đang chờ · cũ trước',ds:ungSo()}],chon,phan,
+    dung:c.dung,du:c.du,duOn:mNhap.ungDu==='khac',fnChon:v=>"mUng('"+v+"')",fnDu:'mUngDu()',
+    ghiDu:'Lưu sẽ thành 2 dòng cùng ngày: nhận lại tiền ứng và Thu khác.'})+'</div>';
 }
-function mUng(v){mNhap.ung=mNhap.ung===v?'':v;render();}
-/* tab Giao dịch: khoản nhận lại đã lưu mà chưa gắn */
+function mUng(v){const s=mUngDs().slice(), k=s.indexOf(v); if(k>=0)s.splice(k,1); else s.push(v);
+  mNhap.ungs=s; delete mNhap.ung; delete mNhap.ungDu; render();}
+function mUngDu(){mNhap.ungDu=mNhap.ungDu==='khac'?'':'khac'; render();}
+/* tab Giao dịch: khoản nhận lại đã lưu mà chưa gắn — chọn nhiều, bấm "Gắn" mới lưu */
+const ungGan={};   /* id dòng nhận lại → {ids:[], du:''} đang chọn, chưa lưu */
 function khoiUngL(t){
   if(laUng(t))return khoiUngTM(t);
   if(!laNhanUng(t)||t.xoa)return '';
@@ -5272,10 +5296,27 @@ function khoiUngL(t){
   if(ds.length)return `<div class="ho-hop" onclick="event.stopPropagation()"><b>Nhận lại cho:</b>
     ${ds.map(o=>`<div class="ung-r"><span>${esc(o.g.n)} · ${ddmm(o.g.d)}</span><b>${money(o.p.a)}</b></div>`).join('')}
     <button class="chk-btn" onclick="boUng('${t.id}')">Bỏ gắn</button></div>`;
-  const so=ungDangCho().filter(x=>ungCon(x)>=t.a);
-  return `<div class="ho-hop ho-bb" onclick="event.stopPropagation()"><b>Nhận lại cho khoản ứng nào?</b>
-    ${so.map(x=>hoanNut(x.n,ddmm(x.d)+' · ứng '+money(x.a),ungCon(x),false,"ganUng('"+t.id+"','"+x.id+"')").replace('<b>','<b>còn ')).join('')
-      ||'<div class="cat-meta" style="margin-top:6px"><span>Không có khoản ứng nào còn chờ đủ số này.</span></div>'}</div>`;
+  const id=String(t.id), g=ungGan[id]||{ids:[],du:''}, c=chiaUng(t.a,g.ids), phan={}; c.ds.forEach(o=>{phan[o.id]=o.a;});
+  const duoc=c.dung>0&&(!c.du||g.du==='khac');
+  return hopUng({a:t.a,nhom:[{ten:'Khoản ứng đang chờ · cũ trước',ds:ungSo(id)}],chon:g.ids,phan,dung:c.dung,du:c.du,duOn:g.du==='khac',
+      fnChon:v=>"ungGanChon('"+id+"','"+v+"')",fnDu:"ungGanDu('"+id+"')",ghiDu:'Gắn xong dòng này tách thành 2 dòng, cùng giờ và số dư — số dư không đổi.'})
+    +(g.ids.length?`<button class="btn" style="margin-top:10px" ${duoc?'':'disabled'} onclick="event.stopPropagation();ungGanLuu('${id}')">Gắn vào ${c.ds.filter(o=>o.a).length} khoản ứng</button>`:'');
+}
+function ungGanChon(id,v){const g=ungGan[id]=ungGan[id]||{ids:[],du:''}, k=g.ids.indexOf(v);
+  if(k>=0)g.ids.splice(k,1); else g.ids.push(v); g.du=''; render();}
+function ungGanDu(id){const g=ungGan[id]; if(g){g.du=g.du==='khac'?'':'khac'; render();}}
+function ungGanLuu(id){
+  const t=DB.txns.find(x=>String(x.id)===id), g=ungGan[id]; if(!t||!g)return;
+  const c=chiaUng(t.a,g.ids), ds=c.ds.filter(o=>o.a>0);
+  if(!c.dung){flash('Các khoản đã chọn không còn chờ đồng nào.','err');return;}
+  if(c.du>0&&g.du!=='khac'){flash('Nhận nhiều hơn số còn chờ — chọn "Thu khác" cho phần dư.','err');return;}
+  if(!c.du){t.ungDs=ds; delete t.ung; delete ungGan[id]; save(); flash('Đã gắn vào '+ds.length+' khoản ứng.','ok'); return;}
+  /* dư → tách dòng đã lưu thành 2 dòng: nhận lại tiền ứng + Thu khác (giữ id dòng đầu) */
+  const sg=t.sg||maSg('s');
+  const p1=Object.assign(splitDong(t,{code:'thuno_ung',a:c.dung},sg),{id:t.id,ungDs:ds}), p2=Object.assign(splitDong(t,{code:'tkhac',a:c.du},sg),{id:Date.now()+Math.random()});
+  delete p1.ung; delete p2.ung; delete p2.ungDs;
+  hoiChot({bo:[t],them:[p1,p2]},()=>{DB.txns=DB.txns.filter(x=>x!==t).concat([p1,p2]); delete ungGan[id]; save();
+    flash('Đã gắn '+money(c.dung)+' vào '+ds.length+' khoản ứng, '+money(c.du)+' ghi là Thu khác.','ok');});
 }
 function ganUng(rid,aid){const t=DB.txns.find(x=>String(x.id)===rid); if(!t)return; t.ung=aid; delete t.ungDs; save(); flash('Đã gắn vào khoản ứng trước.','ok');}
 function boUng(rid){const t=DB.txns.find(x=>String(x.id)===rid); if(!t)return; delete t.ung; delete t.ungDs; save(); render();}

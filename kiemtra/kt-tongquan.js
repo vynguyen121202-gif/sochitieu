@@ -107,7 +107,9 @@ ok(h.indexOf('class="alerts"')>=0,'có khối cảnh báo');
 ok(h.indexOf('CẦN XỬ LÝ')<0,'đã bỏ dòng tiêu đề "CẦN XỬ LÝ"');
 ok(h.indexOf('class="alerts"')<h.indexOf('Cơ cấu chi tiêu'),'cảnh báo nằm TRÊN Cơ cấu chi tiêu');
 ok(h.indexOf('class="alerts"')<h.indexOf('Tổng ngân sách khả dụng'),'cảnh báo nằm TRÊN khối ngân sách');
-ok(h.indexOf('vượt hạn mức')>=0,'có cảnh báo vượt hạn mức (Sức khỏe)');
+/* sổ mẫu: Sức khỏe vượt từ ngày 14 (khám răng 9 + thuốc 14) — trước đó tháng mới chưa có gì để vượt (lỗi chạy ngày 01/12) */
+if(nay.getDate()>=14)ok(h.indexOf('vượt hạn mức')>=0,'có cảnh báo vượt hạn mức (Sức khỏe)');
+else ok(h.indexOf('Sức khỏe vượt hạn mức')<0,'trước ngày 14: chưa có cảnh báo Sức khỏe vượt (đúng — chưa chi tới)');
 ok(h.indexOf('Tiền mặt')>=0&&h.indexOf('>Mặt ')<0,'thanh số dư ghi "Tiền mặt", không còn "Mặt"');
 ok(h.indexOf('Trung bình')>=0||h.indexOf('Đã chi')>=0,'ô tổng chi viết hoa đầu câu');
 ok(h.indexOf('TỔNG QUAN THÁNG NÀY')>=0,'có khối thực thu − thực chi (mục 8)');
@@ -178,8 +180,8 @@ ok(h.indexOf('Thấp hơn')<0,'KHÔNG báo khi tiêu ít hơn tháng trước');
   ok(h.indexOf('(1) + (2) − (3) − (4) − (5)')>=0,'Số dư hiện tại ghi công thức bằng ký hiệu (1)…(5)');
   ok(h.indexOf('<span class="ct-sy">4</span><span class="ct-t">Tiền cho vay ròng</span> <span class="ct-f">cho mượn − thu nợ</span>')>=0,'(4) Tiền cho vay ròng, chú thích "cho mượn − thu nợ"');
   ok(h.indexOf('<span class="ct-sy">5</span><span class="ct-t">Tiền vay mượn</span> <span class="ct-f">trả nợ − đi vay</span>')>=0,'(5) Tiền vay mượn, chú thích "trả nợ − đi vay"');
-  ok(['ct2','ct3','ct4','ct5'].every(k=>h.indexOf('class="xo ct-xo" data-k="'+k+'"')>=0||k==='ct4'||k==='ct5'),'(2) Thực thu, (3) Thực chi có nút xổ như bản cũ');
-  ok(h.indexOf('data-k="ct1"')<0,'(1) Số dư đầu tháng không có gì để xổ');
+  /* sổ mẫu: lương về ngày 5 — trước đó (2) Thực thu chưa có dòng nào để xổ */
+  if(nay.getDate()>=5)ok(['ct2','ct3','ct4','ct5'].every(k=>h.indexOf('class="xo ct-xo" data-k="'+k+'"')>=0||k==='ct4'||k==='ct5'),'(2) Thực thu, (3) Thực chi có nút xổ như bản cũ');  ok(h.indexOf('data-k="ct1"')<0,'(1) Số dư đầu tháng không có gì để xổ');
   ok(h.indexOf('Xem chi tiết</span></button>')>=0&&h.indexOf(' Cách tính</span>')<0,'nút "Cách tính" đổi thành "Xem chi tiết"');
   ok(h.indexOf('class="fold xct" style="margin-top:8px" onclick="toggle(\'hmcy\')"')>=0||h.indexOf('Hạn mức cần chú ý')<0,'Hạn mức cần chú ý có nút xổ');
   ok(h.indexOf('data-xo="hmcy" data-open="0"')>=0||h.indexOf('Hạn mức cần chú ý')<0,'Hạn mức cần chú ý THU GỌN mặc định');

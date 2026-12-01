@@ -45,7 +45,9 @@ ok(!h0.includes('class="dc'),'tháng đang chạy KHÔNG có thẻ Đã chi mớ
 ok(h0.includes('class="hero"'),'tháng đang chạy giữ ô Đã chi cũ');
 c.__set(soMau(),T1);
 const h1=F.vHome();
-ok(!h1.includes('id="sec-bal"'),'tháng đã qua KHÔNG có dải số dư hôm nay');
+/* đổi 01/12/2026 (phác thảo 11b): tháng đã qua CÓ dải số dư, nhưng là số CUỐI THÁNG đó, không phải hôm nay */
+ok(h1.includes('id="sec-bal"')&&h1.includes('Số dư cuối tháng ·'),'tháng đã qua: dải "Số dư cuối tháng" (số của tháng đó)');
+ok(!h1.includes('onclick="reconcile('),'tháng đã qua: không có nút đối chiếu số dư hôm nay');
 ok(!h1.includes('class="hero"'),'tháng đã qua KHÔNG còn ô Đã chi cũ');
 ok(h1.includes('class="dc"'),'tháng đã qua có thẻ Đã chi');
 ok(!h1.includes('₫'),'không có ký hiệu ₫');

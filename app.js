@@ -607,6 +607,7 @@ Quy ước:
 - nội dung: rút gọn thành nơi nhận hoặc mục đích dễ hiểu, bỏ số tài khoản và mã tham chiếu dài. Nếu thấy tên NGUYEN THI THAO VY trong nội dung thì bỏ tên đó đi, vì đó là tên tôi chứ không phải đối tác.
 - mã đối tác: số tài khoản của người nhận hoặc người gửi, hoặc số điện thoại nếu là nạp điện thoại. Không có thì để trống.
 - Nếu là chuyển tiền từ BIDV vào ví điện tử (nội dung có CASHIN hoặc tên ví), ghi mã nhóm là napvi.
+- Nếu là rút tiền từ ví điện tử về BIDV (nội dung kiểu "Rút ví điện tử MoMo", "rút tiền từ ví", "rút về ngân hàng"), ghi mã nhóm là rutvi — kể cả khi ảnh từ BIDV và số tiền màu xanh. Không dùng doitm cho trường hợp này.
 - Nếu người khác chuyển khoản vào để Vy đưa lại tiền mặt, hoặc Vy chuyển khoản đi để nhận lại tiền mặt (nội dung kiểu "nhờ rút tiền mặt", "đổi tiền mặt", "đưa tiền mặt"), ghi mã nhóm là doitm.
 - Nếu là rút tiền mặt ở ATM (nội dung có "rút tiền", "ATM", hoặc "Giao dịch thẻ" mà cùng giờ có thêm một dòng "Phí giao dịch thẻ"), ghi mã nhóm là ruttm. Dòng phí rút tiền đó ghi mã nhóm là hd_phi.
 - Nếu là thanh toán hóa đơn SPayLater / ShopeePay trả sau: để trống mã nhóm (app tự tách theo hóa đơn).
@@ -735,6 +736,11 @@ function parsePaste(raw){
     if(code==='napvi'){row.t='mv';row.s='bidv';row.s2='vi';row.c='';}
     /* rút tiền mặt ở ATM (Vy 24/11/2026): tiền chỉ đổi chỗ BIDV → Tiền mặt, không phải chi */
     else if(code==='ruttm'&&s0!=='tm'&&t==='chi'){row.t='mv';row.s=s0;row.s2='tm';row.c='';}
+    /* rút tiền từ ví điện tử về BIDV (Vy 01/12/2026): tiền đổi chỗ Ví → BIDV, không phải đổi tiền mặt.
+       Ảnh BIDV (dòng thu) giữ số dư — đó là số dư BIDV. Ảnh ví (dòng chi) bỏ số dư — đó là số dư ví,
+       để vào chuỗi BIDV thì báo đứt oan. */
+    else if(code==='rutvi'&&s0==='bidv'&&t==='thu'){row.t='mv';row.s='vi';row.s2='bidv';row.c='';}
+    else if(code==='rutvi'&&s0==='vi'&&t==='chi'){row.t='mv';row.s='vi';row.s2='bidv';row.c='';delete row.b;}
     /* đổi tiền mặt hộ người khác (Vy 17/10/2026): không phải thu hay chi, chỉ là tiền đổi chỗ */
     else if(code==='doitm'&&s0!=='tm'){row.t0=t;row.t='mv';row.doi=1;row.decided=1;if(t==='thu'){row.s='tm';row.s2=s0;}else{row.s=s0;row.s2='tm';}row.c='';}
     else if(validCode(code,t))row.c=code;
@@ -5354,8 +5360,11 @@ function saveFixed(){
   const mp=(document.getElementById('fxm').value||'').trim();
   const rec={name:n.slice(0,40),a,code,day:(day>=1&&day<=31)?day:0,mp,ma:fxAmt?1:0};
   if(fxEdit){
+    /* chỉ đổi tên / nhóm / mã nhận diện thì KHÔNG tính lại hạn mức Tiết kiệm (Vy 01/12/2026): tổng cố định
+       không đổi, mà tính lại thì hạn mức Tiết kiệm của tháng đang xem bị ghi đè âm thầm. */
+    const cu=fixedItems().find(x=>x.id===fxEdit), doiTien=!cu||cu.a!==a;
     DB.fixedItems=fixedItems().map(x=>x.id===fxEdit?Object.assign({},x,rec):x);
-    fxEdit=null; fxAmt=false; fxCode=''; balanceToSavings(); save(); flash('Đã cập nhật khoản cố định.','ok');
+    fxEdit=null; fxAmt=false; fxCode=''; if(doiTien)balanceToSavings(); save(); flash('Đã cập nhật khoản cố định.','ok');
   }else{
     DB.fixedItems=fixedItems().concat([Object.assign({id:'f'+Date.now()},rec)]);
     fxAmt=false; fxCode=''; balanceToSavings(); save(); flash('Đã thêm khoản cố định.','ok');

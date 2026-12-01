@@ -74,5 +74,19 @@ db=so(); db.chot={'2026-10':{luc:1,bidv:0,vi:0,tm:0,tong:0}}; ctx.__set(db);
 {F.doiRut('1',0);
   ok(!!ctx.__ch()&&db.txns.find(x=>x.id===1).t==='chi','tháng đã chốt: hỏi trước, chưa đổi sổ');}
 
+console.log('\nD · Rút tiền từ ví điện tử về BIDV (Vy 01/12/2026)');
+ok(F.promptText().includes('ghi mã nhóm là rutvi'),'câu lệnh A.I có quy tắc rutvi');
+ctx.__set({txns:[],debts:[],rules:{},opts:{}});
+{const r=doc('2026-11-30 11:40 | bidv | thu | 1000000 | Rút ví điện tử MoMo | rutvi | 2000000 | \n2026-11-30 11:40 | vi | chi | 1000000 | Rút về ngân hàng | rutvi | 5000 | ');
+  eq([r[0].t,r[0].s,r[0].s2,r[0].a,r[0].c,r[0].b,!!r[0].doi],['mv','vi','bidv',1000000,'',2000000,false],'ảnh BIDV: Ví → BIDV, giữ số dư BIDV, KHÔNG phải đổi tiền mặt');
+  eq([r[1].t,r[1].s,r[1].s2,'b' in r[1]],['mv','vi','bidv',false],'ảnh ví: Ví → BIDV, BỎ số dư (là số dư ví, không phải BIDV)');}
+{const r=doc('2026-11-30 11:40 | bidv | chi | 50000 | Gì đó | rutvi |  | \n2026-11-30 11:40 | tm | thu | 50000 | Gì đó | rutvi |  | ');
+  eq([r[0].t,r[0].c,r[1].t,r[1].c],['chi','','thu',''],'phủ định: dòng chi BIDV / dòng tiền mặt mang mã rutvi → không thành chuyển ví, để trống nhóm');}
+
+console.log('\nE · Sửa khoản cố định chỉ đổi nhóm → không đụng hạn mức Tiết kiệm');
+{const src=SRC_APP.slice(SRC_APP.indexOf('function saveFixed'),SRC_APP.indexOf('function delFixed'));
+  ok(/doiTien\)balanceToSavings\(\)/.test(src),'sửa khoản cố định: chỉ tính lại Tiết kiệm khi số tiền đổi');
+  ok((src.match(/balanceToSavings\(\)/g)||[]).length===2,'thêm khoản mới vẫn tính lại Tiết kiệm như cũ');}
+
 console.log('\n'+(loi?'✗ '+loi+' LỖI':'✓ ĐẠT HẾT'));
 process.exit(loi?1:0);

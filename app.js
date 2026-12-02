@@ -3481,7 +3481,7 @@ function khoiChot(){
     c.thieuNhom?`<button class="chk-btn" onclick="go('list')">Mở tab Giao dịch →</button>`:'');
   x+=DK(!c.dut.length,c.dut.length?`Chuỗi số dư BIDV còn <b>${c.dut.length}</b> chỗ đứt`:'Chuỗi số dư BIDV liền mạch',
     c.dut.length?`<div class="chot-m">${c.dut.map(g=>ddmm(g.d)+' lệch '+(g.gap<0?'−':'+')+money(Math.abs(g.gap))).join(' · ')} — có giao dịch BIDV chưa ghi hoặc ghi sai.</div>
-      <button class="chk-btn" onclick="jump('bal')">Xem chỗ đứt →</button>`
+      ${c.dut.map(g=>`<button class="chk-btn" onclick="jump('chain:${esc(g.key)}')">Xem chỗ đứt ${ddmm(g.d)}${g.tm?' '+g.tm:''} →</button>`).join('')}`
     :c.daOKChuoi.length?`<div class="chot-m">${c.daOKChuoi.length} chỗ lệch Vy đã xác nhận: ${c.daOKChuoi.map(g=>ddmm(g.d)+' '+(g.gap<0?'−':'+')+money(Math.abs(g.gap))).join(' · ')}</div>`:'');
   if(!c.du){
     const con=[c.trong.length?c.trong.length+' ngày trống':'',c.thieuNhom?c.thieuNhom+' giao dịch chưa có nhóm':'',
@@ -3919,7 +3919,13 @@ function vHome(){
   const thuNhap=sum(list.filter(t=>t.t==='thu'&&['luong','thuong','tkhac'].includes(groupOf(t.c).id)));
   const now=new Date(), cur=ym(cursor)===ym(now);
   const passed=cur?now.getDate():daysIn(cursor);
-  let h=cur?(nsCan()?khoiSangThang():chotCan()?khoiChot():(khoiNSXong()||khoiChot()))+khoiMucTieu():'';
+  let h=cur?(nsCan()?khoiSangThang():chotCan()?khoiChot():(khoiNSXong()||khoiChot())):'';
+  /* chỗ đứt chuỗi của tháng đang chờ chốt: khung soi nằm ngay dưới khối chốt sổ (Vy 02/12/2026 — trước đó
+     nó chỉ nằm trong phần cảnh báo của tháng đang chạy, tháng mới chưa có giao dịch thì không hiện, nên
+     không tới được nút "Sửa số dư") */
+  const cc0=cur&&open.chain&&chotCan(), chainTren=!!(cc0&&open.chain.slice(0,7)===cc0.k);
+  if(chainTren)h+='<div class="xow" data-xo="chain">'+chainPanel(open.chain)+'<div class="sp"></div></div>';
+  if(cur)h+=khoiMucTieu();
   const bal=balances(), chk=bidvCheck();
   const tongDu=SRC.reduce((s2,x)=>s2+(bal[x.id]||0),0);
   /* Dải số dư theo THÁNG ĐANG XEM (Vy duyệt phác thảo đợt 11b, 01/12/2026): tháng đang chạy lấy tới hôm nay,
@@ -3949,7 +3955,7 @@ function vHome(){
       if(al.length)h+=`<div class="alerts">`
         +al.map(a=>`<button class="al ${a.cls}" onclick="jump('${a.k}')">
           <span class="ic">${a.cls==='grey'?'i':'!'}</span><span class="al-tx">${a.t}</span><span>›</span></button>`).join('')+`</div>`;
-      if(open.chain)h+='<div class="xow" data-xo="chain">'+`<div class="sp"></div>`+chainPanel(open.chain)+'</div>';
+      if(open.chain&&!chainTren)h+='<div class="xow" data-xo="chain">'+`<div class="sp"></div>`+chainPanel(open.chain)+'</div>';
       /* bấm lời nhắc ứng trước → xổ khối "vẫn chờ / không nhận lại nữa" ngay dưới (Vy duyệt phác thảo đợt 10) */
       if(al.some(a=>a.k==='ung'))h+=`<div class="xow" data-xo="ungNhac" data-open="${open.ungNhac?1:0}">${khoiUngNhac()}</div>`;
     }

@@ -13,7 +13,8 @@ code+=`
 globalThis.__set=(db,cur)=>{DB=db;cursor=cur;tab='home';open={};msg='';pending=null;vhChon={};memoClear();};
 globalThis.__f={chainGaps,chainSuaB,chainPanel,chotLan,chotDoiChieu,khoiDoiChieuLai,khoiSoDu,nguonThang,balSrcAt,balances,
   fixedPaid,fixedOfGroup,dongCoDinh,fxChon,fxKhongL,bangTien,quyGiu,quyNguoi,khoiQuyBao,khoiQuy,nguoiNo,debtTotals,quyBoLuu,quyGopLuu,
-  vhNhom,vhXem,vhXong,vhK,vhGo,khoiVuot,noVuot,truVuot,avail,spentOf,vHome,alerts,thanhKhoan};
+  vhNhom,vhXem,vhXong,vhK,vhGo,khoiVuot,noVuot,truVuot,avail,spentOf,vHome,alerts,thanhKhoan,khoiChot,chotCan};
+globalThis.__chain=k=>{open.chain=k;};
 globalThis.__vh=()=>vhChon;globalThis.__msg=()=>msg;globalThis.__db=()=>DB;`;
 let HOM='2026-12-01';
 const R=Date, FD=class extends R{constructor(...a){if(!a.length)super(HOM+'T10:00:00');else super(...a);}
@@ -55,6 +56,13 @@ ok(sd&&sd.why==='sodu'&&sd.dung===2377000,'25/11 21:15: nhận ra số dư đọ
 ok(g.find(x=>x.d==='2026-11-26').mirror,'mốc 26/11 là lệch đi kèm — không báo riêng');
 ok(F.chainPanel(sd.key).includes('Sửa số dư thành 2.377.000'),'khung soi chuỗi có nút "Sửa số dư thành 2.377.000"');
 ok(F.alerts().some(a=>a.t.includes('Số dư ngân hàng 25/11 21:15 có thể bị đọc sai')),'cảnh báo ghi rõ "có thể bị đọc sai"');
+/* Vy 02/12: sang tháng 12 (chưa có giao dịch) thì cảnh báo tháng 11 không còn hiện — khối chốt sổ phải dẫn thẳng tới nút sửa */
+ctx.__set(db,T12);
+ok(F.khoiChot().includes("jump('chain:"+sd.key+"')"),'khối chốt sổ: nút "Xem chỗ đứt 25/11 21:15" mở đúng khung soi chuỗi (không chỉ cuộn tới dải số dư)');
+ctx.__chain(sd.key); {const hh=F.vHome();
+  eq(hh.split('Sửa số dư thành 2.377.000').length-1,1,'tháng 12 chưa có giao dịch: khung soi + nút sửa hiện đúng MỘT lần, ngay dưới khối chốt');
+  ok(hh.indexOf('sec-chain')>hh.indexOf('Xem chỗ đứt'),'khung soi nằm sau khối chốt sổ');}
+ctx.__set(db,T11);
 F.chainSuaB(sd.key); db=ctx.__db(); ctx.__set(db,T11);
 eq([db.txns[4].b,db.txns[4].a],[2377000,63000],'sửa xong: chỉ đổi số dư, số tiền giữ nguyên');
 eq(F.chainGaps().length,0,'chuỗi tháng 11 khớp hết');

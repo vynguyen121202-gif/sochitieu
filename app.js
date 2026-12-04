@@ -3144,9 +3144,10 @@ function khoiVuot(d){
     const tt=!c.k?'<small class="cho">chưa chọn</small>':c.k==='tru'?`<small>trừ hết vào ${th} · ${money(x.tru)}</small>`
       :bu?`<small class="${conBu<=0?'xong':''}">bù ${money(bu)}${x.tru?' · trừ '+money(x.tru):''}</small>`:'<small class="cho">chọn nhóm để bù</small>';
     h+=`<div class="vh-the"><button class="vh-hd" data-tg="${km}" aria-expanded="${mo}" onclick="toggle('${km}')">
-        <span class="t"><b>${esc(g.n)}</b>${tt}</span><span class="am">vượt ${money(g.v)}</span><span class="vh-mui">▾</span></button>
+        <span class="t"><b>${esc(g.n)}</b>${tt}</span>${/* số vượt CÒN LẠI sau khi bù (Vy 04/12/2026): vượt 500, bù 200 → "vượt 300" */
+        conBu>0?`<span class="am">vượt ${money(conBu)}</span>`:`<span class="vh-het">hết vượt</span>`}<span class="vh-mui">▾</span></button>
       <div class="xow" data-xo="${km}" data-open="${mo?1:0}"><div class="vh-than">
-      <div class="vh-meta">hạn mức còn dùng được ${money(g.b)} · đã chi ${money(g.chi)}${don?' · còn dồn từ trước '+money(don):''}</div>
+      <div class="vh-meta">hạn mức còn dùng được ${money(g.b)} · đã chi ${money(g.chi)}${bu?' · vượt ban đầu '+money(g.v):''}${don?' · còn dồn từ trước '+money(don):''}</div>
       <div class="vh-nut"><button class="${c.k==='bu'?'on':''}" onclick="vhK('${g.id}','bu')">Bù từ nhóm còn dư</button><button class="${c.k==='tru'?'on':''}" onclick="vhK('${g.id}','tru')">Trừ hết vào ${th}</button></div>
       <div class="xow" data-xo="${kk}" data-open="${c.k==='bu'?1:0}"><div class="vh-bu">
         ${q.du.length?'<div class="vh-goi">Chạm tên nhóm để bù hết phần có thể · gõ số để chỉnh</div>'+q.du.map(s=>{const con=s.a-vhDung(s.id,g.id), v=(c.ds||{})[s.id]||0, chon=v>0, tat=!chon&&(con<=0||conBu<=0);

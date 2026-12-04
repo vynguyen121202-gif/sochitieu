@@ -999,6 +999,7 @@ h2.hl .tk-tag{flex:none}
 .vh-hd .t small.cho{color:var(--amber);font-weight:600}
 .vh-hd .t small.xong{color:var(--pos);font-weight:600}
 .vh-hd .am{color:var(--brick);font-weight:700;font-size:13.5px;white-space:nowrap}
+.vh-hd .vh-het{color:var(--pos);font-weight:700;font-size:13.5px;white-space:nowrap}
 .vh-mui{flex:none;color:var(--ink-3);font-size:12px;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .vh-hd[aria-expanded="true"] .vh-mui{transform:rotate(180deg)}
 .vh-than{padding:0 12px 12px}

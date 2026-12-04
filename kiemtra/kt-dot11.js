@@ -221,5 +221,14 @@ eq(ctx.__xn(),{bidv:'y',vi:'y'},'"Khớp" của Tiền mặt bị bỏ vì số 
 eq(ctx.__db().offsets.length,0,'giữ lựa chọn KHÔNG ghi gì vào sổ');
 ctx.localStorage={getItem:()=>null,setItem(){},removeItem(){}};
 
+console.log('\n8 · Số vượt trên dòng thu gọn = phần còn lại sau khi bù (Vy 04/12/2026)');
+ctx.__set(db,T12); ctx.__vhDat({gd:{k:'bu',ds:{di:400000}},qa:{k:'bu',ds:{an:400000}}});
+{const h=F.khoiVuot(T11);
+  ok(/class="t"><b>Gia đình[\s\S]*?<\/span><span class="am">vượt 1\.600\.000<\/span>/.test(h),'Gia đình vượt 2.000.000, bù 400.000 → dòng thu gọn ghi "vượt 1.600.000"');
+  ok(!/class="t"><b>Gia đình[\s\S]*?<\/span><span class="am">vượt 2\.000\.000<\/span>/.test(h),'phủ định: KHÔNG còn ghi vượt 2.000.000 ở dòng thu gọn');
+  ok(h.includes('vượt ban đầu 2.000.000'),'phần xổ ra vẫn ghi "vượt ban đầu 2.000.000"');
+  ok(/class="t"><b>Quần áo[\s\S]*?<span class="vh-het">hết vượt<\/span>/.test(h),'Quần áo bù đủ → "hết vượt"');}
+ctx.__vhDat({});
+
 console.log('\n'+(loi?'✗ '+loi+' LỖI':'✓ ĐẠT HẾT'));
 process.exit(loi?1:0);

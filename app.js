@@ -3069,8 +3069,8 @@ function chotCan(){
 /* Vy bấm Khớp / Lệch cho từng nguồn — chỉ giữ trong phiên, chưa ghi vào sổ cho tới khi chốt */
 let chotXN={}, chotThat={};
 function khongTieu(d){DB.ngayOK=Object.assign({},DB.ngayOK||{});DB.ngayOK[d]=1;save();render();}
-function chotKhop(s,v){chotXN[s]=v;if(v==='y')delete chotThat[s];render();}
-function chotNhapThat(s,el){chotThat[s]=el.value;
+function chotKhop(s,v){chotXN[s]=v;if(v==='y'){delete chotThat[s];const c=chotCan();chotXNB[s]=c?c.bs[s]||0:0;}render();}
+function chotNhapThat(s,el){chotThat[s]=el.value;giuChot();
   /* chỉ cập nhật dòng lệch tại chỗ, không vẽ lại — vẽ lại thì mất con trỏ trong ô */
   const c=chotCan(), a=parseAmt(el.value), o=document.getElementById('chot-lech-'+s); if(!c||!o)return;
   o.innerHTML=isNaN(a)?'':chotLechTxt(a-(c.bs[s]||0));}
@@ -3086,7 +3086,7 @@ function chotDieuChinh(s){
   const k=a-(c.bs[s]||0); if(!k){chotKhop(s,'y');return;}
   DB.txns.push({id:Date.now()+Math.random(),d:c.cuoi,t:'dc',s,a:Math.abs(k),dir:k<0?'-':'+',
     n:'Điều chỉnh khi chốt sổ '+MONTH(c.thang.getMonth()).toLowerCase()});
-  chotXN[s]='y'; delete chotThat[s]; save(); flash('Đã ghi điều chỉnh '+(k<0?'−':'+')+money(Math.abs(k))+'.','ok');
+  chotXN[s]='y'; chotXNB[s]=a; delete chotThat[s]; save(); flash('Đã ghi điều chỉnh '+(k<0?'−':'+')+money(Math.abs(k))+'.','ok');
 }
 function chotSo(){
   const c=chotCan(); if(!c||!c.du)return;
@@ -3102,7 +3102,7 @@ function chotSo(){
   /* tk = số Vy hẹn chuyển vào tiết kiệm lúc chốt, từng nguồn. KHÔNG phải giao dịch: tiền thật đi
      ngày nào thì ghi ngày đó (Vy 27/11/2026). Trường tùy chọn — bản chốt cũ không có thì coi như chưa hẹn. */
   DB.chot[c.k]=Object.assign({},b,{goc:Object.assign({},b),tk:{ds:tk.ds,tong:tk.tong}},vq.vuot.length?{vuot:vuotGhi}:{});
-  chotXN={}; chotThat={}; ctkDS=[{a:null,s:'bidv'}]; ctkKhong=false; vhChon={};
+  chotXN={}; chotXNB={}; chotThat={}; ctkDS=[{a:null,s:'bidv'}]; ctkKhong=false; vhChon={};
   save(); flash('Đã chốt sổ '+MONTH(c.thang.getMonth()).toLowerCase()+'.','ok');
 }
 /* ---- bước 5 của chốt sổ: nhóm vượt hạn mức (Vy duyệt phác thảo đợt 11/11b, 01/12/2026) ----
@@ -3115,7 +3115,8 @@ function vhNhom(d){
   const vuot=[], du=[];
   FLEX().forEach(g=>{const b=avail(g.id,d), v=spentOf(g.id,d);
     if(v>b&&(bud(g.id,d)>0||fixedInGroup(g.id)>0))vuot.push({id:g.id,n:g.n,b,chi:v,v:v-b});
-    else if(b>v)du.push({id:g.id,n:g.n,a:b-v});});
+    /* Tiết kiệm KHÔNG là nguồn bù (Vy 04/12/2026): phần "còn dư" của nó là tiền chưa chuyển, chỉ có trên giấy */
+    else if(b>v&&g.id!=='tk')du.push({id:g.id,n:g.n,a:b-v});});
   return {vuot,du};
 }
 const vhBu=g=>{const c=vhChon[g]; return c&&c.k==='bu'?Object.values(c.ds||{}).reduce((s,x)=>s+x,0):0;};
@@ -3127,27 +3128,39 @@ function vhXong(d){const q=vhNhom(d);
 function vhXem(d){
   const sau=new Date(d.getFullYear(),d.getMonth()+1,1), k=ym(d), cu=DB.offsets;
   const them=[]; Object.entries(vhChon).forEach(([g,c])=>{if(c.k==='bu')Object.entries(c.ds||{}).forEach(([tu,a])=>{if(a>0)them.push({m:k,from:tu,to:g,a});});});
+  /* danh sách nhóm vượt lấy TRƯỚC khi thêm tạm phần bù: nhóm bù đủ thì hết "vượt", lấy sau sẽ sót nó (lỗi NaN 04/12) */
+  const ds=vhNhom(d).vuot;
   DB.offsets=(cu||[]).concat(them); memoClear();
-  const r={}; vhNhom(d).vuot.forEach(g=>{r[g.id]={no:noVuot(g.id,sau),tru:truVuot(g.id,sau)};});
+  const r={}; ds.forEach(g=>{r[g.id]={no:noVuot(g.id,sau),tru:truVuot(g.id,sau)};});
   DB.offsets=cu; memoClear(); return r;
 }
 function khoiVuot(d){
   const q=vhNhom(d), xem=vhXem(d), th=MONTH(new Date(d.getFullYear(),d.getMonth()+1,1).getMonth()).toLowerCase();
   let h='<div class="vh-ds">';
-  q.vuot.forEach(g=>{const c=vhChon[g.id]||{}, bu=vhBu(g.id), x=xem[g.id]||{no:0,tru:0}, kk='vh'+g.id, don=Math.max(0,x.no-(g.v-bu));
-    h+=`<div class="vh-the"><div class="vh-h"><div><b>${esc(g.n)}</b><small>hạn mức còn dùng được ${money(g.b)} · đã chi ${money(g.chi)}${don?' · còn dồn từ trước '+money(don):''}</small></div><b class="am">vượt ${money(g.v)}</b></div>
+  /* Vy duyệt phác thảo 12b (04/12/2026): mỗi nhóm vượt thu gọn một dòng (tên · tình trạng · vượt), bấm mới xổ;
+     chạm tên nhóm còn dư = điền hết phần bù được (vhChonNguon), gõ số để chỉnh, chạm lần nữa để bỏ */
+  q.vuot.forEach(g=>{const c=vhChon[g.id]||{}, bu=vhBu(g.id), x=xem[g.id]||{no:0,tru:0}, kk='vh'+g.id, km='vhm'+g.id,
+      don=Math.max(0,x.no-(g.v-bu)), conBu=g.v-bu, mo=!!open[km];
+    const tt=!c.k?'<small class="cho">chưa chọn</small>':c.k==='tru'?`<small>trừ hết vào ${th} · ${money(x.tru)}</small>`
+      :bu?`<small class="${conBu<=0?'xong':''}">bù ${money(bu)}${x.tru?' · trừ '+money(x.tru):''}</small>`:'<small class="cho">chọn nhóm để bù</small>';
+    h+=`<div class="vh-the"><button class="vh-hd" data-tg="${km}" aria-expanded="${mo}" onclick="toggle('${km}')">
+        <span class="t"><b>${esc(g.n)}</b>${tt}</span><span class="am">vượt ${money(g.v)}</span><span class="vh-mui">▾</span></button>
+      <div class="xow" data-xo="${km}" data-open="${mo?1:0}"><div class="vh-than">
+      <div class="vh-meta">hạn mức còn dùng được ${money(g.b)} · đã chi ${money(g.chi)}${don?' · còn dồn từ trước '+money(don):''}</div>
       <div class="vh-nut"><button class="${c.k==='bu'?'on':''}" onclick="vhK('${g.id}','bu')">Bù từ nhóm còn dư</button><button class="${c.k==='tru'?'on':''}" onclick="vhK('${g.id}','tru')">Trừ hết vào ${th}</button></div>
       <div class="xow" data-xo="${kk}" data-open="${c.k==='bu'?1:0}"><div class="vh-bu">
-        ${q.du.length?q.du.map(s=>{const con=s.a-vhDung(s.id,g.id), v=(c.ds||{})[s.id]||0;
-          return `<div class="vh-src"><span class="l">${esc(s.n)}<small>còn dư ${money(con)}</small></span>
+        ${q.du.length?'<div class="vh-goi">Chạm tên nhóm để bù hết phần có thể · gõ số để chỉnh</div>'+q.du.map(s=>{const con=s.a-vhDung(s.id,g.id), v=(c.ds||{})[s.id]||0, chon=v>0, tat=!chon&&(con<=0||conBu<=0);
+          return `<div class="vh-src${chon?' chon':''}${tat?' tat':''}">
+            <button class="vh-cb" ${tat?'disabled':''} aria-pressed="${chon}" onclick="vhChonNguon('${g.id}','${s.id}')">
+              <span class="vh-o">✓</span><span class="l">${esc(s.n)}<small>${con<=0&&!chon?'hết dư':'còn dư '+money(con)}</small></span></button>
             <input inputmode="numeric" placeholder="0" value="${v?money(v):''}" class="${v>con?'loi':''}" onchange="vhGo('${g.id}','${s.id}',this.value)"></div>`;}).join('')
+          +`<div class="vh-con"><span>${conBu>0?'Còn phải bù':conBu<0?'Bù nhiều hơn phần vượt':'Đã bù đủ phần vượt'}</span><b class="${conBu===0?'du':''}">${conBu?money(Math.abs(conBu)):'✓'}</b></div>`
           :'<div class="cat-meta"><span>Tháng này không nhóm nào còn dư để bù.</span></div>'}
-        ${bu>g.v?`<div class="ho-loi">Bù ${money(bu)} nhiều hơn phần vượt ${money(g.v)}.</div>`:''}
       </div></div>
       ${c.k?`<div class="vh-kq">${bu?`<div class="vh-r"><span>Đã bù</span><b class="duong">${money(bu)}</b></div>`:''}
         <div class="vh-r"><span>Trừ vào hạn mức ${th}</span><b class="am">${money(x.tru)}</b></div>
         ${x.no>x.tru?`<div class="vh-r"><span>Dồn tiếp sang tháng sau nữa</span><b class="am">${money(x.no-x.tru)}</b></div>`:''}</div>`:''}
-    </div>`;});
+    </div></div></div>`;});
   const bu=q.vuot.reduce((s,g)=>s+vhBu(g.id),0), tru=q.vuot.reduce((s,g)=>s+(xem[g.id]||{}).tru,0),
     don=q.vuot.reduce((s,g)=>s+Math.max(0,(xem[g.id]||{}).no-(xem[g.id]||{}).tru),0), con=q.vuot.filter(g=>{const c=vhChon[g.id]; return !(c&&(c.k==='tru'||vhBu(g.id)>0));}).length;
   h+=`</div><div class="vh-tong"><div class="vh-r"><span>Bù trong tháng</span><b class="duong">${money(bu)}</b></div>
@@ -3165,6 +3178,31 @@ function vhK(g,k){
   vhVe();
 }
 function vhGo(g,tu,v){const c=vhChon[g]=vhChon[g]||{k:'bu',ds:{}}, a=parseAmt(v)||0; if(a>0)c.ds[tu]=a; else delete c.ds[tu]; vhVe();}
+/* chạm tên nhóm còn dư: điền số nhỏ hơn giữa phần dư còn lại của nhóm đó và phần vượt còn chưa bù; chạm lần nữa thì bỏ */
+function vhChonNguon(g,tu){
+  const c=vhChon[g]=vhChon[g]||{k:'bu',ds:{}}, ch=chotCan(); if(!ch)return;
+  if(c.ds[tu]){delete c.ds[tu]; vhVe(); return;}
+  const q=vhNhom(ch.thang), s=q.du.find(x=>x.id===tu), gv=q.vuot.find(x=>x.id===g); if(!s||!gv)return;
+  const a=Math.min(s.a-vhDung(tu,g), gv.v-vhBu(g)); if(a>0)c.ds[tu]=a; vhVe();
+}
+/* Giữ các bước chốt sổ đang làm dở (Vy 04/12/2026): Khớp/Lệch, số tiết kiệm, lựa chọn bù/trừ — thoát app mở lại vẫn còn.
+   Giống bản Kiểm tra ở tab Nhập: nằm trong bộ nhớ trình duyệt của máy này, KHÔNG phải sổ; chốt xong là xóa.
+   "Khớp" chỉ được giữ nếu số dư nguồn đó vẫn đúng bằng lúc bấm — sổ đổi thì phải bấm lại. */
+const CHOT_KHO='sochi:chot';
+let chotXNB={};
+function giuChot(){try{
+  const c=chotCan();
+  if(!c){localStorage.removeItem(CHOT_KHO);return;}
+  const vhm={}; Object.keys(open).forEach(k=>{if(k.slice(0,3)==='vhm'&&open[k])vhm[k]=1;});
+  localStorage.setItem(CHOT_KHO,JSON.stringify({k:c.k,xn:chotXN,xnB:chotXNB,that:chotThat,ctk:ctkDS,khong:ctkKhong,vh:vhChon,vhm}));
+}catch(e){}}
+function layChot(){try{
+  const d=JSON.parse(localStorage.getItem(CHOT_KHO)||'null'), c=chotCan();
+  if(!d||!c||d.k!==c.k)return;
+  chotThat=d.that||{}; chotXNB=d.xnB||{}; chotXN={};
+  Object.entries(d.xn||{}).forEach(([s,v])=>{if(v!=='y'||chotXNB[s]===(c.bs[s]||0))chotXN[s]=v;});
+  if(Array.isArray(d.ctk)&&d.ctk.length)ctkDS=d.ctk; ctkKhong=!!d.khong; vhChon=d.vh||{}; Object.assign(open,d.vhm||{});
+}catch(e){}}
 /* ---- bước 4 của chốt sổ: số chuyển vào Tiết kiệm & Đầu tư (Vy duyệt 27/11/2026) ----
    Mặc định MỘT dòng (BIDV); thêm dòng cho nguồn khác, mỗi nguồn một lần. Không dòng nào được vượt số
    dư cuối tháng của nguồn đó. Gõ số chỉ đổi phần tử tại chỗ, KHÔNG gọi render() (mất chữ đang gõ). */
@@ -3216,6 +3254,7 @@ function ctkKetQua(c){
     vuot:co.some(r=>r.a>(c.bs[r.s]||0))};
 }
 function ctkVe(){
+  giuChot();
   const kq=document.getElementById('ctk-kq'), bt=document.getElementById('ctk-bt'), nt=document.getElementById('ctk-note');
   const c=chotCan(); if(!kq||!bt||!c)return;
   const s=tongKet(c.thang), daCK=sum(monthTx(c.thang).filter(t=>t.t==='chi'&&groupOf(t.c).id==='tk'));
@@ -5477,7 +5516,7 @@ function render(){
   window.scrollTo(0, dich);
   if(!phu&&!toTop)vaoNeo(); else if(toTop)neo=null;
   toTop=false;
-  giuNhap();
+  giuNhap(); giuChot();
 }
 let cuonNen=null;
 /* Neo vị trí (Vy 30/11/2026): chọn nhóm cho một dòng ở màn Kiểm tra xong vẫn bị đẩy về đầu trang trên điện thoại.
@@ -5822,4 +5861,4 @@ try{
 try{const mq=window.matchMedia('(prefers-color-scheme: dark)');
   const on=()=>{applyTheme();render();};
   mq.addEventListener?mq.addEventListener('change',on):mq.addListener(on);}catch(e){}
-load().then(()=>{applyTheme();layNhap();render();});
+load().then(()=>{applyTheme();layNhap();layChot();render();});

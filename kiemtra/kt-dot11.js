@@ -13,9 +13,9 @@ code+=`
 globalThis.__set=(db,cur)=>{DB=db;cursor=cur;tab='home';open={};msg='';pending=null;vhChon={};memoClear();};
 globalThis.__f={chainGaps,chainSuaB,chainPanel,chotLan,chotDoiChieu,khoiDoiChieuLai,khoiSoDu,nguonThang,balSrcAt,balances,
   fixedPaid,fixedOfGroup,dongCoDinh,fxChon,fxKhongL,bangTien,quyGiu,quyNguoi,khoiQuyBao,khoiQuy,nguoiNo,debtTotals,quyBoLuu,quyGopLuu,
-  vhNhom,vhXem,vhXong,vhK,vhGo,khoiVuot,noVuot,truVuot,avail,spentOf,vHome,alerts,thanhKhoan,khoiChot,chotCan};
+  vhNhom,vhXem,vhXong,vhK,vhGo,khoiVuot,vhChonNguon,giuChot,layChot,noVuot,truVuot,avail,spentOf,vHome,alerts,thanhKhoan,khoiChot,chotCan};
 globalThis.__chain=k=>{open.chain=k;};
-globalThis.__vh=()=>vhChon;globalThis.__msg=()=>msg;globalThis.__db=()=>DB;`;
+globalThis.__vh=()=>vhChon;globalThis.__vhDat=v=>{vhChon=v;};globalThis.__xn=(v,b)=>{if(v!==undefined){chotXN=v;chotXNB=b;}return chotXN;};globalThis.__msg=()=>msg;globalThis.__db=()=>DB;`;
 let HOM='2026-12-01';
 const R=Date, FD=class extends R{constructor(...a){if(!a.length)super(HOM+'T10:00:00');else super(...a);}
   static now(){return new R(HOM+'T10:00:00').getTime();}};
@@ -191,6 +191,35 @@ const vh=ctx.__vh(); Object.entries(vh).forEach(([gg,c])=>{if(c.k==='bu')Object.
 ctx.__set(db,T12);
 eq([F.noVuot('qa',T12),F.noVuot('gd',T12),F.truVuot('gd',T12)],[150000,2000000,500000],'sau khi chốt: tháng 12 trừ Quần áo 150.000, Gia đình trừ 500.000 / còn dồn');
 const T1=new Date(2027,0,1); eq(F.noVuot('gd',T1)>0,true,'Gia đình tháng 12 trừ không hết → dồn tiếp sang tháng 1');
+
+console.log('\n7 · Bước 5 bản 12b (Vy 04/12/2026)');
+db=goc([{id:1,d:'2026-11-03',t:'chi',a:900000,c:'qa',s:'bidv',n:'Áo'},
+  {id:2,d:'2026-11-04',t:'chi',a:300000,c:'an',s:'bidv',n:'Ăn'},
+  {id:3,d:'2026-11-05',t:'chi',a:100000,c:'di',s:'bidv',n:'Xăng'},
+  {id:4,d:'2026-11-06',t:'chi',a:2500000,c:'gd',s:'bidv',n:'Đám cưới'}],
+  {budgets:{qa:500000,an:1000000,di:500000,gd:500000,tk:2000000},batDau:'2026-11-01',opens:{bidv:9000000,vi:0,tm:0}});
+ctx.__set(db,T12); ctx.__vhDat({});
+q=F.vhNhom(T11);
+ok(!q.du.some(x=>x.id==='tk'),'Tiết kiệm (chưa chuyển 2.000.000) KHÔNG nằm trong nhóm còn dư để bù');
+F.vhChonNguon('qa','an'); eq(ctx.__vh().qa.ds,{an:400000},'chạm Ăn uống cho Quần áo → tự điền 400.000 (đủ phần vượt, nhỏ hơn 700.000 còn dư)');
+{const h=F.khoiVuot(T11); ok(!h.includes('NaN'),'Quần áo bù đủ → dòng tổng KHÔNG còn NaN');
+  ok(h.includes('Đã bù đủ phần vượt'),'hiện "Đã bù đủ phần vượt"');
+  ok(/class="t"><b>Gia đình[^<]*<\/b><small class="cho">chưa chọn/.test(h),'dòng thu gọn của nhóm chưa chọn ghi "chưa chọn"');
+  ok(h.includes('data-xo="vhmgd" data-open="0"'),'mỗi nhóm vượt thu gọn mặc định');}
+F.vhChonNguon('gd','an'); eq(ctx.__vh().gd.ds,{an:300000},'chạm Ăn uống cho Gia đình → chỉ còn 300.000 (700.000 − 400.000 Quần áo đã lấy)');
+F.vhChonNguon('gd','di'); eq(ctx.__vh().gd.ds,{an:300000,di:400000},'chạm thêm Di chuyển → điền 400.000, bù tiếp');
+F.vhChonNguon('gd','an'); eq(ctx.__vh().gd.ds,{di:400000},'chạm Ăn uống lần nữa → bỏ chọn');
+F.vhChonNguon('qa','di'); eq(ctx.__vh().qa.ds,{an:400000},'phủ định: Quần áo đã bù đủ → chạm thêm nhóm khác không điền gì');
+/* giữ lựa chọn khi thoát app */
+const kho={}; ctx.localStorage={getItem:k=>k in kho?kho[k]:null,setItem:(k,v)=>{kho[k]=String(v);},removeItem:k=>{delete kho[k];}};
+const bs=F.chotCan().bs;
+ctx.__xn({bidv:'y',vi:'y',tm:'y'},{bidv:bs.bidv,vi:bs.vi||0,tm:999});
+F.giuChot(); ok(!!kho['sochi:chot'],'lựa chọn chốt sổ được ghi vào bộ nhớ máy');
+ctx.__vhDat({}); ctx.__xn({},{}); F.layChot();
+eq(ctx.__vh(),{qa:{k:'bu',ds:{an:400000}},gd:{k:'bu',ds:{di:400000}}},'mở lại app: lựa chọn bù vẫn còn');
+eq(ctx.__xn(),{bidv:'y',vi:'y'},'"Khớp" của Tiền mặt bị bỏ vì số dư đã khác lúc bấm — phải bấm lại');
+eq(ctx.__db().offsets.length,0,'giữ lựa chọn KHÔNG ghi gì vào sổ');
+ctx.localStorage={getItem:()=>null,setItem(){},removeItem(){}};
 
 console.log('\n'+(loi?'✗ '+loi+' LỖI':'✓ ĐẠT HẾT'));
 process.exit(loi?1:0);

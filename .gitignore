@@ -17,6 +17,7 @@ so-chi-tieu*.json
 # Ghi chú làm việc riêng của Vy — KHÔNG đẩy lên vì kho này công khai.
 # Vẫn nằm ở máy và Claude Code vẫn đọc bình thường.
 CLAUDE.md
+lich-su.md
 .claude/
 
 # Hai file nay CO SO LIEU THAT va TEN NGUOI NHA nuong san ben trong (luong tung ky,

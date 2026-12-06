@@ -62,12 +62,12 @@ ok(h.includes('ns-do')&&h.includes('Góp trước tháng 12')&&h.includes('ns-ch
 ok(h.includes('ns-mo-di')&&!h.includes("toggle('nsxthu')"),'chưa góp: các dòng khác mờ, chưa có nút xổ');
 ok(!E('(nsMo("tv"),nsHop)'),'chưa góp thì KHÔNG mở được hộp khấu trừ');
 E("nsMo('gop')"); h=E('nsHopGop()');
-ok(h.includes('Mục tiêu A')&&h.includes('Tháng này không góp'),'hộp góp: có mục tiêu và nút "Tháng này không góp"');
-E("nsChon=nsMTDs().find(x=>x.ten==='Mục tiêu A').id"); h=E('nsHopGop()');
+ok(h.includes('Mục tiêu A')&&h.includes('Xong · tháng này không góp'),'hộp góp: có mục tiêu và nút "Xong · tháng này không góp"');
+const idA=E("nsMTDs().find(x=>x.ten==='Mục tiêu A').id");
 ok(h.includes('Chia đều tới hạn '+M(1000000)),'chia đều tới hạn 01/2027: 2.000.000 ÷ 2 tháng = 1.000.000');
-E("nsNhap='2.500.000'"); h=E('nsHopGop()');
-ok(h.includes('Nhiều hơn số còn phải góp')&&/ns-luu" onclick="nsLuuMT\(\)" disabled/.test(h),'góp nhiều hơn số còn phải góp → báo lỗi, khóa Lưu');
-E("nsNhap='1.000.000';nsLuuMT()"); s=E('nsSo(nsThang())');
+E("nsG.mt['"+idA+"']=2500000"); h=E('nsHopGop()');
+ok(h.includes('Nhiều hơn số còn thiếu '+M(2000000))&&/ns-luu" onclick="nsGopLuu\(\)" disabled/.test(h),'góp nhiều hơn số còn phải góp → báo lỗi, khóa Lưu');
+E("nsG.mt['"+idA+"']=1000000;nsGopLuu()"); s=E('nsSo(nsThang())');
 eq([s.st,s.gop,s.conGop],[1,1000000,4000000],'lưu góp 1.000.000 → bước Khấu trừ, còn lại sau góp 4.000.000');
 h=E('vLapNS()');
 ok(h.includes('Khấu trừ hạn mức bị vượt')&&h.includes('1 nhóm đang vượt'),'dòng "Khấu trừ hạn mức bị vượt" đỏ: 1 nhóm đang vượt');

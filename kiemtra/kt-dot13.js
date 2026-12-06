@@ -71,7 +71,7 @@ ok(!h.includes('ls2-dau')&&!h.includes('dongLapNS'),'trong tab không có nút �
 ok(!/Phân bổ theo mẫu|Lấy y hệt tháng|Đặt lại hạn mức|NGUỒN KHẢ DỤNG|setB\(/.test(h),'bảng cũ đã bỏ: không "Phân bổ theo mẫu", "Lấy y hệt tháng", "Đặt lại", "NGUỒN KHẢ DỤNG", ô gõ hạn mức');
 ok(h.includes('Cách theo dõi từng nhóm')&&h.includes("toggleRoll('an')")&&h.includes('theo nhịp tiêu'),'giữ công tắc cộng dồn / theo nhịp tiêu ở khối "Cách theo dõi từng nhóm"');
 ok(!h.includes("toggleRoll('muon')"),'Cho mượn vẫn không có chip cộng dồn');
-E("nsMo('gop');nsChon='g1';nsNhap='1.000.000';nsLuuMT()");
+E("nsMo('gop');nsG.mt['g1']=1000000;nsGopLuu()");
 ok(E('vLapNS()').includes('nsxgop')&&E('vBudget()').includes('nsxgop'),'góp ở tab Ngân sách → nút ở Tổng quan thấy cùng bản nháp (dòng Góp đã xổ được ở cả hai)');
 E("nsMo('tv');nsChonKy('qa',1);nsLuuTV()");
 let s=E('nsSo(nsThang())'); eq([s.st,s.tra],[2,1000000],'chọn trừ hết Quần áo 1.000.000 → bước Hạn mức');

@@ -1093,6 +1093,18 @@ h2.hl .tk-tag{flex:none}
 .ns-tv b{font-size:13.5px;color:var(--pos)}
 .ns-tv.thuong{background:none;padding:2px 0 0;color:var(--ink-2)}
 .ns-dr{margin-top:5px;font-size:11.5px;padding:5px 8px;border-radius:8px;background:var(--tint);color:var(--tinttx)}
+/* SPayLater trong bước lập hạn mức (phác thảo 19) */
+.ns-spl-so{color:var(--vitx);font-weight:600}
+.ns-tom .ns-spl-t>span:first-child,.ns-tom .ns-spl-t b{color:var(--vitx)}
+.ns-sp{margin-top:6px;border-radius:9px;background:var(--vibg);color:var(--vitx);font-size:12px;overflow:hidden}
+.ns-sp>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:none;color:inherit;font:inherit;font-size:12px;padding:6px 9px;min-height:36px;text-align:left;cursor:pointer}
+.ns-sp small{font-size:11px;opacity:.85}
+.ns-sp-mon{padding:0 9px 6px 18px}
+.ns-sp-mon div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px dashed var(--line);font-size:11.5px}
+.ns-chua{margin:8px 0 4px;padding:9px 10px;border-radius:12px;background:var(--warnbg);color:var(--warntx);font-size:12px;line-height:1.45}
+.ns-chua-h{display:flex;align-items:center;gap:8px;margin-top:7px}
+.ns-chua-h>span{flex:1;min-width:0}
+.ns-chua select{min-height:40px;border-radius:10px;border:1px solid var(--warntx);background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:4px 6px;max-width:170px}
 .ns-kyc{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:8px}
 .ns-kyc button{min-height:48px;padding:5px 2px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:12px;line-height:1.25;transition:all .2s}
 .ns-kyc button b{display:block;font-size:12.5px}

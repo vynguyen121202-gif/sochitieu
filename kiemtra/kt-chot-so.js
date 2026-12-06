@@ -307,7 +307,7 @@ console.log('\nD5 · Cho mượn không phải khoản hạn mức (Vy 11/10/202
   HOM='2026-10-05'; const db=so(); db.batDau='2026-09-01'; db.income=15000000; db.budgets={an:1000000};
   db.txns.push({id:nid++,d:'2026-10-02',t:'chi',a:500000,c:'muon',s:'bidv',n:'Cho bạn mượn'});
   ctx.__set(db,T10); ctx.__tab('budget'); const h=F.vBudget(); ctx.__tab('home');
-  ok(h.includes('Hạn mức Ăn uống'),'tab Ngân sách vẫn có ô hạn mức Ăn uống');
+  ok(h.includes("toggleRoll('an')"),'tab Ngân sách vẫn có chip cộng dồn cho Ăn uống (ô gõ hạn mức đã bỏ ở phác thảo 18)');
   ok(!h.includes('Hạn mức Cho mượn')&&!h.includes("setB('muon'")&&!h.includes("toggleRoll('muon')"),'KHÔNG có ô hạn mức, KHÔNG có chip cộng dồn cho Cho mượn');
   ok(!h.includes('Hạn mức Trả nợ'),'Trả nợ cũng không có ô hạn mức');
   ok(F.vHome().includes('Tiền cho vay ròng'),'tiền cho mượn vẫn hiện ở dòng (4) Tiền cho vay ròng');

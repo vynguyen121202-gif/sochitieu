@@ -1132,3 +1132,21 @@ h2.hl .tk-tag{flex:none}
 /* nhãn khoản dành riêng trên dòng giao dịch */
 .dc-tag{margin-left:6px;font:inherit;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--tintbd);background:var(--tint);color:var(--tinttx);transition:all .2s}
 .dc-tag.bo{background:var(--rowb);color:var(--ink-3);border-color:var(--line)}
+/* ---- phác thảo 18 (06/12/2026): tab Ngân sách › Lập ngân sách + tháng đã chốt chỉ xem ---- */
+.ns-lai{margin:12px 0 0;text-align:center}
+.ns-dai{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;font-size:12.5px;line-height:1.45;margin:0 0 10px;background:var(--rowb);color:var(--ink-2);border:1px solid var(--line)}
+.ns-k1+.ns-dai{margin-top:10px}
+.ns-dai.xanh{background:var(--okbg);color:var(--pos);border-color:transparent}
+.ns-dai.xanh b{color:var(--pos)}
+.ns-dai.cam{background:var(--warnbg);color:var(--warntx);border-color:transparent}
+.ns-dai-nut{margin-left:auto;flex:none;min-height:40px;padding:6px 12px;border-radius:99px;border:1px solid currentColor;background:var(--card);color:inherit;font:inherit;font-size:12px;font-weight:700}
+.ns-thu{margin-top:8px}
+.ns-thu input{font-size:16px}
+.ns-ctd{font-size:11px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em;margin:20px 2px 6px}
+.qt-nv{padding:12px 0 4px;margin-top:6px;border-top:1px solid var(--line-2);font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.qt-nv small{display:block;font-weight:400;color:var(--ink-3);font-size:11.5px;margin-top:2px}
+.chi-xem{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 12px;border-radius:14px;background:var(--tint);color:var(--tinttx);border:1px solid var(--tintbd);font-size:12.5px;line-height:1.45}
+.chi-xem b{color:var(--tinttx)}
+.chi-xem-i{font-size:16px}
+.chi-xem button{margin-left:auto;flex:none;min-height:40px;padding:6px 12px;border-radius:99px;border:1px solid var(--tintbd);background:var(--card);color:var(--tinttx);font:inherit;font-size:12px;font-weight:700}
+nav button.khoa{opacity:.3;pointer-events:none;transition:opacity .3s}

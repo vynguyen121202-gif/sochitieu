@@ -18,6 +18,8 @@ node kiemtra/chay-tat-ca.js
 | `kt-spl-nhap.js` | Tab Nhập: hóa đơn SPayLater chờ bấm Lưu, tự tách khoản thanh toán theo món, bắt trùng theo số dư |
 | `kt-dot10.js` | Ứng trước: nhận lại nhiều khoản (khoản cũ trước), dư thành Thu khác, không nhận lại nữa, vẫn chờ 3 ngày, ghi nhận lại tiền mặt; đổi lại dòng chuyển tiền bấm nhầm |
 | `kt-dot11.js` | Chuỗi BIDV cùng phút + sửa số dư đọc sai, đối chiếu lại tháng đã chốt, dải số dư theo tháng, khoản cố định tự nhận / chọn tay / không trả, Quỹ phòng PCN, chốt sổ bước 5 nhóm vượt hạn mức |
+| `kt-dot12.js` | Lập ngân sách tháng mới bốn bước (Góp → Khấu trừ 1–5 kỳ → Hạn mức → Chốt), khoản chi biết trước, kế hoạch góp cố định theo tháng, Lập lại ngân sách |
+| `kt-dot13.js` | Tab Ngân sách › Lập ngân sách dùng chung khung bốn bước (đang lập / đã chốt chỉ đọc / tháng trước chưa chốt sổ), học quy tắc "dùng nhiều việc", tháng đã chốt sổ chỉ xem |
 | `kt-ung-nhieu.js` | Chọn nhiều khoản ứng ở tab Giao dịch (gắn sau khi lưu) và Ghi tay, dư thành Thu khác |
 | `kt-nhap-giu.js` | Tab Nhập: không bỏ khoản trùng ngày-số tiền-người khác giờ, giữ màn Kiểm tra khi thoát app, nhóm Gia đình & Mối quan hệ XH |
 

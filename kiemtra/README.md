@@ -29,6 +29,10 @@ Mỗi bài dựng `Date` giả nên kết quả không đổi theo ngày chạy.
 `so-mau.js` sinh sổ mẫu bằng hạt giống cố định — chạy bao nhiêu lần cũng ra
 đúng một sổ, nên số liệu trong bài kiểm tra so sánh được.
 
+`nap-app.js` không phải bài kiểm tra: nạp `app.js` dưới Node rồi đổ một sổ vào để lấy số
+(`const {E,dat,M}=require('./nap-app.js')({hom:'2026-12-06'}); dat('<file sổ>.json', new Date(2026,11,1));`).
+Dùng trong script tạm để NGOÀI thư mục dự án; file này không chứa số liệu thật.
+
 ## Xem thử trên trình duyệt
 
 ```

@@ -148,10 +148,10 @@ ctx.__set(db,T10);
   eq(q.henTong,700000,'cộng 700.000 theo lịch');
   eq(q.treo,[{n:'Chị A',a:100000}],'100.000 còn của khoản BAN A chưa hẹn → chưa tính');}
 
-console.log('\nK · Sổ cũ v14 lên v15');
+console.log('\nK · Sổ cũ v14 lên v16');
 {const cu=soMoi(); delete cu.lichThu; cu.v=14; cu.debts[0].due='2026-10-20';
   const m=F.migrate(JSON.parse(JSON.stringify(cu)));
-  eq([m.v,m.lichThu],[15,{}],'v15, lichThu rỗng');
+  eq([m.v,m.lichThu],[16,{}],'v16, lichThu rỗng');
   delete m.lichThu; m.v=14; eq(JSON.stringify(m),JSON.stringify(cu),'không đụng gì khác trong sổ');
   ctx.__set(F.migrate(cu),T10);
   eq(F.thanhKhoan(T10).henTong,1000000,'khoản cũ có due, không có lịch → vẫn cộng như trước');}

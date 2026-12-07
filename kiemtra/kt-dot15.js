@@ -1,4 +1,5 @@
-/* Đợt 15 (Vy duyệt 06/12/2026): ★ Thành tựu = khoản cho đi không nhận lại → KHÔNG tính vào hạn mức nhóm.
+/* v=52: ★ chỉ ghi nhận; ra ngoài hạn mức cần thêm t.nhm — dữ liệu dưới đây gắn cả hai (như migrate v16).
+   Đợt 15 (Vy duyệt 06/12/2026): ★ Thành tựu = khoản cho đi không nhận lại → KHÔNG tính vào hạn mức nhóm.
    Bỏ khỏi "đã chi" của hạn mức (vượt, khấu trừ tháng sau, nhịp tiêu, khoản chi biết trước), nhưng VẪN ở (3) Thực chi
    và số dư. Không áp cho Tiết kiệm, Cho mượn, Trả nợ. Số liệu là số GIẢ (kho công khai). */
 const fs=require('fs'), path=require('path'), vm=require('vm');
@@ -32,8 +33,8 @@ const T11=new Date(2026,10,1), D10="new Date(2026,9,1)", D11="new Date(2026,10,1
 let nid=1;
 const tx=(d,a,c,n,them)=>Object.assign({id:nid++,d,t:'chi',a,c,s:'bidv',n:n||c},them||{});
 /* Gia đình hạn mức 500.000: tháng 10 chi thường 800.000 + 2.000.000 ★ cho em mua xe → vượt 300.000 (không phải 2.300.000) */
-const goc=()=>({v:15,txns:[tx('2026-10-03',800000,'gd_qua','Quà'),tx('2026-10-20',2000000,'gd_ae','Chuyển tiền cho em mua xe',{tt:1}),
-    tx('2026-10-05',1000000,'tk','Gửi tiết kiệm',{tt:1}),tx('2026-10-06',300000,'muon','Cho bạn mượn',{tt:1}),
+const goc=()=>({v:15,txns:[tx('2026-10-03',800000,'gd_qua','Quà'),tx('2026-10-20',2000000,'gd_ae','Chuyển tiền cho em mua xe',{tt:1,nhm:1}),
+    tx('2026-10-05',1000000,'tk','Gửi tiết kiệm',{tt:1,nhm:1}),tx('2026-10-06',300000,'muon','Cho bạn mượn',{tt:1,nhm:1}),
     {id:nid++,d:'2026-10-01',t:'thu',a:9000000,c:'luong',s:'bidv',n:'Lương'}],
   debts:[],budgets:{gd:500000,an:500000},bm:{},goals:[],fixedItems:[],
   roll:{},offsets:[],draws:[],income:9000000,rules:{},opens:{bidv:1000000,vi:0,tm:0},checks:{},opts:{},chainOK:{},goalPlan:{mode:'auto',a:0},
@@ -51,13 +52,13 @@ eq(E(`pace(${D10}).bd.ttTong`),2000000,'rổ ★ Thành tựu 2.000.000');
 console.log('\n2 · Tiền thật không đổi: vẫn ở (3) Thực chi và số dư');
 const b=E(`bangTien(${D10})`);
 const r=n=>(b.ra.find(x=>x.n===n)||{}).a;
-eq(r('★ Thành tựu'),2000000,'(3) Thực chi có dòng "★ Thành tựu" 2.000.000');
+eq(r('★ Ngoài hạn mức'),2000000,'(3) Thực chi có dòng "★ Ngoài hạn mức" 2.000.000');
 eq(r('Chi linh hoạt'),800000,'dòng Chi linh hoạt 800.000');
 eq(b.tongRa,3800000,'(3) Thực chi = 800.000 + ★ 2.000.000 + chuyển tiết kiệm 1.000.000 = 3.800.000 (cho mượn ở dòng (4))');
 { const d2=goc(); d2.txns.forEach(t=>delete t.tt); ctx.__set(d2,T11);
   const b2=E(`bangTien(${D10})`);
   eq([b2.tongRa,b2.cuoi],[b.tongRa,b.cuoi],'bỏ hết ★: Thực chi và số dư cuối tháng y hệt');
-  ok(!b2.ra.some(x=>x.n==='★ Thành tựu'),'không có ★ thì KHÔNG có dòng "★ Thành tựu"');
+  ok(!b2.ra.some(x=>x.n==='★ Ngoài hạn mức'),'không có ★ thì KHÔNG có dòng "★ Ngoài hạn mức"');
   eq(E(`noVuot('gd',${D11})`),2300000,'không ★ thì vượt 2.300.000 như cũ');
   ctx.__set(db,T11); }
 
@@ -74,11 +75,11 @@ console.log('\n4 · Khoản chi biết trước không bị ★ ăn');
 
 console.log('\n5 · Bấm / bỏ ★ đổi số ngay và báo rõ');
 const id=String(db.txns[1].id);
-E(`togTT('${id}')`);
-eq(E(`noVuot('gd',${D11})`),2300000,'bỏ ★: khoản 2.000.000 tính lại vào hạn mức → vượt 2.300.000');
+E(`togNHM('${id}')`);
+eq(E(`noVuot('gd',${D11})`),2300000,'bỏ ô ngoài hạn mức: khoản 2.000.000 tính lại vào hạn mức → vượt 2.300.000');
 ok(E('msg').includes('tính lại vào hạn mức Gia đình tháng 10'),'báo "tính lại vào hạn mức Gia đình tháng 10"',E('msg'));
-E(`togTT('${id}')`);
-eq(E(`noVuot('gd',${D11})`),300000,'đánh ★ lại: vượt 300.000');
+E(`togNHM('${id}')`);
+eq(E(`noVuot('gd',${D11})`),300000,'tích lại: vượt 300.000');
 ok(E('msg').includes('không còn tính vào hạn mức Gia đình tháng 10'),'báo "không còn tính vào hạn mức Gia đình tháng 10"',E('msg'));
 E("msg=''"); E(`togTT('${String(db.txns[2].id)}')`);
 ok(!E('msg').includes('hạn mức'),'bỏ ★ khoản Tiết kiệm: không báo gì về hạn mức',E('msg'));

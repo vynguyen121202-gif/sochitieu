@@ -888,7 +888,7 @@ function repNo(i){pending[i].repDo=0;render();}
 function suggestFixed(t){
   if(!t.p||t.t!=='chi'||!t.c)return null;
   const g=groupOf(t.c).id;
-  return fixedItems().find(it=>!it.mp&&groupOf(it.code).id===g
+  return fixedItems().find(it=>!it.mp&&groupOf(codeOf(it,t.d)).id===g
     &&it.a&&t.a>=it.a*0.3&&t.a<=it.a*1.1)||null;
 }
 function bindFixed(id,mp){
@@ -1216,7 +1216,7 @@ function thanhKhoan(d){
   const pp=payPeriods(d), mt=metrics(d);
   const luongChuaVe=Math.max(0,pp.duKien-mt.thu);
   const dd=debtDue(d), noConPhai=dd.rows.reduce((s,r)=>s+r.conPhai,0);
-  const gids={}; fixedItems().forEach(it=>{gids[groupOf(it.code).id]=1;});
+  const gids={}; fixedItems().forEach(it=>{gids[groupOf(codeOf(it,d)).id]=1;});
   let cdLeft=0; Object.keys(gids).forEach(g=>{cdLeft+=fixedOfGroup(g,d).left;});
   /* chỉ cộng khoản hẹn thu CHƯA tới ngày; qua ngày mà chưa thu thì thôi cộng, về lại danh sách chưa thu (Vy 27/09) */
   const k=ym(d), hnay=iso(new Date()); let henTong=0, henNgay="", henCuoi="", henSo=0, treo=[];
@@ -1299,7 +1299,7 @@ function bangTien(d){
   const thuNhap=Math.max(luong+thuong+tkhac,pp.duKien);
   const tongVao=vao.reduce((s,x)=>s+x.a,0);
   const pa=pace(d), gids={};
-  fixedItems().forEach(it=>{gids[groupOf(it.code).id]=1;});
+  fixedItems().forEach(it=>{gids[groupOf(codeOf(it,d)).id]=1;});
   let cdThat=0;
   Object.keys(gids).forEach(g=>{const fo=fixedOfGroup(g,d);cdThat+=Math.min(fo.plan,fo.chi);});
   const ra=[];
@@ -1797,17 +1797,27 @@ function forecast(){
    Hạn mức Vy đặt là phần LINH HOẠT; hạn mức thật của một nhóm bằng
    phần linh hoạt cộng các khoản cố định nằm trong nhóm đó. */
 const fixedItems=()=>Array.isArray(DB.fixedItems)?DB.fixedItems:[];
+/* Nhóm của khoản cố định ở tháng d (Vy duyệt 07/12/2026). Đổi nhóm chỉ áp dụng từ tháng đang mở: nhóm cũ lưu
+   trong it.nhomCu=[{den:'YYYY-MM',code}] (cũ → mới), tháng nào ≤ den thì dùng code đó. Trước đây đổi Học phí yoga
+   từ Làm đẹp sang Sức khỏe làm các tháng đã qua tính lại theo nhóm mới: Làm đẹp tự vượt ở tháng đã chốt. */
+function codeOf(it,d){
+  const ds=it&&it.nhomCu; if(!ds||!ds.length||!d)return it?it.code:'';
+  const k=typeof d==='string'?d.slice(0,7):ym(d);
+  for(const x of ds)if(k<=x.den)return x.code;
+  return it.code;
+}
 /* một giao dịch có thuộc về khoản cố định này không */
 function hitFixed(it,t){
   if(t.t!=='chi')return false;
   /* Vy tự chọn giao dịch đã trả khoản này (Vy duyệt phác thảo đợt 11, 01/12/2026) */
   if(t.fx)return t.fx===it.id;
   /* khoản cố định đặt ở MỤC CON (vd Hóa đơn › A.I): giao dịch đúng mục con đó là đã trả, không cần mã tài khoản */
-  if(it.code&&it.code.indexOf('_')>0&&t.c===it.code)return it.ma&&it.a?Math.abs(t.a-it.a)/it.a<=0.15:true;
+  const ic=codeOf(it,t.d);
+  if(ic&&ic.indexOf('_')>0&&t.c===ic)return it.ma&&it.a?Math.abs(t.a-it.a)/it.a<=0.15:true;
   if(!it.mp)return false;
   /* phải CÙNG NHÓM với khoản cố định: một tài khoản có thể nhận cả tiền ăn lẫn tiền cho mượn
      (lỗi 26/09/2026) — khớp theo mã đối tác suông thì cho mượn bị tính thành tiền ăn */
-  if(!t.c||groupOf(t.c).id!==groupOf(it.code).id)return false;
+  if(!t.c||groupOf(t.c).id!==groupOf(ic).id)return false;
   const key=String(it.mp).trim(); if(!key)return false;
   const inP=t.p&&String(t.p).indexOf(key)>=0;
   const inN=noAccent(t.n0||t.n).indexOf(noAccent(key))>=0;
@@ -1830,7 +1840,7 @@ function fixedPaid(it,d){
    nếu không thì khoản đó bị đếm nhầm thành chi linh hoạt. */
 function fixedTxIds(d){
   const set={}, gids={};
-  fixedItems().forEach(it=>{gids[groupOf(it.code).id]=1;});
+  fixedItems().forEach(it=>{gids[groupOf(codeOf(it,d)).id]=1;});
   Object.keys(gids).forEach(gid=>{
     const ids=fixedOfGroup(gid,d).ids||{};
     Object.keys(ids).forEach(k=>{set[k]=ids[k];});
@@ -1843,7 +1853,7 @@ function fixedTxIds(d){
 function fixedOfGroup(gid,d){
   d=d||cursor;
   const mk='fog'+gid+'|'+ym(d); if(mk in _memo)return _memo[mk];
-  const its=fixedItems().filter(it=>groupOf(it.code).id===gid);
+  const its=fixedItems().filter(it=>groupOf(codeOf(it,d)).id===gid);
   if(!its.length)return _memo[mk]={plan:0,da:0,chi:0,left:0,rows:[],ids:{}};
   const used={}, rows=[], khong=((DB.fxKhong||{})[ym(d)])||{};
   its.forEach(it=>{ fixedPaid(it,d).rows.forEach(t=>{used[t.id]={name:it.name,by:'ma',a:it.a||0};}); });
@@ -1867,7 +1877,7 @@ function fixedOfGroup(gid,d){
   return _memo[mk]={plan,da,chi,left:Math.max(0,plan-da),rows,ids:used};
 }
 const fixedTotal=()=>fixedItems().reduce((s,x)=>s+(x.a||0),0);
-const fixedInGroup=gid=>fixedItems().filter(x=>groupOf(x.code).id===gid).reduce((s,x)=>s+(x.a||0),0);
+const fixedInGroup=(gid,d)=>fixedItems().filter(x=>groupOf(codeOf(x,d||cursor)).id===gid).reduce((s,x)=>s+(x.a||0),0);
 /* các kỳ nợ rơi vào tháng đang xem */
 /* Nghĩa vụ nợ trong kỳ = phần ĐÃ TRẢ trong tháng + phần còn phải trả của tháng.
    Trả rồi không có nghĩa là tháng đó hết nghĩa vụ — tiền đã ra khỏi túi,
@@ -2038,7 +2048,7 @@ function noVuot(gid,d){
   const mk='nv'+gid+'|'+ym(d); if(mk in _memo)return _memo[mk];
   const dau=ngayBatDau(), tr=new Date(d.getFullYear(),d.getMonth()-1,1);
   if(!dau||ym(tr)<dau.slice(0,7))return _memo[mk]=0;
-  const coHM=bud(gid,tr)||fixedInGroup(gid);
+  const coHM=bud(gid,tr)||fixedInGroup(gid,tr);
   const vuot=coHM?Math.max(0,spentOf(gid,tr)-avail(gid,tr)):0;
   return _memo[mk]=vuot+noVuot(gid,tr)-truVuot(gid,tr);
 }
@@ -2365,7 +2375,7 @@ function setBud(gid,v,d){
 const flexTotal=(d)=>FLEX().reduce((s,g)=>s+bud(g.id,d),0);
 function budgetOf(gid,d){
   if(gid==='trano')return debtDue(d||cursor).tong;
-  return bud(gid,d)+fixedInGroup(gid);
+  return bud(gid,d)+fixedInGroup(gid,d);
 }
 /* Thứ tự ưu tiên: chi phí cố định → trả nợ → góp mục tiêu → chi linh hoạt →
    phần còn thừa là tiền nhàn rỗi. */
@@ -2434,7 +2444,7 @@ function setBTab(v){bTab=v;render();}
 /* Một khoản cố định trong tháng đang xem (Vy duyệt phác thảo đợt 11b): tự nhận được → vòng xanh ✓ + ngày;
    chưa nhận được → vòng chờ + "Chọn giao dịch đã trả" (khoản chi tháng này gần số tiền) / "Tháng này không trả". */
 function dongCoDinh(it){
-  const k=ym(cursor), fog=fixedOfGroup(groupOf(it.code).id,cursor), r=fog.rows.find(x=>x.id===it.id)||{};
+  const k=ym(cursor), fog=fixedOfGroup(groupOf(codeOf(it,cursor)).id,cursor), r=fog.rows.find(x=>x.id===it.id)||{};
   const pd=fixedPaid(it,cursor), doan=Object.entries(fog.ids).filter(([,v])=>v.by==='tien'&&v.name===it.name).map(([id])=>txById()[id]).filter(Boolean);
   const ds=pd.rows.concat(doan), tien=ds.reduce((s,t)=>s+t.a,0), khong=!!r.khong, xong=!khong&&ds.length&&tien>=it.a*0.85;
   const tay=pd.rows.some(t=>t.fx===it.id);
@@ -2442,7 +2452,7 @@ function dongCoDinh(it){
   const id=it.id, kk='fxc'+id;
   let h=`<div class="cdx"><span class="cdx-o ${xong||khong?'ok':'cho'}">${xong?'✓':khong?'–':'·'}</span><div class="cdx-t">
     <div class="src-n">${esc(it.name)}</div>
-    <div class="src-m">${esc(labelOf(it.code))}${it.day?' · ngày '+it.day:''}</div>
+    <div class="src-m">${esc(labelOf(codeOf(it,cursor)))}${it.day?' · ngày '+it.day:''}</div>
     <div class="cdx-m ${xong||khong?'ok':'cho'}">${khong?'tháng này không trả':xong?ngay+(tay?' · Vy chọn':''):ds.length?'đã trả '+money(tien)+' / '+money(it.a)+' · '+ngay:'chưa thấy giao dịch nào'}</div>`;
   /* tháng đã chốt sổ chỉ xem: không chọn / bỏ giao dịch, không đánh dấu "không trả" (đổi nhóm giao dịch là sửa sổ) */
   if(daChotXem(cursor)){}
@@ -2466,9 +2476,9 @@ function dongCoDinh(it){
    khoản đó bị đếm hai lần (một lần ở nhóm cũ, một lần ở phần cố định), đúng lỗi yoga tháng 10. */
 function fxChon(fid,tid){
   const it=fixedItems().find(x=>x.id===fid), t=txById()[tid]; if(!it||!t)return;
-  const doi=groupOf(t.c).id!==groupOf(it.code).id;
-  t.fx=fid; if(doi)t.c=it.code; delete open['fxc'+fid];
-  save(); flash('Đã tính "'+t.n+'" là khoản '+it.name+(doi?' — đổi sang nhóm '+labelOf(it.code):'')+'.','ok');
+  const ic=codeOf(it,t.d), doi=groupOf(t.c).id!==groupOf(ic).id;
+  t.fx=fid; if(doi)t.c=ic; delete open['fxc'+fid];
+  save(); flash('Đã tính "'+t.n+'" là khoản '+it.name+(doi?' — đổi sang nhóm '+labelOf(ic):'')+'.','ok');
 }
 function fxBo(fid){DB.txns.forEach(t=>{if(t.fx===fid&&t.d.slice(0,7)===ym(cursor))delete t.fx;}); save(); render();}
 function fxKhongL(fid,on){const k=ym(cursor); DB.fxKhong=Object.assign({},DB.fxKhong||{}); DB.fxKhong[k]=Object.assign({},DB.fxKhong[k]||{});
@@ -2549,7 +2559,7 @@ function cachTheoDoi(){
 /* chi tiết một nhóm hạn mức: hạn mức ghép từ đâu, đã chi những gì, tồn từ tháng nào */
 function hmDetail(g){
   const gid=g.id, d=cursor, fxIds=fixedTxIds(d);
-  const flex=bud(gid,d), fx=fixedInGroup(gid), off=offsetNet(gid,d), drw=drawn(gid,d);
+  const flex=bud(gid,d), fx=fixedInGroup(gid,d), off=offsetNet(gid,d), drw=drawn(gid,d);
   const rows=monthTx(d).filter(t=>t.t==='chi'&&groupOf(t.c).id===gid)
     .sort((a,b)=>(b.d+' '+(b.tm||'')).localeCompare(a.d+' '+(a.tm||'')));
   let x=`<div style="margin-top:9px;padding:9px 0 2px;border-top:1px dashed var(--line-2)" onclick="event.stopPropagation()">
@@ -3148,7 +3158,7 @@ let vhChon={};   /* id nhóm vượt → {k:'bu'|'tru', ds:{id nhóm còn dư: s
 function vhNhom(d){
   const vuot=[], du=[];
   FLEX().forEach(g=>{const b=avail(g.id,d), v=spentOf(g.id,d);
-    if(v>b&&(bud(g.id,d)>0||fixedInGroup(g.id)>0))vuot.push({id:g.id,n:g.n,b,chi:v,v:v-b});
+    if(v>b&&(bud(g.id,d)>0||fixedInGroup(g.id,d)>0))vuot.push({id:g.id,n:g.n,b,chi:v,v:v-b});
     /* Tiết kiệm KHÔNG là nguồn bù (Vy 04/12/2026): phần "còn dư" của nó là tiền chưa chuyển, chỉ có trên giấy */
     else if(b>v&&g.id!=='tk')du.push({id:g.id,n:g.n,a:b-v});});
   return {vuot,du};
@@ -3655,7 +3665,7 @@ function nsVuot(d){return nsNhom().filter(g=>noVuot(g.id,d)>0).map(g=>({g,no:noV
 function nsDsHM(d){
   const tr=new Date(d.getFullYear(),d.getMonth()-1,1);
   const sp=splHan(d).nh;
-  return nsNhom().filter(g=>bud(g.id,d)||bud(g.id,tr)||spentOf(g.id,tr)||fixedInGroup(g.id)||noVuot(g.id,d)>0||sp[g.id]);
+  return nsNhom().filter(g=>bud(g.id,d)||bud(g.id,tr)||spentOf(g.id,tr)||fixedInGroup(g.id,d)||noVuot(g.id,d)>0||sp[g.id]);
 }
 /* lịch khấu trừ đang chạy từ tháng trước (chọn N kỳ ở tháng trước, còn phải trừ) */
 function nsGiu(gid,k){const p=(DB.traDan||{})[gid]; return p&&p.tu<k&&p.ky?p:null;}
@@ -5243,6 +5253,7 @@ function vInfo(){
    ['★ Thành tựu ngoài hạn mức','khoản chi Vy đánh ★ Thành tựu là khoản cho đi không nhận lại, nên không tính vào hạn mức nhóm: không làm nhóm vượt, không bị khấu trừ sang tháng sau, không ăn vào nhịp tiêu hay số còn được chi. Tiền vẫn đã ra thật nên vẫn nằm trong (3) Thực chi (dòng "★ Thành tựu"), Cơ cấu chi tiêu và số dư. Ví dụ: Gia đình hạn mức 500.000, chi thường 800.000 cộng 2.000.000 ★ chuyển cho em mua xe → nhóm vượt 300.000, không phải 2.300.000. Không áp cho Tiết kiệm, Cho mượn, Trả nợ.'],
    ['Nhóm vượt hạn mức khi chốt sổ','bắt buộc chọn từng nhóm vượt: bù từ nhóm còn dư (gõ bao nhiêu từ nhóm nào cũng được, không quá phần dư) hoặc trừ hết vào hạn mức tháng sau. Phần chưa bù trừ vào phần linh hoạt của tháng sau; trừ không hết thì dồn tiếp sang tháng kế. Phần bù ghi thành khoản bù trừ của tháng chốt.'],
    ['Khoản cố định đã trả','tự nhận khi có giao dịch cùng mã tài khoản và cùng nhóm, hoặc đúng mục con của khoản cố định (vd Hóa đơn › A.I). Không tự nhận được thì Vy chọn giao dịch (khác nhóm thì app đổi sang nhóm của khoản cố định, để không đếm hai lần) hoặc chọn "tháng này không trả" — khi đó khoản đó không giữ chỗ trong hạn mức tháng.'],
+   ['Đổi nhóm khoản cố định','chỉ áp dụng từ tháng đang mở; các tháng trước vẫn tính theo nhóm cũ, nên số các tháng đã qua không đổi. Ví dụ: Học phí bơi 400.000 chuyển từ Làm đẹp sang Sức khỏe ngày 07/12 → tháng 10, 11 vẫn là cố định của Làm đẹp; từ tháng 12 khoản bơi ghi ở Sức khỏe được tự nhận là đã trả, Làm đẹp thôi giữ chỗ 400.000.'],
    ['Ứng trước','Vy trả trước cho người khác (Cho mượn › Ứng trước). Lúc ghi chỉ đánh dấu "chờ nhận lại", chưa cần biết người ta trả bằng gì. Trong lúc chờ, khoản này nằm ở (4) Tiền cho vay ròng, không vào Thực chi. Nhận lại tiền mặt thì bấm "Ghi nhận lại tiền mặt" trên khoản ứng; nhận chuyển khoản thì gắn lúc nhập.'],
    ['Nhận lại cho nhiều khoản ứng','một lần nhận chọn được nhiều khoản ứng. Tiền trả cho khoản ứng CŨ TRƯỚC. Ví dụ: ứng A 200.000 (05/11), B 150.000 (08/11), nhận 300.000 → A đủ 200.000, B nhận 100.000, còn chờ 50.000. Nhận nhiều hơn tổng số còn chờ thì Vy bấm "Thu khác", phần dư thành một dòng Thu khác riêng.'],
    ['Không nhận lại khoản ứng','bấm lời nhắc → "Không nhận lại nữa" → chọn nhóm. Phần còn chờ thành chi phí của tháng Vy bấm xác nhận: (4) giảm, (3) Thực chi tăng đúng số đó, số dư không đổi (không có đồng tiền thật nào đi). Tháng đã chốt sổ giữ nguyên số. "Vẫn chờ nhận" thì tắt nhắc 3 ngày.'],
@@ -5768,6 +5779,8 @@ function saveFixed(){
     /* chỉ đổi tên / nhóm / mã nhận diện thì KHÔNG tính lại hạn mức Tiết kiệm (Vy 01/12/2026): tổng cố định
        không đổi, mà tính lại thì hạn mức Tiết kiệm của tháng đang xem bị ghi đè âm thầm. */
     const cu=fixedItems().find(x=>x.id===fxEdit), doiTien=!cu||cu.a!==a;
+    const truoc=ym(new Date(new Date().getFullYear(),new Date().getMonth()-1,1)), cuDs=(cu&&cu.nhomCu)||[];
+    if(cu&&cu.code&&cu.code!==code&&!cuDs.some(x=>x.den>=truoc))rec.nhomCu=cuDs.concat([{den:truoc,code:cu.code}]);
     DB.fixedItems=fixedItems().map(x=>x.id===fxEdit?Object.assign({},x,rec):x);
     fxEdit=null; fxAmt=false; fxCode=''; if(doiTien)balanceToSavings(); save(); flash('Đã cập nhật khoản cố định.','ok');
   }else{

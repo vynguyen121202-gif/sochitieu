@@ -21,6 +21,7 @@ node kiemtra/chay-tat-ca.js
 | `kt-dot12.js` | Lập ngân sách tháng mới bốn bước (Góp → Khấu trừ 1–5 kỳ → Hạn mức → Chốt), khoản chi biết trước, kế hoạch góp cố định theo tháng, Lập lại ngân sách |
 | `kt-dot14.js` | SPayLater trong bước lập hạn mức: món đến hạn nằm trong hạn mức nhóm, dòng Nợ hiện nhưng không trừ lần hai, món chưa có nhóm phải chọn nhóm, ngày trả khả dụng không nhảy |
 | `kt-dot15.js` | ★ Thành tựu (cho đi không nhận lại) không tính vào hạn mức nhóm: không vượt, không khấu trừ, không ăn khoản chi biết trước; vẫn ở (3) Thực chi và số dư; không áp cho Tiết kiệm, Cho mượn, Trả nợ; bấm ★ báo rõ · Hộp Góp trước nhập nhiều khoản một lần: mọi mục tiêu cùng lúc (nút Chia đều luôn thấy), thêm mục tiêu mới kèm hạng mục, thêm nhiều khoản chi biết trước, dòng sai khóa nút Xong |
+| `kt-dot16.js` | Đổi nhóm của khoản cố định chỉ áp dụng từ tháng đang mở: tháng đã qua giữ nhóm cũ (`nhomCu`), không tự vượt; tháng này tự nhận giao dịch ở nhóm mới; sửa nhiều lần trong tháng không thêm mốc |
 | `kt-dot13.js` | Tab Ngân sách › Lập ngân sách dùng chung khung bốn bước (đang lập / đã chốt chỉ đọc / tháng trước chưa chốt sổ), học quy tắc "dùng nhiều việc", tháng đã chốt sổ chỉ xem |
 | `kt-ung-nhieu.js` | Chọn nhiều khoản ứng ở tab Giao dịch (gắn sau khi lưu) và Ghi tay, dư thành Thu khác |
 | `kt-nhap-giu.js` | Tab Nhập: không bỏ khoản trùng ngày-số tiền-người khác giờ, giữ màn Kiểm tra khi thoát app, nhóm Gia đình & Mối quan hệ XH |

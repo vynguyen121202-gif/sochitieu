@@ -941,11 +941,12 @@ h2.hl .tk-tag{flex:none}
 .cdx{display:flex;align-items:flex-start;gap:11px;padding:12px 14px;border-bottom:1px solid var(--line-2)}
 .cdx:last-child{border-bottom:0}
 .cdx-o{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
-.cdx-o.ok{background:var(--pos);color:#fff}
+.cdx-o.cdx-ok{background:var(--pos);color:#fff}
 .cdx-o.cho{border:1.5px dashed var(--warntx);color:var(--warntx)}
 .cdx-t{flex:1;min-width:0}
-.cdx-m{font-size:12px;margin-top:3px} .cdx-m.ok{color:var(--pos)} .cdx-m.cho{color:var(--warntx)}
+.cdx-m{font-size:12px;margin-top:3px} .cdx-m.cdx-ok{color:var(--pos)} .cdx-m.cho{color:var(--warntx)}
 .cdx-a{font-weight:600;white-space:nowrap}
+.cdx-mu{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.cdx-mu .pill{margin:0;min-height:36px;padding:7px 9px;font-size:12px;color:var(--ink)}
 .cdx-c{display:flex;justify-content:space-between;gap:8px;width:100%;padding:8px 10px;margin-top:6px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:left;min-height:44px}
 .cdx-c small{display:block;color:var(--ink-3);font-size:11px}
 /* quỹ phòng PCN */

@@ -113,7 +113,7 @@ db=goc([{id:1,d:'2026-11-24',tm:'17:01',t:'chi',a:554444,c:'hd_ai',s:'vi',n:'Chi
                {id:'ft',name:'Tiền nhà',a:500000,code:'gd'}]});
 ctx.__set(db,T11);
 eq(F.fixedPaid(db.fixedItems[0],T11).tien,554444,'A.I (mục con hd_ai, không có mã tài khoản) → tự nhận 554.444');
-ok(F.dongCoDinh(db.fixedItems[0]).includes('cdx-o ok')&&F.dongCoDinh(db.fixedItems[0]).includes('24/11'),'hiện ✓ và "24/11"');
+ok(F.dongCoDinh(db.fixedItems[0]).includes('cdx-o cdx-ok')&&F.dongCoDinh(db.fixedItems[0]).includes('24/11'),'hiện ✓ và "24/11"');
 eq(F.fixedPaid(db.fixedItems[1],T11).rows.map(t=>t.id),[2],'yoga (Sức khỏe, mã tài khoản) → tự nhận 11/11; thuốc Sức khỏe KHÔNG bị nhận nhầm');
 ok(F.dongCoDinh(db.fixedItems[2]).includes('Chọn giao dịch đã trả')&&F.dongCoDinh(db.fixedItems[2]).includes('Dây chuyền'),'Tiền nhà chưa nhận được → nút chọn, gợi ý khoản gần số tiền');
 F.fxChon('ft','4'); db=ctx.__db(); ctx.__set(db,T11);

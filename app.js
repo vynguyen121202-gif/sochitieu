@@ -2534,6 +2534,8 @@ function setBTab(v){bTab=v;render();}
 
 /* Một khoản cố định trong tháng đang xem (Vy duyệt phác thảo đợt 11b): tự nhận được → vòng xanh ✓ + ngày;
    chưa nhận được → vòng chờ + "Chọn giao dịch đã trả" (khoản chi tháng này gần số tiền) / "Tháng này không trả". */
+/* hạng mục chỉ đổi từ tháng đang mở, nên xem tháng đã qua thì chỉ hiện chữ, không có nút */
+const fxSuaMuc=()=>ym(cursor)>=ym(new Date());
 function dongCoDinh(it){
   const k=ym(cursor), fog=fixedOfGroup(groupOf(codeOf(it,cursor)).id,cursor), r=fog.rows.find(x=>x.id===it.id)||{};
   const pd=fixedPaid(it,cursor), doan=Object.entries(fog.ids).filter(([,v])=>v.by==='tien'&&v.name===it.name).map(([id])=>txById()[id]).filter(Boolean);
@@ -2541,10 +2543,11 @@ function dongCoDinh(it){
   const tay=pd.rows.some(t=>t.fx===it.id);
   const ngay=ds.map(t=>ddmm(t.d)).join(' · ');
   const id=it.id, kk='fxc'+id;
-  let h=`<div class="cdx"><span class="cdx-o ${xong||khong?'ok':'cho'}">${xong?'✓':khong?'–':'·'}</span><div class="cdx-t">
+  let h=`<div class="cdx"><span class="cdx-o ${xong||khong?'cdx-ok':'cho'}">${xong?'✓':khong?'–':'·'}</span><div class="cdx-t">
     <div class="src-n">${esc(it.name)}</div>
-    <div class="src-m">${esc(labelOf(codeOf(it,cursor)))}${it.day?' · ngày '+it.day:''}</div>
-    <div class="cdx-m ${xong||khong?'ok':'cho'}">${khong?'tháng này không trả':xong?ngay+(tay?' · Vy chọn':''):ds.length?'đã trả '+money(tien)+' / '+money(it.a)+' · '+ngay:'chưa thấy giao dịch nào'}</div>`;
+    ${fxSuaMuc()?`<div class="src-m cdx-mu">${catBtn(it.code,'chi','fixedL',it.id)}${it.day?'<span>ngày '+it.day+'</span>':''}</div>`
+      :`<div class="src-m">${esc(labelOf(codeOf(it,cursor)))}${it.day?' · ngày '+it.day:''}</div>`}
+    <div class="cdx-m ${xong||khong?'cdx-ok':'cho'}">${khong?'tháng này không trả':xong?ngay+(tay?' · Vy chọn':''):ds.length?'đã trả '+money(tien)+' / '+money(it.a)+' · '+ngay:'chưa thấy giao dịch nào'}</div>`;
   /* tháng đã chốt sổ chỉ xem: không chọn / bỏ giao dịch, không đánh dấu "không trả" (đổi nhóm giao dịch là sửa sổ) */
   if(daChotXem(cursor)){}
   else if(khong)h+=`<button class="chk-btn" onclick="fxKhongL('${id}',0)">Bỏ "không trả"</button>`;
@@ -3067,7 +3070,8 @@ function pickerQ(v){ picker.q=v; render(); const e=document.getElementById('pk-q
 function pickCode(code){
   const pk=picker; picker=null;
   if(pk.mode==='pending')setCat(pk.ref,code);
-  else if(pk.mode==='txn')reCat(pk.ref,code);
+  else if(pk.mode==='txn'){if(code.slice(0,3)==='mv_'){render();doiMvL(pk.ref,code.slice(3));}else reCat(pk.ref,code);}
+  else if(pk.mode==='fixedL')fxDoiMuc(pk.ref,code);
   else if(pk.mode==='manual'){manualCode=code;render();}
   else if(pk.mode==='fixed'){fxCode=code;render();}
   else if(pk.mode==='split'){if(splitting&&splitting.rows[pk.ref])splitting.rows[pk.ref].code=code;render();}
@@ -3105,7 +3109,8 @@ function vPicker(){
         :splitting&&splitting.s!=='tm'?[[SP_DOI,'Đổi tiền mặt']]:[];
       if(dac.length)h+=`<div class="stack-note"><span>MỤC ĐẶC BIỆT KHI TÁCH</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px">`
         +dac.map(([c2,n2])=>`<button class="chip" style="margin-top:0" onclick="pickCode('${c2}')">${esc(n2)}</button>`).join('')+`</div>`;
-      if(pk.mode==='pending'&&pending&&pending[pk.ref]){const nha=cnNha(pending[pk.ref]), vao=pk.kind==='thu';
+      const pkT=pk.mode==='pending'?pending&&pending[pk.ref]:pk.mode==='txn'?DB.txns.find(x=>String(x.id)===String(pk.ref)&&coMvL(x)):null;
+      if(pkT){const nha=cnNha(pkT), vao=pk.kind==='thu';
         h+='<div class="stack-note"><span>CHUYỂN GIỮA CÁC NGUỒN CỦA VY</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px">'
           +SRC.filter(x=>x.id!==nha&&x.id!=='bidv').map(x=>'<button class="chip" style="margin-top:0" onclick="pickCode(\'mv_'+x.id+'\')">'+(vao?'Rút từ ':'Chuyển sang ')+x.n+'</button>').join('')+'</div>';}
       if(top.length){
@@ -5012,6 +5017,7 @@ function vList(){
         ${t.c==='gd_sn'?`<input class="rename" value="${esc(t.ai||'')}" placeholder="Sinh nhật của ai?" onclick="event.stopPropagation()" onchange="setAi('${t.id}',this.value)" aria-label="Sinh nhật của ai">`:''}
         ${khoiHoan(t)}
         ${khoiUngL(t)}
+        ${khoiMvNg(t)}
         ${khoiMvVe(t)}
         ${khoiSplL(t)}
         <div style="display:flex;gap:8px;margin-top:9px" onclick="event.stopPropagation()">
@@ -5520,7 +5526,8 @@ function vInfo(){
    ['★ Không tính vào hạn mức nhóm','ô riêng, chỉ có ở khoản ★, dành cho khoản lớn bất thường: không làm nhóm vượt, không bị khấu trừ sang tháng sau, không ăn vào nhịp tiêu hay số còn được chi. Tiền vẫn ra thật nên vẫn ở (3) Thực chi (dòng "★ Ngoài hạn mức"), Cơ cấu chi tiêu và số dư. Ví dụ: Gia đình hạn mức 500.000, chi thường 800.000 cộng 2.000.000 ★ tích ô này → nhóm vượt 300.000, không phải 2.300.000. Không áp cho Tiết kiệm, Cho mượn, Trả nợ. Khoản ★ ghi trước bản này đã được tích sẵn để số không đổi.'],
    ['Nhóm vượt hạn mức khi chốt sổ','bắt buộc chọn từng nhóm vượt: bù từ nhóm còn dư (gõ bao nhiêu từ nhóm nào cũng được, không quá phần dư) hoặc trừ hết vào hạn mức tháng sau. Phần chưa bù trừ vào phần linh hoạt của tháng sau; trừ không hết thì dồn tiếp sang tháng kế. Phần bù ghi thành khoản bù trừ của tháng chốt.'],
    ['Khoản cố định đã trả','tự nhận khi có giao dịch cùng mã tài khoản và cùng nhóm, hoặc đúng mục con của khoản cố định (vd Hóa đơn › A.I). Không tự nhận được thì Vy chọn giao dịch (khác nhóm thì app đổi sang nhóm của khoản cố định, để không đếm hai lần) hoặc chọn "tháng này không trả" — khi đó khoản đó không giữ chỗ trong hạn mức tháng.'],
-   ['Đổi nhóm khoản cố định','chỉ áp dụng từ tháng đang mở; các tháng trước vẫn tính theo nhóm cũ, nên số các tháng đã qua không đổi. Ví dụ: Học phí bơi 400.000 chuyển từ Làm đẹp sang Sức khỏe ngày 07/12 → tháng 10, 11 vẫn là cố định của Làm đẹp; từ tháng 12 khoản bơi ghi ở Sức khỏe được tự nhận là đã trả, Làm đẹp thôi giữ chỗ 400.000.'],
+   ['Đổi nguồn một khoản chuyển đã lưu','mở giao dịch ở tab Giao dịch, chọn lại Từ nguồn / Sang nguồn. Số dư hai nguồn tự tính lại; ngày, giờ, số tiền giữ nguyên. Ví dụ: 500.000 đang ghi Ví MoMo → BIDV, đổi Từ nguồn thành MB → Ví MoMo cộng lại 500.000, MB trừ 500.000, BIDV không đổi. Khoản chi hay thu thật ra là chuyển nguồn thì bấm vào nhóm, chọn mục "Chuyển giữa các nguồn". Đụng tháng đã chốt thì app hỏi lại.'],
+   ['Đổi nhóm khoản cố định','bấm vào hạng mục của khoản đó trong Chi phí cố định. Chỉ áp dụng từ tháng đang mở; các tháng trước vẫn tính theo nhóm cũ, nên số các tháng đã qua không đổi. Ví dụ: Học phí bơi 400.000 chuyển từ Làm đẹp sang Sức khỏe ngày 07/12 → tháng 10, 11 vẫn là cố định của Làm đẹp; từ tháng 12 khoản bơi ghi ở Sức khỏe được tự nhận là đã trả, Làm đẹp thôi giữ chỗ 400.000.'],
    ['Ứng trước','Vy trả trước cho người khác (Cho mượn › Ứng trước). Lúc ghi chỉ đánh dấu "chờ nhận lại", chưa cần biết người ta trả bằng gì. Trong lúc chờ, khoản này nằm ở (4) Tiền cho vay ròng, không vào Thực chi. Nhận lại tiền mặt thì bấm "Ghi nhận lại tiền mặt" trên khoản ứng; nhận chuyển khoản thì gắn lúc nhập.'],
    ['Nhận lại cho nhiều khoản ứng','một lần nhận chọn được nhiều khoản ứng. Tiền trả cho khoản ứng CŨ TRƯỚC. Ví dụ: ứng A 200.000 (05/11), B 150.000 (08/11), nhận 300.000 → A đủ 200.000, B nhận 100.000, còn chờ 50.000. Nhận nhiều hơn tổng số còn chờ thì Vy bấm "Thu khác", phần dư thành một dòng Thu khác riêng.'],
    ['Không nhận lại khoản ứng','bấm lời nhắc → "Không nhận lại nữa" → chọn nhóm. Phần còn chờ thành chi phí của tháng Vy bấm xác nhận: (4) giảm, (3) Thực chi tăng đúng số đó, số dư không đổi (không có đồng tiền thật nào đi). Tháng đã chốt sổ giữ nguyên số. "Vẫn chờ nhận" thì tắt nhắc 3 ngày.'],
@@ -5977,30 +5984,74 @@ function laUngL(id){const t=DB.txns.find(x=>String(x.id)===id); if(!t||t.t!=='ch
    BIDV/Ví → Tiền mặt (rút tiền mặt, ứng trước · nhận lại tiền mặt): đổi về khoản CHI, hoặc thành Ứng trước.
    Tiền mặt → BIDV/Ví có cờ đổi tiền mặt: đổi về khoản THU. Giữ id, giờ, số dư ngân hàng; tiền mặt trong sổ
    đổi theo (thật ra không có tiền mặt nào đi / về). Đi qua hoiChot như mọi lần sửa. */
-const mvLoai=t=>t.t!=='mv'?'':(t.s||'bidv')!=='tm'&&t.s2==='tm'?'chi':t.s==='tm'&&t.s2&&t.s2!=='tm'&&t.doi?'thu':'';
+/* qua MB / ZaloPay (Vy 14/12/2026): nguồn kia là nơi để riêng thì bên tiêu được là tài khoản của khoản chi / thu */
+const mvKia=t=>srcOf(t.s2||'tm').de?t.s2:srcOf(t.s||'bidv').de?t.s:'tm';
+const mvLoai=t=>t.t!=='mv'?'':srcOf(t.s2||'tm').de?(srcOf(t.s||'bidv').de?'':'chi'):srcOf(t.s||'bidv').de?'thu':(t.s||'bidv')!=='tm'&&t.s2==='tm'?'chi':t.s==='tm'&&t.s2&&t.s2!=='tm'&&t.doi?'thu':'';
 const mvVeC={};
 function mvMo(id,k){const kia=k==='c'?'mvu'+id:'mvc'+id;
   const e=document.querySelector('[data-xo="'+kia+'"]'), mo=!open['mv'+k+id];
   const bt=(x,on)=>{const b=document.getElementById('mvb-'+x+'-'+id); if(b)b.classList.toggle('on',on);};
   bt(k,mo); bt(k==='c'?'u':'c',false);
   if(e&&e.getAttribute('data-open')==='1'){toggle(kia); setTimeout(()=>toggle('mv'+k+id),330);} else toggle('mv'+k+id);}
+/* ---- Sửa nguồn của khoản chuyển đã lưu (Vy 14/12/2026) ----
+   Khoản "Rút ví MoMo" thật ra là rút từ MB: chọn lại Từ nguồn / Sang nguồn ngay trong giao dịch, không phải xóa rồi ghi
+   lại. Giữ id, ngày, giờ, số dư ngân hàng, nội dung gốc. Chọn trùng nguồn bên kia thì hai bên đổi chỗ cho nhau. */
+function mvSach(t,s,s2){
+  const m=Object.assign({},t,{t:'mv',s,s2}), co=x=>s===x||s2===x;
+  ['c','t0','c0','nhm','fx','dcBo','ai'].forEach(k=>delete m[k]);
+  if(!co('tm')||t.s!==s||t.s2!==s2)delete m.doi;
+  if(!co('vi')){ delete m.w;
+    if(/\b(rut|nap) (tien )?(tu )?vi\b/.test(noAccent(m.n))){ if(!m.n0)m.n0=m.n; m.n='Chuyển '+srcOf(s).n+' → '+srcOf(s2).n; } }
+  if(m.mt&&!mtDs(m).some(g=>g.id===m.mt))delete m.mt;
+  return m;
+}
+function khoiMvNg(t){
+  if(t.t!=='mv')return '';
+  const o=(k,ten,v)=>`<div style="flex:1;min-width:0"><div class="cat-meta" style="margin:0 0 5px"><span>${ten}</span></div>
+    <select class="mtg-chon" style="width:100%;min-height:44px" aria-label="${ten}" onchange="mvNguon('${t.id}','${k}',this.value)">${SRC.map(x=>`<option value="${x.id}"${x.id===v?' selected':''}>${x.n}</option>`).join('')}</select></div>`;
+  return `<div style="display:flex;gap:8px;margin:9px 0 2px" onclick="event.stopPropagation()">${o('s','Từ nguồn',t.s||'bidv')}${o('s2','Sang nguồn',t.s2||'tm')}</div>`;
+}
+function mvNguon(id,k,v){
+  const t=DB.txns.find(x=>String(x.id)===String(id)); if(!t||t.t!=='mv'||!SRC.some(x=>x.id===v))return;
+  let s=t.s||'bidv', s2=t.s2||'tm'; const cu=k==='s'?s:s2; if(cu===v)return;
+  if(k==='s'){if(s2===v)s2=cu; s=v;}else{if(s===v)s=cu; s2=v;}
+  const moi=mvSach(t,s,s2);
+  hoiChot({bo:[t],them:[moi]},()=>{DB.txns=DB.txns.map(x=>x===t?moi:x); save();
+    flash('Đã đổi nguồn: '+srcOf(s).n+' → '+srcOf(s2).n+' '+money(t.a)+(t.mt&&!moi.mt?' (bỏ đánh dấu mục tiêu vì không qua MB)':'')+'.','ok');},render);
+}
+/* khoản chi / thu đã lưu thật ra là chuyển giữa các nguồn của Vy: chọn trong bảng nhóm, mục "Chuyển giữa các nguồn".
+   Không cho với khoản đang dính việc khác (cho mượn, nợ, ứng trước, SPayLater, hoàn tiền, tách nhiều mục). */
+const coMvL=t=>!!t&&(t.t==='chi'||t.t==='thu')&&!t.sg&&!t.spl&&!t.xoa&&!t.hoan&&!t.ung&&!t.debt&&!laUng(t)
+  &&!['muon','trano','thuno','divay'].includes(groupOf(t.c).id)&&!debtLinks()[String(t.id)]&&!daHoan()[String(t.id)];
+function doiMvL(id,ng){
+  const t=DB.txns.find(x=>String(x.id)===String(id)); if(!coMvL(t)||!SRC.some(x=>x.id===ng))return;
+  const nha=t.s||'bidv'; if(ng===nha)return;
+  const moi=t.t==='thu'?mvSach(t,ng,nha):mvSach(t,nha,ng);
+  hoiChot({bo:[t],them:[moi]},()=>{
+    const cu=t.c, kp='p:'+t.p, kk='k:'+merchantKey(t.n0||t.n);
+    if(t.p&&DB.rules[kp]===cu)delete DB.rules[kp];
+    if(DB.rules[kk]===cu)delete DB.rules[kk];
+    DB.txns=DB.txns.map(x=>x===t?moi:x); save();
+    flash('Đã đổi thành chuyển nguồn: '+srcOf(moi.s).n+' → '+srcOf(moi.s2).n+' '+money(t.a)+'.','ok');},render);
+}
 function khoiMvVe(t){
   const loai=mvLoai(t); if(!loai)return '';
   const id=String(t.id), a=t.a, c=mvVeC[id], thang=MONTH(+t.d.slice(5,7)-1).toLowerCase();
-  const dang=loai==='thu'?'đổi tiền mặt':t.doi?'đổi tiền mặt (ứng trước · nhận lại tiền mặt)':'rút tiền mặt';
+  const kia=mvKia(t), tmat=kia==='tm', tenKia=srcOf(kia).n;
+  const dang=!tmat?srcOf(t.s||'bidv').n+' → '+srcOf(t.s2||'tm').n:loai==='thu'?'đổi tiền mặt':t.doi?'đổi tiền mặt (ứng trước · nhận lại tiền mặt)':'rút tiền mặt';
   const r=(l,v,cls)=>`<div class="ung-r"><span>${l}</span><b class="${cls}">${v}</b></div>`;
   return `<div onclick="event.stopPropagation()">
     <div class="cat-meta" style="margin:0 0 2px"><span>Đang ghi là: ${dang}</span></div>
     <div class="ung-nut"><button id="mvb-c-${id}" class="${open['mvc'+id]?'on':''}" onclick="mvMo('${id}','c')">Không phải · đổi về khoản ${loai}</button>
-      ${loai==='chi'?`<button id="mvb-u-${id}" class="${open['mvu'+id]?'on':''}" onclick="mvMo('${id}','u')">Đây là Ứng trước · chờ nhận lại</button>`:''}</div>
+      ${loai==='chi'&&tmat?`<button id="mvb-u-${id}" class="${open['mvu'+id]?'on':''}" onclick="mvMo('${id}','u')">Đây là Ứng trước · chờ nhận lại</button>`:''}</div>
     <div class="xow" data-xo="mvc${id}" data-open="${open['mvc'+id]?1:0}"><div class="ung-kq">
       <div class="cat-meta" style="margin:0"><span>Khoản ${loai} ${srcOf(loai==='chi'?t.s:t.s2).n} ${money(a)} vào nhóm:</span></div>
       <button class="ung-chon${c?' da':''}" onclick="openPicker('mvve','${id}','${loai}')">${c?esc(labelOf(c)):'chọn nhóm'} ▾</button>
-      ${loai==='chi'?r('Tiền mặt trong sổ','−'+money(a),'am')+r('(3) Thực chi '+thang,'+'+money(a),'am')
-        :r('Tiền mặt trong sổ','+'+money(a),'duong')+r('(2) Thực thu '+thang,'+'+money(a),'duong')}
-      <div class="du-ghi">Tiền mặt ${loai==='chi'?'bớt':'thêm'} vì thật ra không có tiền mặt nào ${loai==='chi'?'về':'đi'}. Tháng đã chốt sổ thì app hỏi lại như mọi lần sửa.</div>
+      ${loai==='chi'?r(tenKia+' trong sổ','−'+money(a),'am')+r('(3) Thực chi '+thang,'+'+money(a),'am')
+        :r(tenKia+' trong sổ','+'+money(a),'duong')+r('(2) Thực thu '+thang,'+'+money(a),'duong')}
+      <div class="du-ghi">${tenKia} ${loai==='chi'?'bớt':'thêm'} vì thật ra không có ${tmat?'tiền mặt':'tiền '+tenKia} nào ${loai==='chi'?'về':'đi'}. Tháng đã chốt sổ thì app hỏi lại như mọi lần sửa.</div>
       ${c?`<button class="btn" style="margin-top:10px" onclick="mvVeLuu('${id}','c')">Đổi thành khoản ${loai}</button>`:''}</div></div>
-    ${loai==='chi'?`<div class="xow" data-xo="mvu${id}" data-open="${open['mvu'+id]?1:0}"><div class="ung-kq">
+    ${loai==='chi'&&tmat?`<div class="xow" data-xo="mvu${id}" data-open="${open['mvu'+id]?1:0}"><div class="ung-kq">
       ${r('Tiền mặt trong sổ','−'+money(a),'am')+r('(4) Tiền cho vay ròng','+'+money(a),'am')+r('Khoản ứng','chờ nhận lại '+money(a),'')}
       <div class="du-ghi">Khi nhận lại thì bấm "Ghi nhận lại tiền mặt" trên khoản ứng, hoặc gắn khoản chuyển khoản lúc nhập.</div>
       <button class="btn" style="margin-top:10px" onclick="mvVeLuu('${id}','u')">Đổi thành Ứng trước</button></div></div>`:''}
@@ -6010,7 +6061,7 @@ function mvVeLuu(id,k){
   const t=DB.txns.find(x=>String(x.id)===id), loai=t&&mvLoai(t); if(!loai)return;
   const c=k==='u'?'muon_ung':mvVeC[id]; if(!c)return;
   const moi=Object.assign({},t,{t:loai,s:loai==='chi'?(t.s||'bidv'):t.s2,c});
-  delete moi.s2; delete moi.doi; delete moi.t0; delete moi.c0;
+  delete moi.s2; delete moi.doi; delete moi.t0; delete moi.c0; if(moi.mt&&!mtDs(moi).some(g=>g.id===moi.mt))delete moi.mt;
   hoiChot({bo:[t],them:[moi]},()=>{DB.txns=DB.txns.map(x=>x===t?moi:x); delete mvVeC[id];
     delete open['mvc'+id]; delete open['mvu'+id]; rowOpen=''; save();
     flash(k==='u'?'Đã đổi thành ứng trước, chờ nhận lại '+money(t.a)+'.':'Đã đổi thành khoản '+loai+' '+labelOf(c)+'.','ok');});
@@ -6040,6 +6091,18 @@ function balanceToSavings(){
   setBud('tk',Math.max(0,p.conLai-other));
 }
 let fxEdit=null, fxAmt=false, fxCode='', manualCode='';
+/* nhóm cũ của khoản cố định giữ cho các tháng đã qua khi đổi sang code mới (codeOf đọc lại) */
+function fxNhomCu(cu,code){
+  const truoc=ym(new Date(new Date().getFullYear(),new Date().getMonth()-1,1)), ds=(cu&&cu.nhomCu)||[];
+  return cu&&cu.code&&cu.code!==code&&!ds.some(x=>x.den>=truoc)?{nhomCu:ds.concat([{den:truoc,code:cu.code}])}:{};
+}
+/* bấm hạng mục trên dòng khoản cố định (Vy 14/12/2026): đổi và lưu ngay. Số tiền không đổi nên hạn mức Tiết kiệm giữ nguyên. */
+function fxDoiMuc(id,code){
+  const cu=fixedItems().find(x=>x.id===id); if(!cu||!code||cu.code===code){render();return;}
+  const ten=labelOf(cu.code); DB.fixedItems=fixedItems().map(x=>x===cu?Object.assign({},x,{code},fxNhomCu(cu,code)):x);
+  if(fxEdit===id)fxCode=code;
+  save(); flash('Đã đổi "'+cu.name+'" từ '+ten+' sang '+labelOf(code)+', áp dụng từ '+MONTH(new Date().getMonth()).toLowerCase()+'.','ok');
+}
 function editFixed(id){const it=fixedItems().find(x=>x.id===id);fxEdit=id;fxAmt=!!(it&&it.ma);fxCode=it?it.code:'';render();}
 function saveFixed(){
   const n=(document.getElementById('fxn').value||'').trim();
@@ -6055,8 +6118,7 @@ function saveFixed(){
     /* chỉ đổi tên / nhóm / mã nhận diện thì KHÔNG tính lại hạn mức Tiết kiệm (Vy 01/12/2026): tổng cố định
        không đổi, mà tính lại thì hạn mức Tiết kiệm của tháng đang xem bị ghi đè âm thầm. */
     const cu=fixedItems().find(x=>x.id===fxEdit), doiTien=!cu||cu.a!==a;
-    const truoc=ym(new Date(new Date().getFullYear(),new Date().getMonth()-1,1)), cuDs=(cu&&cu.nhomCu)||[];
-    if(cu&&cu.code&&cu.code!==code&&!cuDs.some(x=>x.den>=truoc))rec.nhomCu=cuDs.concat([{den:truoc,code:cu.code}]);
+    Object.assign(rec,fxNhomCu(cu,code));
     DB.fixedItems=fixedItems().map(x=>x.id===fxEdit?Object.assign({},x,rec):x);
     fxEdit=null; fxAmt=false; fxCode=''; if(doiTien)balanceToSavings(); save(); flash('Đã cập nhật khoản cố định.','ok');
   }else{

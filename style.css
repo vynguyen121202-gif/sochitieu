@@ -438,7 +438,7 @@ input.dt{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius
 .mt1{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;min-height:44px;border:0;
   border-top:1px solid var(--line-2);background:none;text-align:left}
 .mt1:first-child{border-top:0}
-.mt1 .l{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt1 .l{flex:1;min-width:0;font-size:13.5px;line-height:1.35;text-align:left;overflow-wrap:anywhere}
 .mt1 .fc-so{font-size:14px}
 .mt-pc{flex:none;min-width:44px;text-align:center;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:20px}
 .mt-pc.thieu{background:var(--errbg);color:var(--errtx)}.mt-pc.du{background:var(--okbg);color:var(--pos)}
@@ -1247,15 +1247,25 @@ nav button.khoa{opacity:.3;pointer-events:none;transition:opacity .3s}
 :root[data-theme="dark"] .mtg-tth span{color:#3A2A08;background:linear-gradient(135deg,#F7D98A,#E8B95A)}
 :root[data-theme="dark"] .mtg-tth em{color:#E5C77E}
 .mtg-dong+.mtg-tth{border-top:1px solid rgba(184,134,43,.3);margin-top:2px}
-.mtg-dong{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px dashed rgba(184,134,43,.3);font-size:13.5px}
+.mtg-dong{display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px dashed rgba(184,134,43,.3);font-size:13.5px}
 .mtg-tth+.mtg-dong{border-top:0}
 .mtg-sao{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;
   background:radial-gradient(circle at 32% 28%,#FFE79A 0%,#F2BE45 45%,#C98A1C 100%);box-shadow:0 2px 6px rgba(201,138,28,.3)}
-.mtg-dong .d{flex:none;width:38px;font-size:12px;color:#9A7A3C} :root[data-theme="dark"] .mtg-dong .d{color:#E5C77E}
-.mtg-dong .n{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mtg-dong .n em{font-style:normal;font-size:10px;font-weight:600;margin-left:6px;padding:1px 6px;border-radius:99px;background:rgba(201,138,28,.15);color:#8A5A08;vertical-align:1px}
-:root[data-theme="dark"] .mtg-dong .n em{color:#FFD98A;background:rgba(242,205,107,.16)}
-.mtg-dong b{white-space:nowrap;font-weight:600;color:#7A5410} :root[data-theme="dark"] .mtg-dong b{color:#FFE4A0}
+/* Thành tựu (Vy 13/12/2026): MỘT dòng — ngày · tên · một số tiền; không nhãn, không tổng tháng */
+.mtg-dong .mtg-sao{width:20px;height:20px;font-size:10px}
+.mtg-dong .d{flex:none;width:30px;font-size:11px;color:#9A7A3C} :root[data-theme="dark"] .mtg-dong .d{color:#FFE7A8}
+.mtg-dong .n{flex:1;min-width:0;font-size:12.5px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.mtg-dong b{flex:none;white-space:nowrap;font-size:12.5px;font-weight:600;color:#7A5410} :root[data-theme="dark"] .mtg-dong b{color:#FFF1C2}
+.mtg-tt{padding:6px 12px 8px}
+/* màn tối: neon (Vy duyệt hiệu ứng 13/12/2026) */
+:root[data-theme="dark"] .mtg-tt{border:1px solid rgba(255,214,107,.75);
+  background:linear-gradient(140deg,rgba(150,108,24,.78) 0%,rgba(146,46,112,.70) 55%,rgba(70,58,170,.74) 100%);
+  box-shadow:0 0 0 1px rgba(255,214,107,.25),0 0 18px rgba(255,190,80,.45),0 0 36px rgba(214,90,200,.25),inset 0 0 24px rgba(255,214,107,.12)}
+:root[data-theme="dark"] .mtg-tt .mtg-lap{color:#FFF0B0;opacity:.9;text-shadow:0 0 6px #FFD36B,0 0 12px #FF9DE6}
+:root[data-theme="dark"] .mtg-tt .mtg-tth span{color:#2A1A00;background:linear-gradient(135deg,#FFE9A0,#FFC94D);box-shadow:0 0 10px rgba(255,201,77,.7)}
+:root[data-theme="dark"] .mtg-dong .n{color:#FFFFFF;text-shadow:0 0 8px rgba(255,214,107,.35)}
+:root[data-theme="dark"] .mtg-dong .mtg-sao{box-shadow:0 0 10px rgba(255,214,107,.85)}
+:root[data-theme="dark"] .mtg-dong{border-top-color:rgba(255,214,107,.35)}
 @media (prefers-reduced-motion:no-preference){
   .mtg-tt .mtg-lap{animation:mtgNhay 2.8s ease-in-out infinite}
   .mtg-lap.l2{animation-delay:.9s}.mtg-lap.l3{animation-delay:1.7s}.mtg-lap.l4{animation-delay:2.3s}
@@ -1267,3 +1277,78 @@ nav button.khoa{opacity:.3;pointer-events:none;transition:opacity .3s}
 @keyframes mtgAnh{0%,55%{background-position:120% 0}100%{background-position:-20% 0}}
 @keyframes mtgSao{0%,100%{box-shadow:0 2px 6px rgba(201,138,28,.3)}50%{box-shadow:0 0 0 3px rgba(255,214,102,.28),0 2px 10px rgba(242,190,69,.6)}}
 html.xo-chay .mtg-tt{backdrop-filter:none}
+
+/* ===== nguồn để dành MB / ZaloPay (v=53) — xếp riêng khỏi nguồn tiêu, tiền tố nde- ===== */
+.nde-nhom{padding:10px 14px 6px;font-size:11.5px;font-weight:700;letter-spacing:.03em;color:var(--ink-3);background:var(--row);border-top:1px solid var(--line)}
+.nde-nw{color:var(--ink-3)}
+
+/* ==================== v=53 (Vy duyệt phác thảo 32, 14/12/2026) ==================== */
+/* CHUẨN XỔ NHIỀU CẤP: mũi tên của dòng nào theo đúng dòng đó, không xoay theo dòng cha */
+.xo[data-open="1"] .xo[data-open="0"]>.xo-bt .xo-ch{transform:none;color:var(--ink-3)}
+.c2-xo[data-open="0"]>.xo-bt .xo-ch,.xo[data-open="1"] .c2-xo[data-open="0"]>.xo-bt .xo-ch{transform:scale(.8);color:var(--ink-3)}
+.c2-xo[data-open="1"]>.xo-bt .xo-ch,.xo[data-open="1"] .c2-xo[data-open="1"]>.xo-bt .xo-ch{transform:rotate(90deg) scale(.8);color:var(--tinttx)}
+/* dải số dư xổ ra: liền với dải, dòng thấp */
+.ngd{border-top-left-radius:0;border-top-right-radius:0;margin-top:-1px}
+.ngd>.ct-xo:first-child{border-top:0}
+.ngd .ct-xo .xo-bt.ct-bt{min-height:42px;padding:6px 14px}
+.ngd .nde-nhom{padding:5px 14px 4px 38px;font-size:10.5px;font-weight:600;letter-spacing:0}
+.ngd .sd-tong{padding:9px 14px 9px 38px;font-size:12.5px;align-items:center}
+.ngd .sd-tong b{font-size:13.5px}
+.ngd .ct-in>.ct-r.sub,.qn-ct .ct-in>.ct-r.sub{background:none}
+.ngd-dc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 0 0 22px;font-size:11.5px;color:var(--ink-3)}
+.ngd-dc .chk-btn{min-height:40px;padding:0 0 0 10px}
+.ngd-quy{border-top:1px solid var(--line-2);margin-top:4px;padding-top:4px}
+.ngd-quy>.xo-in.ct-in{padding:0!important}
+/* dải cảnh báo quỹ phòng: ba số, mảnh */
+.qn-dai{margin-top:10px;border-radius:14px;overflow:hidden;background:var(--warnbg);border:1px solid color-mix(in srgb,var(--amber) 38%,transparent)}
+.qn-bt{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:46px;padding:6px 10px 6px 14px;border:0;background:none;font:inherit;color:var(--warntx);text-align:left}
+.qn-bt small{display:block;font-size:10.5px;line-height:1.35;white-space:nowrap}
+.qn-bt .o b{display:block;font-size:14px;font-weight:700;line-height:1.3;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.qn-bt .o b.am{color:var(--brick)}.qn-bt .o b.duong{color:var(--pos)}
+.qn-bt>i{font-style:normal;font-weight:600}
+.qn-ct{background:var(--card);padding-top:4px}
+.qn-ct>.xo-in.ct-in{padding:0 14px 4px}
+.qn-nut{display:flex;flex-wrap:wrap;gap:0 18px;padding-left:22px}
+.qn-nut .chk-btn{min-height:42px;padding:0}
+/* Nhập: ô tick góp cho mục tiêu, tick rồi ô chọn hiện ngay trên dòng */
+.mtk{display:flex;align-items:center;gap:8px;min-height:42px;margin-top:4px}
+.mtk-bt{display:flex;align-items:center;gap:7px;min-height:42px;padding:0;border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.mtk-bt>i{width:18px;height:18px;border-radius:6px;border:1.5px solid var(--ink-3);display:grid;place-items:center;font-style:normal;font-size:11px;color:transparent;transition:background .2s,border-color .2s,color .2s}
+.mtk-bt span{display:flex}
+.mtk-bt em{font-style:normal;max-width:100px;padding-left:4px;overflow:hidden;transition:max-width .22s,padding .22s,opacity .18s}
+.mtk.mo .mtk-bt{color:var(--jade)}
+.mtk.mo .mtk-bt>i{background:var(--jade);border-color:var(--jade);color:var(--onacc)}
+.mtk.mo .mtk-bt em{max-width:0;padding-left:0;opacity:0}
+.mtk select{flex:1;min-width:0;width:0;height:38px;padding:0 0 0 4px;letter-spacing:-.3px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-size:16px;
+  opacity:0;visibility:hidden;transform:translateX(-6px);transition:opacity .22s,transform .22s,visibility .22s;text-overflow:ellipsis}
+.mtk.mo select{opacity:1;visibility:visible;transform:none}
+.mtk-kq{font-size:12px;color:var(--ink-3);padding:2px 0 4px;line-height:1.4}
+.mtk-kq b{color:var(--ink);font-weight:600}
+#mtk-hop .mtk{padding:0 14px}
+/* tên giao dịch dài thì xuống dòng, không cắt "…" */
+.tx .tx-n,.rev .tx-n{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35}
+.tx-m .tt-sao{margin:3px 4px 0 0}
+/* tab Mục tiêu tách mục */
+.mtg-dem{margin-left:auto;font-size:12px;font-weight:500;color:var(--ink-3)}
+.mtg-dem+.mtg-them{margin-left:8px}
+.mtg-th{grid-template-columns:auto 1fr auto;gap:0 8px;padding:10px 14px 10px 18px}
+.mtg-th .r{justify-content:flex-start}.mtg-th .tk-tag{margin-left:0}
+.mtg-th .so{font-size:12.5px}.mtg-th .so i{font-size:11.5px}
+.mtg-ph{grid-column:1/4;display:grid;grid-template-columns:36px 1fr auto;gap:8px;font-size:12px;color:var(--ink-2);margin-top:6px;line-height:1.35}
+.mtg-ph>i{font-style:normal;color:var(--ink-3)}
+.mtg-ph>i+span{min-width:0;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.mtg-ph .am{color:var(--brick)}
+.mtg-nut{padding-left:18px}
+.mtg-sua{padding:10px 12px 14px;background:var(--row);border-bottom:1px solid var(--line-2)}
+.mtg-sua .two{gap:8px}.mtg-sua .two>div{min-width:0}
+.mtg-sua .fld{padding-left:4px;padding-right:4px}
+.mtg-sua .fld input,.mtg-sua .fld select{font-size:16px;width:100%;min-width:0;box-sizing:border-box}
+.mtg-sua .two .fld input{padding-left:10px;padding-right:8px}
+.mtg-goi{font-size:12px;color:var(--ink-3);padding:8px 14px 12px;line-height:1.5}.mtg-goi b{color:var(--ink)}
+.mtg-quy{padding:14px 16px}
+.mtg-quy .cat-amt i{font-style:normal;font-weight:500;color:var(--ink-3)}
+.mtg-quy .track{margin:8px 0 10px}
+.mtg-quy .r{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px solid var(--line-2)}
+.mtg-quy .r b{font-weight:600}
+.mtg-quy small{display:block;font-size:11.5px;color:var(--ink-3);margin-top:8px;line-height:1.45}
+.mtg-quy .chk-btn{min-height:42px;padding:0}

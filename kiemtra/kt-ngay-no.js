@@ -226,7 +226,7 @@ console.log('\nH · Tổng kết tháng đã đóng: kết ở Số dư cuối t
   const M=n=>new Intl.NumberFormat('vi-VN').format(Math.round(n));
   ok(h.includes('Số dư cuối tháng 8'),'có dòng "Số dư cuối tháng 8"');
   eq(tong,F.balAt(T8),'BIDV + Ví + Tiền mặt cộng lại ĐÚNG bằng Số dư cuối tháng');
-  ok(h.includes('Cộng ba nguồn')&&h.includes(M(b.bidv))&&h.includes(M(b.tm)),'xổ ra thấy số từng nguồn');
+  ok(h.includes('Cộng các nguồn')&&h.includes(M(b.bidv))&&h.includes(M(b.tm)),'xổ ra thấy số từng nguồn');
   ok(h.includes('Tiết kiệm &amp; Đầu tư')&&h.includes('1 · Góp mục tiêu tài chính')&&h.includes('2 · Tiết kiệm riêng'),
     'khối Tiết kiệm & Đầu tư: góp mục tiêu trước, tiết kiệm riêng sau');
   ok(h.indexOf('1 · Góp mục tiêu')<h.indexOf('2 · Tiết kiệm riêng'),'đúng thứ tự: mục tiêu đứng trước');

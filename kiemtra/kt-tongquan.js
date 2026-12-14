@@ -16,6 +16,7 @@ globalThis.__m=()=>metrics(cursor);
 globalThis.__hmcy=()=>hanMucChuY(cursor);
 globalThis.__alerts=()=>alerts();
 globalThis.__spent=(g,d)=>spentOf(g,d);
+globalThis.__avail=(g,d)=>avail(g,d);
 globalThis.__bangTien=()=>bangTien(cursor);
 globalThis.__thanhKhoan=()=>thanhKhoan(cursor);`;
 
@@ -107,9 +108,12 @@ ok(h.indexOf('class="alerts"')>=0,'có khối cảnh báo');
 ok(h.indexOf('CẦN XỬ LÝ')<0,'đã bỏ dòng tiêu đề "CẦN XỬ LÝ"');
 ok(h.indexOf('class="alerts"')<h.indexOf('Cơ cấu chi tiêu'),'cảnh báo nằm TRÊN Cơ cấu chi tiêu');
 ok(h.indexOf('class="alerts"')<h.indexOf('Tổng ngân sách khả dụng'),'cảnh báo nằm TRÊN khối ngân sách');
-/* sổ mẫu: Sức khỏe vượt từ ngày 14 (khám răng 9 + thuốc 14) — trước đó tháng mới chưa có gì để vượt (lỗi chạy ngày 01/12) */
-if(nay.getDate()>=14)ok(h.indexOf('vượt hạn mức')>=0,'có cảnh báo vượt hạn mức (Sức khỏe)');
-else ok(h.indexOf('Sức khỏe vượt hạn mức')<0,'trước ngày 14: chưa có cảnh báo Sức khỏe vượt (đúng — chưa chi tới)');
+/* sổ mẫu: Sức khỏe hạn mức 600.000 (+ tồn), khám răng 700.000 ngày 9, thuốc 450.000 ngày 14 — cảnh báo phải theo đúng
+   đã chi > hạn mức của ngày chạy (trước đây giả định "vượt từ ngày 14", sai từ ngày 9 tới 13). */
+{ const skV=c.__spent('sk',thangNay), skB=c.__avail('sk',thangNay), coBao=h.indexOf('Sức khỏe vượt hạn mức')>=0;
+  ok(coBao===(skV>skB),(skV>skB?'có':'KHÔNG có')+' cảnh báo Sức khỏe vượt (đã chi '+M(skV)+' / hạn mức '+M(skB)+')');
+  if(nay.getDate()<9)ok(!coBao,'trước ngày 9: chưa chi gì cho Sức khỏe, không cảnh báo');
+  if(nay.getDate()>=14)ok(coBao,'từ ngày 14: có cảnh báo vượt hạn mức (Sức khỏe)'); }
 ok(h.indexOf('Tiền mặt')>=0&&h.indexOf('>Mặt ')<0,'thanh số dư ghi "Tiền mặt", không còn "Mặt"');
 ok(h.indexOf('Trung bình')>=0||h.indexOf('Đã chi')>=0,'ô tổng chi viết hoa đầu câu');
 ok(h.indexOf('TỔNG QUAN THÁNG NÀY')>=0,'có khối thực thu − thực chi (mục 8)');
@@ -141,7 +145,7 @@ const m=c.__m();
   ok(h.indexOf('cho mượn và trả nợ')<0,'không còn chú thích "trong đó cho mượn và trả nợ"');
   ok(bt.cuoi===bt.tien,'số dư cuối khớp balances() ('+M(bt.cuoi)+')');
   ok(h.indexOf(M(bt.cuoi))>=0,'số dư hiện tại có mặt trên trang ('+M(bt.cuoi)+')');
-  ok(/số dư hiện tại/i.test(h),'có dòng Số dư hiện tại');
+  ok(/số dư cả 5 nguồn/i.test(h),'bảng (1)…(5) kết bằng dòng Số dư cả 5 nguồn');
   ok(h.indexOf(M(m.thu-m.chi))<0||m.thu-m.chi===bt.cuoi,
     'KHÔNG còn hiệu thực thu − thực chi lơ lửng không giải thích được');
 }

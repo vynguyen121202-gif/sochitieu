@@ -46,7 +46,7 @@ ok(h0.includes('class="hero"'),'tháng đang chạy giữ ô Đã chi cũ');
 c.__set(soMau(),T1);
 const h1=F.vHome();
 /* đổi 01/12/2026 (phác thảo 11b): tháng đã qua CÓ dải số dư, nhưng là số CUỐI THÁNG đó, không phải hôm nay */
-ok(h1.includes('id="sec-bal"')&&h1.includes('Số dư cuối tháng ·'),'tháng đã qua: dải "Số dư cuối tháng" (số của tháng đó)');
+ok(h1.includes('id="sec-bal"')&&h1.includes('Tiền để chi cuối tháng ·'),'tháng đã qua: dải "Tiền để chi cuối tháng" (số của tháng đó)');
 ok(!h1.includes('onclick="reconcile('),'tháng đã qua: không có nút đối chiếu số dư hôm nay');
 ok(!h1.includes('class="hero"'),'tháng đã qua KHÔNG còn ô Đã chi cũ');
 ok(h1.includes('class="dc"'),'tháng đã qua có thẻ Đã chi');
@@ -127,7 +127,7 @@ const so4=()=>{const d=so(12000000);
     {id:31,d:'2026-10-20',t:'thu',a:40000,c:'tkhac_hoan',s:'bidv',n:'Bạn gửi lại tiền bánh',hoan:30});return d;};
 c2.__set(so4(),T10); h=G.vHome();
 ok(h.includes('<span class="c3-n">Mua bánh kem</span><b>80.000</b>'),'bánh kem 120.000 − hoàn 40.000 → một dòng 80.000');
-ok(!h.includes('Bạn gửi lại tiền bánh'),'KHÔNG hiện dòng hoàn tiền riêng');
+ok(!h.slice(h.indexOf('data-k="ct3"')).includes('Bạn gửi lại tiền bánh'),'bảng (1)…(5) KHÔNG hiện dòng hoàn tiền riêng (chỉ có ở Đã thu của nguồn, vì tiền vào thật)');
 
 console.log('\nG · Thứ tự khối, Tiết kiệm gọn, không còn nút mắt');
 c2.__set(so(12000000),T10); h=G.vHome();

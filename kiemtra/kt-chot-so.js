@@ -118,7 +118,7 @@ console.log('\nB · Ba điều kiện');
   db.txns[db.txns.length-1].c='an_ngoai'; ctx.__set(db,T10);
   ok(F.chotCan().du,'sửa nhóm xong → đủ 3 điều kiện');
   h=F.khoiChot();
-  ok(h.includes('Số dư cuối ngày 30/09')&&(h.match(/>Khớp<\/button>/g)||[]).length===3,'hiện bước xác nhận: ba nguồn, mỗi nguồn một nút Khớp');
+  ok(h.includes('Số dư cuối ngày 30/09')&&(h.match(/>Khớp<\/button>/g)||[]).length===5&&h.includes('Tiền để dành'),'hiện bước xác nhận: năm nguồn (MB, ZaloPay ở nhóm Tiền để dành), mỗi nguồn một nút Khớp');
 }
 
 console.log('\nC · Xác nhận số dư rồi chốt');
@@ -139,7 +139,9 @@ console.log('\nC · Xác nhận số dư rồi chốt');
   ok(dc&&dc.t==='dc'&&dc.s==='tm'&&dc.a===30000&&dc.dir==='-'&&dc.d==='2026-09-30'&&/Điều chỉnh khi chốt sổ tháng 9/.test(dc.n),
     'ghi điều chỉnh −30.000 (730.000 app → 700.000 thật), ngày 30/09, tên rõ ràng',JSON.stringify(dc));
   ctx.__set(db,T10); F.chotKhop('bidv','y'); F.chotKhop('vi','y'); F.chotKhop('tm','y');
-  ok(F.khoiChot().includes('Chuyển vào Tiết kiệm &amp; Đầu tư')&&/id="ctk-bt" disabled/.test(F.khoiChot()),'khớp đủ 3 nguồn → hiện bước 4 tiết kiệm, nút chốt còn khóa');
+  ok(!F.khoiChot().includes('Chuyển vào Tiết kiệm &amp; Đầu tư'),'khớp 3 nguồn tiêu nhưng chưa khớp MB, ZaloPay → CHƯA tới bước 4');
+  F.chotKhop('mb','y'); F.chotKhop('zp','y');
+  ok(F.khoiChot().includes('Chuyển vào Tiết kiệm &amp; Đầu tư')&&/id="ctk-bt" disabled/.test(F.khoiChot()),'khớp đủ 5 nguồn → hiện bước 4 tiết kiệm, nút chốt còn khóa');
   hoi=[]; F.chotSo();
   ok(!db.chot['2026-09'],'chưa nhập số tiết kiệm → bấm chốt KHÔNG chốt');
   ctx.__ctk([{a:999999999,s:'bidv'}]); F.chotSo();

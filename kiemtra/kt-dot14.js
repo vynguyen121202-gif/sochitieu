@@ -109,7 +109,7 @@ console.log('\n8 · Số tiền còn lại được dùng để chi: không tín
   let d0=goc(); d0.spl=[]; ctx.__set(d0,T12); const khong=E('thanhKhoan().conHM');
   d0=mo(); ctx.__set(d0,T12); const q=E('thanhKhoan()');
   eq([q.splGiu,khong-q.conHM],[380000,380000],'hạn mức linh hoạt còn lại thấp hơn đúng 380.000 đang giữ cho SPayLater');
-  ok(E('paceWhy2(pace(cursor))').includes('hạn mức linh hoạt − đã chi linh hoạt − SPayLater chưa trả '+M(380000)),'bảng KẾT QUẢ ghi "− SPayLater chưa trả 380.000"');
+  ok(E('paceWhy2(pace(cursor))').includes(' − SPayLater chưa trả '+M(380000)+'</small>'),'bảng KẾT QUẢ ghi "− SPayLater chưa trả 380.000"');
   const truoc=q.conHM;
   /* ngày 05/12 trả hóa đơn: các món vào chi của nhóm, hóa đơn có tra */
   d0.spl[0].mon.forEach(m=>d0.txns.push(tx('2026-12-05',m.a,m.c,m.n,{spl:'2026-11'})));

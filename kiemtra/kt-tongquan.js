@@ -145,7 +145,7 @@ const m=c.__m();
   ok(h.indexOf('cho mượn và trả nợ')<0,'không còn chú thích "trong đó cho mượn và trả nợ"');
   ok(bt.cuoi===bt.tien,'số dư cuối khớp balances() ('+M(bt.cuoi)+')');
   ok(h.indexOf(M(bt.cuoi))>=0,'số dư hiện tại có mặt trên trang ('+M(bt.cuoi)+')');
-  ok(/số dư cả 5 nguồn/i.test(h),'bảng (1)…(5) kết bằng dòng Số dư cả 5 nguồn');
+  ok(!/số dư cả 5 nguồn/i.test(h),'v=56: Xem chi tiết KHÔNG còn dòng Số dư cả 5 nguồn (đã có ở dải trên)');
   ok(h.indexOf(M(m.thu-m.chi))<0||m.thu-m.chi===bt.cuoi,
     'KHÔNG còn hiệu thực thu − thực chi lơ lửng không giải thích được');
 }
@@ -177,11 +177,11 @@ ok(h.indexOf('Thấp hơn')<0,'KHÔNG báo khi tiêu ít hơn tháng trước');
   ok(doan.indexOf('Số tiền còn lại được dùng để chi')>=0,'KẾT QUẢ có dòng Số tiền còn lại được dùng để chi');
   /* chỉnh 28/09: KẾT QUẢ dừng ở Còn được dùng để chi; Lương chưa về = 0 thì ẩn */
   /* từ v=23: KẾT QUẢ có Cần để dành → Tiền thật trừ để dành → Hạn mức linh hoạt còn lại → số nhỏ hơn */
-  ok(doan.indexOf('Cần để dành')>=0&&doan.indexOf('Tiền thật trừ để dành')>=0&&doan.indexOf('Hạn mức linh hoạt còn lại')>=0,'KẾT QUẢ có đủ (b) tiền thật trừ để dành và (a) hạn mức còn lại');
+  ok(doan.indexOf('Cần để dành')>=0&&doan.indexOf('Theo tiền thật')>=0&&doan.indexOf('Theo hạn mức')>=0,'KẾT QUẢ có Cần để dành và hai ô Theo hạn mức / Theo tiền thật (v=56)');
   ok(doan.indexOf('>Thiếu<')<0&&doan.indexOf('>Dư<')<0,'KẾT QUẢ KHÔNG còn dòng Thiếu / Dư');
   { const q=c.__thanhKhoan();
     ok(q.luongChuaVe?doan.indexOf('Lương chưa về')>=0:doan.indexOf('Lương chưa về')<0,'Lương chưa về: có thì hiện, bằng 0 thì ẩn'); }
-  ok(h.indexOf('(1) + (2) − (3) − (4) − (5)')>=0,'Số dư hiện tại ghi công thức bằng ký hiệu (1)…(5)');
+  ok(/\(6\) \+ \(7\) − \(8\) − \(9\)/.test(h)||/\(6\) − \(7\) − \(8\)/.test(h),'v=56: ô Theo tiền thật ghi công thức bằng ký hiệu (6)…');
   ok(h.indexOf('<span class="ct-sy">4</span><span class="ct-t">Tiền cho vay ròng</span> <span class="ct-f">cho mượn − thu nợ</span>')>=0,'(4) Tiền cho vay ròng, chú thích "cho mượn − thu nợ"');
   ok(h.indexOf('<span class="ct-sy">5</span><span class="ct-t">Tiền vay mượn</span> <span class="ct-f">trả nợ − đi vay</span>')>=0,'(5) Tiền vay mượn, chú thích "trả nợ − đi vay"');
   /* sổ mẫu: lương về ngày 5 — trước đó (2) Thực thu chưa có dòng nào để xổ */

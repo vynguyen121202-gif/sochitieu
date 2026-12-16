@@ -25,7 +25,7 @@ node kiemtra/chay-tat-ca.js
 | `kt-dot17.js` | ★ Thành tựu chỉ để ghi nhận, ô "Không tính vào hạn mức nhóm" riêng (`t.nhm`, sổ v16); đánh dấu khoản chi góp cho mục tiêu (`t.mt`, `gopConGiu`); Tiết kiệm tự bù trừ tháng thiếu cũ nhất (`soTK`, `henChia`); tab Mục tiêu |
 | `kt-dot18.js` | Hai nguồn để dành MB, ZaloPay: nằm trong Số dư, không tính vào tiền tiêu được; góp / rút mục tiêu bằng chuyển vào / ra MB (`deDong`, `mvGoal`, `gopTx`, `tkMv`); ZaloPay = Quỹ dự phòng; chốt khớp 5 nguồn, bản chốt cũ không báo lệch; hiển thị xếp riêng |
 | `kt-dot19.js` | Đổi nguồn khoản chuyển đã lưu (`mvNguon`), chi / thu đã lưu ↔ chuyển nguồn (`doiMvL`, `mvVeLuu`), tháng đã chốt thì hỏi; đổi hạng mục khoản cố định ngay trên dòng (`fxDoiMuc`) |
-| `kt-dot20.js` | Nhắc góp cuối tháng thay khối Mục tiêu ở Tổng quan (`gopNhac`, `khoiGopNhac`), thẻ Đã chi (nhãn Thực chi, Đã thu · tính đến), xổ từng nguồn − đỏ / + xanh lá (`ngBen`) |
+| `kt-dot20.js` | Nhắc góp cuối tháng thay khối Mục tiêu ở Tổng quan (`gopNhac`, `khoiGopNhac`), thẻ Đã chi (nhãn Thực chi, Đã thu · tính đến), xổ từng nguồn − đỏ / + xanh lá (`ngBen`); v=56: Xem chi tiết xổ tới giao dịch, Chi linh hoạt không lẫn góp mục tiêu, KẾT QUẢ (dòng (8) gồm khoản chi biết trước, Cần để dành xổ, ô Đang dùng) |
 | `kt-dot13.js` | Tab Ngân sách › Lập ngân sách dùng chung khung bốn bước (đang lập / đã chốt chỉ đọc / tháng trước chưa chốt sổ), học quy tắc "dùng nhiều việc", tháng đã chốt sổ chỉ xem |
 | `kt-ung-nhieu.js` | Chọn nhiều khoản ứng ở tab Giao dịch (gắn sau khi lưu) và Ghi tay, dư thành Thu khác |
 | `kt-nhap-giu.js` | Tab Nhập: không bỏ khoản trùng ngày-số tiền-người khác giờ, giữ màn Kiểm tra khi thoát app, nhóm Gia đình & Mối quan hệ XH |

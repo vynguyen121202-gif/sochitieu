@@ -126,7 +126,7 @@ const so4=()=>{const d=so(12000000);
   d.txns.push({id:30,d:'2026-10-18',t:'chi',a:120000,c:'gd_sn',s:'bidv',n:'Mua bánh kem'},
     {id:31,d:'2026-10-20',t:'thu',a:40000,c:'tkhac_hoan',s:'bidv',n:'Bạn gửi lại tiền bánh',hoan:30});return d;};
 c2.__set(so4(),T10); h=G.vHome();
-ok(h.includes('<span class="c3-n">Mua bánh kem</span><b>80.000</b>'),'bánh kem 120.000 − hoàn 40.000 → một dòng 80.000');
+ok(h.includes('<span class="c3-n sm-wrap">Mua bánh kem</span><b>80.000</b>'),'bánh kem 120.000 − hoàn 40.000 → một dòng 80.000');
 ok(!h.slice(h.indexOf('data-k="ct3"')).includes('Bạn gửi lại tiền bánh'),'bảng (1)…(5) KHÔNG hiện dòng hoàn tiền riêng (chỉ có ở Đã thu của nguồn, vì tiền vào thật)');
 
 console.log('\nG · Thứ tự khối, Tiết kiệm gọn, không còn nút mắt');

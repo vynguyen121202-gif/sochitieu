@@ -1366,3 +1366,27 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 .gn-cuoi .chk-btn{min-height:40px}
 /* xổ từng nguồn: tiền ra đỏ có dấu −, tiền vào xanh lá có dấu + */
 .ng-am{color:var(--brick)} .ng-duong{color:var(--pos)}
+
+/* ---- Xem chi tiết: hai cách tính, ô được chọn có viền nhấn + quầng sáng thở (v=56, Vy duyệt phác thảo 34) ---- */
+.chn{margin:4px 14px 14px}
+.chn-tieu{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--ink-3);margin:12px 0 8px;text-transform:uppercase}
+.chn-hai{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chn-o{position:relative;border:1px solid var(--line);border-radius:14px;padding:10px 11px 11px;background:var(--row);
+  opacity:.62;transition:opacity .3s,border-color .3s,box-shadow .3s}
+.chn-o span{display:block;font-size:11.5px;font-weight:600;color:var(--ink-2);line-height:1.3}
+.chn-o b{display:block;font-size:17px;font-weight:700;letter-spacing:-.02em;margin-top:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chn-o b.am{color:var(--brick)} .chn-o b.duong{color:var(--pos)}
+.chn-o small{display:block;font-size:11px;color:var(--ink-3);margin-top:4px;line-height:1.35}
+.chn-o i{font-style:normal;font-weight:600;color:var(--jade)}
+/* số được chọn: viền màu nhấn + quầng sáng thở nhẹ + nhãn */
+.chn-o.on{opacity:1;border:1.5px solid var(--jade);background:var(--card);animation:chn-tho 2.6s ease-in-out infinite}
+@keyframes chn-tho{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--jade) 0%,transparent)}
+  50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--jade) 22%,transparent),0 0 16px color-mix(in srgb,var(--jade) 30%,transparent)}}
+.chn-o em{position:absolute;top:-9px;right:10px;font-style:normal;font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;
+  background:var(--jade);color:var(--onacc);letter-spacing:.02em}
+.chn-kq{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:11px 12px;border-radius:14px;
+  background:color-mix(in srgb,var(--jade) 10%,transparent);border:1px solid color-mix(in srgb,var(--jade) 28%,transparent)}
+.chn-kq span{font-size:13px;font-weight:600;line-height:1.3}
+.chn-kq b{font-size:18px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chn-kq b.am{color:var(--brick)} .chn-kq b.duong{color:var(--pos)}
+@media (prefers-reduced-motion:reduce){.chn-o.on{animation:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--jade) 22%,transparent)}}

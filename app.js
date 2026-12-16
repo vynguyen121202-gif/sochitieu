@@ -1420,7 +1420,7 @@ const CT_SODU='(1) + (2) − (3) − (4) − (5)';
    Chi linh hoạt xổ ra nhóm rồi mới tới giao dịch; Chi phí cố định xổ ra từng khoản cố định.
    Cộng các dòng con luôn bằng dòng cha — kt-tong-ket.js kiểm điều đó trên sổ mẫu. */
 function gdDong(t,am){
-  return '<div class="c3-r"><span class="c3-d">'+ddmm(t.d)+'</span><span class="c3-n">'+esc(t.n||labelOf(t.c))
+  return '<div class="c3-r"><span class="c3-d">'+ddmm(t.d)+'</span><span class="c3-n sm-wrap">'+esc(t.n||labelOf(t.c))
     +'</span><b>'+soAm(am?-t.a:t.a)+'</b></div>';
 }
 /* khoản hoàn đã gắn gộp vào khoản gốc cùng tháng, chỉ hiện số ròng (Vy 27/11/2026);
@@ -1458,7 +1458,9 @@ function bangChiTiet(t,d){
     if(v.n==='Chi linh hoạt'){
       var by={};
       list.forEach(function(z){ if(z.t!=='chi'||fx[z.id])return; var g=groupOf(z.c).id;
-        if(g==='tk'||g==='muon'||g==='trano')return; (by[g]=by[g]||[]).push(z); });
+        if(g==='tk'||g==='muon'||g==='trano')return;
+        if(ngoaiHM(z,g))return;   /* góp mục tiêu / ★ ngoài hạn mức có dòng riêng, không nằm trong Chi linh hoạt (sửa 16/12/2026) */
+        (by[g]=by[g]||[]).push(z); });
       return {n:v.n,a:v.a,nhom:Object.keys(by).map(function(g){return {k:g,n:groupOf(g).n,a:sum(by[g]),l:by[g]};})
         .sort(function(a,b){return b.a-a.a;})};
     }
@@ -1468,6 +1470,8 @@ function bangChiTiet(t,d){
         if(!b2[n]){b2[n]=[];th.push(n);} b2[n].push(z); });
       return {n:v.n,a:v.a,nhom:th.map(function(n,j){return {k:'f'+j,n:n,a:sum(b2[n]),l:b2[n]};})};
     }
+    if(v.n==='Góp mục tiêu')return {n:v.n,a:v.a,l:pace(d).bd.mt};
+    if(v.n==='★ Ngoài hạn mức')return {n:v.n,a:v.a,l:pace(d).bd.tt};
     return {n:v.n,a:v.a,l:v.n==='Trả góp'?list.filter(function(z){return z.t==='chi'&&z.c==='trano_gop';})
       :v.n==='Chuyển vào tiết kiệm'?chiG('tk'):v.n==='Điều chỉnh số dư'?list.filter(function(z){return z.t==='dc'&&z.dir==='-';}):[]};
   });
@@ -1568,16 +1572,6 @@ function khoiNoTK(no){
     +ds('noTKra','ra','↑ KHOẢN PHẢI TRẢ',no.tong.no,tra.map(DR).join(''),'Không còn khoản nào.')
     +ds('noTKvao','vao','↓ KHOẢN CHỜ THU',tongCho,thu.map(DP).join(''),'Không còn ai nợ.');
 }
-function bangSoDu(t,thang){
-  var x=ctR(1,'Số dư đầu '+thang,t.dauThang), c;
-  x+=ctX('ct2',2,'Thực thu',t.tongVao,'',t.vao.map(function(v){return ctS(esc(v.n),v.a);}).join(''));
-  x+=ctX('ct3',3,'Thực chi',t.tongRa,'',t.ra.map(function(v){return ctS(esc(v.n),v.a);}).join(''));
-  c=(t.muon?ctS('Cho mượn',t.muon):'')+(t.thuno?ctS('Thu nợ',-t.thuno):'');
-  x+=ctX('ct4',4,'Tiền cho vay ròng',t.choRong,'cho mượn − thu nợ',c);
-  c=(t.traCN?ctS('Trả nợ cá nhân',t.traCN):'')+(t.divay?ctS('Đi vay',-t.divay):'');
-  x+='<div class="tk-vm">'+ctX('ct5',5,'Tiền vay mượn',t.vayRong,'trả nợ − đi vay',c)+'</div>';
-  return x;
-}
 /* ---------- khoi dau cua Tong ket thang da dong so ----------
    Cùng bảng (1)…(5) như Tổng quan tháng; dòng cuối là Số dư cuối tháng, xổ ra từng nguồn.
    Số cuối lấy balAt() nên đúng cả khi tháng sau đã có giao dịch. */
@@ -1603,33 +1597,46 @@ function khoiTongKet(){
   if(ch)x+=khoiLichSuChot(ym(cursor));
   return x+'</div>';
 }
-/* ---------- bảng "Cách tính" dưới thẻ Tổng ngân sách khả dụng ----------
-   Hạn mức linh hoạt KHÔNG còn ở đây — nó nằm một chỗ duy nhất trong thẻ (Vy 28/09). */
+/* ---------- "Xem chi tiết" dưới thẻ Tổng ngân sách khả dụng (Vy duyệt phác thảo 34, 16/12/2026) ----------
+   Bảng (1)…(5) xổ tới từng giao dịch (bangSoDuXo); không còn dòng "Số dư cả 5 nguồn" (đã có ở dải trên).
+   KẾT QUẢ: (6) Số dư hiện tại 3 nguồn + Lương chưa về − Nợ và chi phí cố định còn phải chi (gồm khoản chi biết trước
+   chưa dùng) − Cần để dành = Tiền thật trừ để dành; đặt cạnh Hạn mức linh hoạt còn lại, ô được chọn có viền + nhãn. */
+/* dòng tên · số không có ngày, dùng trong các khối xổ (chuẩn xổ chung) */
+const dongTen=(n,a)=>'<div class="c3-r"><span class="c3-n sm-wrap">'+n+'</span><b>'+soAm(a)+'</b></div>';
 function paceWhy2(pa){
-  var t=bangTien(cursor), q=thanhKhoan(cursor), thang=MONTH(cursor.getMonth()).toLowerCase();
+  var t=bangTien(cursor), q=thanhKhoan(cursor), d=cursor, thang=MONTH(d.getMonth()).toLowerCase(), b=balances();
   var dm=function(s){return s?s.slice(8,10)+"/"+s.slice(5,7):"";};
   var x='<div class="panel ct" style="border-radius:0 0 var(--r) var(--r);border-top:0">';
-  x+='<div class="daygroup dg-neu">TỔNG QUAN THÁNG NÀY</div>'+bangSoDu(t,thang);
-  x+=ctT('Số dư cả 5 nguồn',CT_SODU+(Math.round(t.cuoi)===Math.round(t.tien)?' · khớp sao kê':' · CHƯA khớp sao kê'),
-    '<b class="'+(t.cuoi<0?'am':'duong')+'">'+money(t.cuoi)+'</b>');
-  /* KẾT QUẢ dừng ở "Số tiền còn lại được dùng để chi" (Vy 28/09) — phần cần để dành đã nằm trên thẻ.
-     Dòng bằng 0 của Lương chưa về thì ẩn; ký hiệu đánh số theo đúng những dòng đang hiện. */
-  x+='<div class="daygroup dg-kq">KẾT QUẢ</div>';
+  x+='<div class="daygroup dg-neu">TỔNG QUAN THÁNG NÀY</div>'+bangSoDuXo(t,thang);   /* bỏ dòng "Số dư cả 5 nguồn" — đã có ở dải trên */
+  x+='<div class="daygroup dg-kq">KẾT QUẢ</div><div class="tk-bang">';
   var so=6, cong=[], tru=[], hen='';
+  /* (6) điểm xuất phát của phép tính: chỉ 3 nguồn để chi */
+  var s6=so; x+=ctX('kq6',so,'Số dư hiện tại',q.tien,'3 nguồn để chi',SRC_TIEU.map(function(s){return dongTen(esc(s.n),b[s.id]||0);}).join(''));so++;
   if(q.luongChuaVe){x+=ctR(so,'Lương chưa về',q.luongChuaVe);cong.push('('+so+')');so++;}
-  x+=ctR(so,'Nợ, cố định chưa trả',q.noConPhai+q.cdLeft);tru.push('('+so+')');so++;
+  /* Nợ và chi phí cố định còn phải chi = nợ đến hạn còn phải trả + cố định chưa trả + khoản chi biết trước chưa dùng */
+  var no=debtDue(d).rows.filter(function(r){return r.conPhai>0;});
+  var cd=[]; fixedItems().forEach(function(it){var g=groupOf(codeOf(it,d)).id; fixedOfGroup(g,d).rows.forEach(function(r){if(r.id===it.id&&r.a-r.tra>0)cd.push({n:r.name,a:r.a-r.tra});});});
+  var dp=dcPhan(d), dc=dp.ds.map(function(r,i){return {n:r.ten,a:r.a-dp.dung[i]};}).filter(function(r){return r.a>0;});
+  var c=(no.length?ct2('kq7n','Nợ đến hạn',q.noConPhai,no.map(function(r){return dongTen(esc(r.name)+(r.d?' <small class="sm-c">hạn '+dm(r.d)+'</small>':''),r.conPhai);}).join(''),no.length+' khoản'):'')
+    +(cd.length?ct2('kq7c','Chi phí cố định chưa trả',q.cdLeft,cd.map(function(r){return dongTen(esc(r.n),r.a);}).join(''),cd.length+' khoản'):'')
+    +(dc.length?ct2('kq7d','Khoản chi biết trước chưa dùng',q.dcCon,dc.map(function(r){return dongTen(esc(r.n),r.a);}).join(''),dc.length+' khoản'):'');
+  x+=ctX('kq7',so,'Nợ và chi phí cố định còn phải chi',q.noConPhai+q.cdLeft+q.dcCon,'',c);tru.push('('+so+')');so++;
   if(q.henTong){x+=ctR(so,'Thu nợ đã hẹn',q.henTong,q.henNgay?'gần nhất '+dm(q.henNgay):'');hen='('+so+')';so++;}
-  var soDD=so; x+=ctR(so,'Cần để dành',q.B);so++;
-  var f='số dư'+cong.map(function(s){return ' + '+s;}).join('')+tru.map(function(s){return ' − '+s;}).join('')
-    +' − ('+soDD+')'+(hen?' · sau khi thu + '+hen:'');
-  /* (b) tiền thật trừ để dành; hiện tại và sau khi thu đặt CẠNH NHAU, hai màu khác nhau (Vy 28/09) */
-  var soB=so; x+='<div class="ct-r tot">'+ctN(so,'Tiền thật trừ để dành',f)+(q.henTong
-    ?'<span class="ct-hai"><b class="'+(q.conTien<0?'am':'duong')+'">'+money(q.conTien)+'</b> <i>→</i> <b class="sau">'+money(q.conTien1)+'</b></span>'
-    :'<b class="'+(q.conTien<0?'am':'duong')+'">'+money(q.conTien)+'</b>')+'</div>';so++;
-  /* (a) hạn mức linh hoạt còn lại; kết quả = số nhỏ hơn (Vy duyệt 11/10/2026) */
-  var soA=so; x+=ctR(so,'Hạn mức linh hoạt còn lại',q.conHM,'hạn mức linh hoạt − đã chi linh hoạt'+(q.splGiu?' − SPayLater chưa trả '+money(q.splGiu):''));so++;
-  x+=ctT('Số tiền còn lại được dùng để chi','số nhỏ hơn giữa ('+soA+') và ('+soB+')'+(q.theoTien?' · đang theo số dư thật':' · đang theo hạn mức'),
-    '<b class="'+(q.conDuoc<0?'am':'duong')+'">'+money(q.conDuoc)+'</b>');
+  /* Cần để dành = Tiết kiệm & Đầu tư còn phải chuyển + phần góp mục tiêu còn thiếu của tháng */
+  var tkCon=Math.max(0,bud('tk',d)-spentOf('tk',d)-tkMv(d)), mt=gopNhacDs(d);
+  c=(tkCon?dongTen('Tiết kiệm & Đầu tư còn phải chuyển <small class="sm-c">kế hoạch '+money(bud('tk',d))+' − đã chuyển '+money(bud('tk',d)-tkCon)+'</small>',tkCon):'')
+    +(mt.length?ct2('kq8m','Góp mục tiêu còn thiếu',mt.reduce(function(s,y){return s+y.con;},0),
+      mt.map(function(y){return dongTen(esc(y.g.name)+' <small class="sm-c">đã góp '+money(y.da)+' / '+money(y.kh)+'</small>',y.con);}).join(''),mt.length+' mục tiêu'):'');
+  var s8=so; x+=ctX('kq8',so,'Cần để dành',q.B,'',c);so++;
+  x+='</div>';
+  /* chọn số nhỏ hơn: hai ô cạnh nhau, ô được chọn có viền nhấn + quầng sáng + nhãn */
+  var f='('+s6+')'+cong.map(function(s){return ' + '+s;}).join('')+tru.map(function(s){return ' − '+s;}).join('')+' − ('+s8+')';
+  var o=function(on,nhan,so2,ghi,them){return '<div class="chn-o'+(on?' on':'')+'">'+(on?'<em>✓ Đang dùng</em>':'')+'<span>'+nhan+'</span>'
+    +'<b class="'+(so2<0?'am':'duong')+'">'+soAm(so2)+'</b>'+(them||'')+'<small>'+ghi+'</small></div>';};
+  x+='<div class="chn"><div class="chn-tieu">Lấy số nhỏ hơn trong hai cách tính</div><div class="chn-hai">'
+    +o(!q.theoTien,'Theo hạn mức',q.conHM,'hạn mức linh hoạt '+money(pa.duTru)+' − đã chi '+money(pa.daChi)+(q.splGiu?' − SPayLater chưa trả '+money(q.splGiu):''))
+    +o(q.theoTien,'Theo tiền thật',q.conTien,f+(hen?' · sau khi thu + '+hen:''),q.henTong?'<small><i>→ '+soAm(q.conTien1)+'</i> sau khi thu</small>':'')
+    +'</div><div class="chn-kq"><span>Số tiền còn lại được dùng để chi</span><b class="'+(q.conDuoc<0?'am':'duong')+'">'+soAm(q.conDuoc)+'</b></div></div>';
   return x+'</div>';
 }
 /* Hạn mức linh hoạt — MỘT chỗ duy nhất, trong thẻ Tổng ngân sách khả dụng.
@@ -5492,8 +5499,8 @@ function vInfo(){
    ['Hạn mức linh hoạt','tổng hạn mức các nhóm linh hoạt, trừ Tiết kiệm, trừ Trả nợ, trừ Cho mượn, cộng khoản bù qua lại giữa các nhóm và phần hạn mức tồn đã chủ động rút trong tháng, trừ phần vượt tháng trước chưa bù. Tên cũ là "Được tiêu cả tháng".'],
    ['Vượt hạn mức trừ sang tháng sau','nhóm nào tháng trước chi quá hạn mức mà chưa được bù từ nhóm khác thì phần vượt trừ thẳng vào hạn mức linh hoạt của nhóm đó tháng này. Chỉ trừ vào phần linh hoạt, không đụng khoản cố định; trừ không hết thì phần còn lại trừ tiếp sang tháng sau nữa. Ví dụ: Ăn uống tháng 9 vượt 322.500 → hạn mức linh hoạt tháng 10 còn 500.000 − 322.500 = 177.500. Phần dư thì khác: chỉ nhóm bật "cộng dồn" mới giữ lại thành hạn mức tồn.'],
 
-   ['Số tiền còn lại được dùng để chi','lấy SỐ NHỎ HƠN của hai số. (a) Hạn mức linh hoạt còn lại = hạn mức linh hoạt trừ đã chi linh hoạt — đây là cách tính bình thường. (b) Tiền thật trừ để dành = số dư hiện tại + lương kế hoạch chưa về − nợ còn phải trả trong tháng − chi phí cố định chưa trả − phần cần để dành. Chỉ khi tiền thật không đủ cho hạn mức còn lại thì app dùng (b) và ghi "tính theo số dư thật". Khoản cho vay hẹn ngày thu trong tháng, CHƯA tới ngày, được cộng vào (b) và hiện hai số: bây giờ và sau khi thu; qua ngày hẹn mà chưa thu thì thôi cộng. Hẹn thu nhiều đợt thì chỉ cộng phần chưa thu của các đợt rơi vào tháng này; tiền thu về trừ vào đợt sớm nhất trước (ví dụ hẹn 500.000 ngày 20/10 + 500.000 ngày 05/11 → tháng 10 cộng 500.000). Ví dụ 11/10: (a) 4.342.486 − 2.073.750 = 2.268.736; (b) 7.684.444 − 2.015.000 = 5.669.444; lấy 2.268.736.'],
-   ['Cần để dành','tiền Tiết kiệm & Đầu tư còn phải chuyển trong tháng, cộng mức góp Quỹ dự phòng. Được trừ khỏi tiền thật trước khi so với hạn mức còn lại, nên Số tiền còn lại được dùng để chi không bao giờ ăn vào phần này.'],
+   ['Số tiền còn lại được dùng để chi','lấy SỐ NHỎ HƠN của hai số. (a) Hạn mức linh hoạt còn lại = hạn mức linh hoạt trừ đã chi linh hoạt — đây là cách tính bình thường. (b) Tiền thật trừ để dành = Số dư hiện tại (BIDV, Ví MoMo, Tiền mặt) + lương kế hoạch chưa về − Nợ và chi phí cố định còn phải chi (nợ còn phải trả trong tháng + chi phí cố định chưa trả + khoản chi biết trước chưa dùng) − Cần để dành. Trong Xem chi tiết, hai số đặt cạnh nhau, số đang dùng có viền và nhãn Đang dùng. Chỉ khi tiền thật không đủ cho hạn mức còn lại thì app dùng (b) và ghi "tính theo số dư thật". Khoản cho vay hẹn ngày thu trong tháng, CHƯA tới ngày, được cộng vào (b) và hiện hai số: bây giờ và sau khi thu; qua ngày hẹn mà chưa thu thì thôi cộng. Hẹn thu nhiều đợt thì chỉ cộng phần chưa thu của các đợt rơi vào tháng này; tiền thu về trừ vào đợt sớm nhất trước (ví dụ hẹn 500.000 ngày 20/10 + 500.000 ngày 05/11 → tháng 10 cộng 500.000). Ví dụ 11/10: (a) 4.342.486 − 2.073.750 = 2.268.736; (b) 7.684.444 − 2.015.000 = 5.669.444; lấy 2.268.736.'],
+   ['Cần để dành','Tiết kiệm & Đầu tư còn phải chuyển trong tháng (kế hoạch − đã chuyển), cộng phần góp mục tiêu còn thiếu của tháng (mỗi mục tiêu, kể cả Quỹ dự phòng: kế hoạch góp − đã góp). Bấm dòng này trong Xem chi tiết để xem từng phần. Được trừ khỏi tiền thật trước khi so với hạn mức còn lại, nên Số tiền còn lại được dùng để chi không bao giờ ăn vào phần này.'],
    ['Hạn mức cần chú ý','xét riêng phần linh hoạt của từng nhóm: hạn mức trừ đi khoản cố định của nhóm, đã chi trừ đi phần cố định đã trả. Nhóm hiện lên khi tiêu quá hạn mức (đã vượt), tiêu vừa hết (đã hết), đã dùng từ 80% trở lên (sắp hết), hoặc đã dùng vượt nhịp tháng quá 15 điểm phần trăm (tiêu nhanh). Nhóm thuần chi phí cố định không xét. Xếp nhóm dùng nhiều phần trăm nhất lên đầu.'],
    ['Nhịp tiêu — mẫu số','tổng hạn mức các nhóm linh hoạt, trừ Tiết kiệm, trừ Trả nợ, trừ Cho mượn, cộng khoản bù qua lại giữa các nhóm và phần hạn mức tồn đã chủ động rút trong tháng.'],
    ['Nhịp tiêu — tử số','tổng chi cùng phạm vi, loại giao dịch đã khớp chi phí cố định — kể cả khoản cố định chưa gắn mã, khớp theo số tiền xấp xỉ 15%. Chạm vào khối Số tiền còn lại được dùng để chi để xem bảng số nào trừ số nào.'],

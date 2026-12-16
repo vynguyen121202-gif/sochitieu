@@ -104,5 +104,35 @@ let nhieu=so(); for(let i=0;i<6;i++)nhieu.txns.push(tx('2026-12-1'+i,10000,i%2?'
 const gom=E("ngDong(new Date(2026,11,1),SRC[0],0,false,null)");
 ok(/nhóm<\/i><\/span><b><span class="ng-am">−/.test(gom)&&gom.includes('khoản</i></span><b><span class="ng-am">−'),'nhiều hơn 5 khoản → dòng nhóm cũng đỏ có dấu −');
 
+console.log('4 · "Xem chi tiết" của tháng đang chạy xổ tới từng giao dịch');
+nap(so());
+const pw=E('paceWhy2(pace(cursor))');
+ok(pw.includes('data-k="ct3"')&&pw.includes('data-k="c3r0"')&&pw.includes('class="c3-r"'),'Thực chi → mục con → giao dịch (cùng bảng nhiều cấp với tháng đã chốt)');
+ok(pw.includes('<span class="c3-n sm-wrap">Lương</span><b>'+M(4000000)+'</b>'),'Thực thu xổ ra giao dịch Lương 4.000.000');
+ok(pw.includes('<span class="c3-n sm-wrap">Trả học phí</span><b>'+M(2000000)+'</b>'),'dòng Góp mục tiêu xổ ra khoản "Trả học phí" 2.000.000');
+const bc=E('bangChiTiet(bangTien(cursor),cursor)'), lh=bc.ra.find(v=>v.n==='Chi linh hoạt'), gm=bc.ra.find(v=>v.n==='Góp mục tiêu');
+eq(lh.nhom.reduce((s,g)=>s+g.a,0),lh.a,'Σ nhóm của Chi linh hoạt = dòng Chi linh hoạt');
+ok(!lh.nhom.some(g=>g.l.some(z=>z.mt)),'khoản góp mục tiêu KHÔNG bị liệt kê lẫn trong Chi linh hoạt');
+eq(gm.l.reduce((s,z)=>s+z.a,0),gm.a,'Σ giao dịch của Góp mục tiêu = dòng Góp mục tiêu');
+
+console.log('5 · KẾT QUẢ (phác thảo 34, v=56)');
+HOM='2026-12-16';
+db=so(); db.nsChot['2026-12'].dc=[{id:'dc1',ten:'Đám cưới bạn',ma:'gd_cuoi',a:700000}];
+db.fixedItems=[{id:'f1',name:'Tiền nhà',a:1200000,code:'gt'}]; nap(db);
+let q=E('thanhKhoan(cursor)'), w=E('paceWhy2(pace(cursor))');
+ok(!w.includes('Nợ, cố định chưa trả')&&w.includes('Nợ và chi phí cố định còn phải chi'),'đổi tên: "Nợ và chi phí cố định còn phải chi"');
+ok(w.includes('Khoản chi biết trước chưa dùng')&&w.includes('Đám cưới bạn')&&w.includes('Tiền nhà'),'dòng đó xổ ra nợ, cố định chưa trả VÀ khoản chi biết trước chưa dùng');
+eq(q.dcCon,700000,'khoản chi biết trước chưa dùng 700.000 (trước đây bị trừ mà không hiện)');
+ok(w.includes('<b>'+M(q.noConPhai+q.cdLeft+q.dcCon)+'</b>'),'số của dòng = nợ + cố định + khoản chi biết trước');
+eq(q.tien+q.luongChuaVe-(q.noConPhai+q.cdLeft+q.dcCon)-q.B,q.conTien,'kiểm chéo: (6) + (7) − (8) − (9) = Tiền thật trừ để dành');
+ok(w.includes('Số dư hiện tại')&&w.includes('<b>'+M(q.tien)+'</b>'),'(6) Số dư hiện tại 3 nguồn để chi hiện thành dòng');
+ok(w.includes('Tiết kiệm & Đầu tư còn phải chuyển')&&w.includes('Góp mục tiêu còn thiếu'),'Cần để dành xổ ra Tiết kiệm còn phải chuyển + Góp mục tiêu còn thiếu');
+eq(q.B,200000+1300000,'Cần để dành = Tiết kiệm (500.000 − đã chuyển MB 400.000 − 100.000 rút = 300.000 → còn 200.000) + góp còn thiếu 1.300.000');
+ok(w.includes('kế hoạch '+M(500000)+' − đã chuyển '+M(300000)),'xổ ghi rõ kế hoạch 500.000 − đã chuyển 300.000');
+const on=(w.match(/class="chn-o on"/g)||[]).length;
+eq(on,1,'đúng MỘT ô được đánh dấu Đang dùng');
+ok(q.theoTien?/chn-o on"><em>✓ Đang dùng<\/em><span>Theo tiền thật/.test(w):/chn-o on"><em>✓ Đang dùng<\/em><span>Theo hạn mức/.test(w),'ô Đang dùng là ô có số nhỏ hơn');
+ok(!/số dư cả 5 nguồn/i.test(w),'không còn dòng Số dư cả 5 nguồn');
+
 console.log(loi?'\n✗ '+loi+' điểm sai':'\n✓ tất cả đạt');
 process.exitCode=loi?1:0;

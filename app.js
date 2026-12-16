@@ -4151,6 +4151,7 @@ function khoiNhacGhi(){
 }
 function alerts(){
   const out=[], d=cursor;
+  {const g=gopNhac(d); if(g)out.push(g);}
   /* Tiết kiệm, Trả nợ, Cho mượn trả một lần đầu tháng nên không đo theo nhịp */
   const KHONGNHIP={tk:1,trano:1,muon:1};
   FLEX().forEach(g=>{
@@ -4197,6 +4198,7 @@ function jump(k){
   if(k==='add'){go('add');return;}
   if(k==='list'){go('list');return;}
   if(k==='ung'){toggle('ungNhac');return;}
+  if(k==='gopNhac'){toggle('gopNhac');return;}
   render();
   setTimeout(()=>{const e=document.getElementById('sec-'+k);if(e)e.scrollIntoView({block:'start'});},30);
 }
@@ -4285,22 +4287,29 @@ function cachTinhFc(f){
   /* công tắc chọn khoản đã chuyển sang tab Ngân sách (Vy duyệt 28/09) — ở đây chỉ còn đường dẫn */
   return x+`<button class="fc-lnk" onclick="bTab='plan';go('budget')">Chọn khoản tính theo nhịp tiêu ở tab Ngân sách ›</button></div>`;
 }
-/* Mục tiêu — ĐẦU trang Tổng quan để Vy tự nhắc mình (28/09/2026). Mỗi mục tiêu MỘT dòng:
-   tên · đã có / mục tiêu · phần trăm. Dòng đầu là Tiết kiệm & Đầu tư của chính tháng này: đã chuyển / kế hoạch.
-   Cùng số với tab Mục tiêu (14/12/2026): phần góp mục tiêu đã có dòng riêng nên không cộng vào dòng đầu. */
-function khoiMucTieu(){
-  const th=MONTH(cursor.getMonth()).toLowerCase();
-  /* khoản chuyển trả cho lời hẹn lúc chốt tháng trước là của tháng trước, không tính vào tháng này */
-  const can=bud('tk',cursor), da=spentOf('tk',cursor)+tkMv(cursor)-tkTraHen(cursor);
-  const ds=[];
-  if(can)ds.push({n:'Tiết kiệm '+th,co:da,can});
-  goalList().forEach(g=>{const co=soMT(g).co; if(co<(g.target||0))ds.push({n:g.name,co,can:g.target});});
-  if(!ds.length)return '';
-  return `<h2 class="hl"><i style="background:${gcA('#9A6B95')}"></i><b>Mục tiêu</b></h2><div class="panel">`
-    +ds.map(x=>{const pc=x.can?Math.floor(x.co/x.can*100):0;
-      return `<button class="mt1" onclick="go('goal')"><span class="l">${esc(x.n)}</span>
-        <span class="fc-so"><b>${money(x.co)}</b> <span>/ ${money(x.can)}</span></span>
-        <span class="mt-pc ${pc>=100?'du':'thieu'}">${pc}%</span></button>`;}).join('')+`</div>`;
+/* Nhắc góp cuối tháng (Vy duyệt phác thảo 33, 16/12/2026) — thay khối Mục tiêu cũ ở Tổng quan (đã có tab Mục tiêu).
+   Chỉ tháng đang chạy, chỉ khi còn ≤ 7 ngày (tính cả hôm nay) mà mục tiêu chưa góp đủ kế hoạch tháng.
+   Còn cần góp của một mục tiêu = max(0, kế hoạch góp tháng đó lúc lập ngân sách − đã góp trong tháng).
+   KHÔNG nhắc Tiết kiệm & Đầu tư (chuyển ở bước 4 lúc chốt sổ).
+   Ví dụ (số giả): Quỹ dự phòng kế hoạch 300.000, đã góp 0 → 300.000; mục tiêu A 3.000.000, đã góp 2.000.000 → 1.000.000;
+   tổng 1.300.000. */
+function gopNhacDs(d){
+  const kh=gopKeHoach(d)||{};
+  return goalList().map(g=>({g,kh:kh[g.id]||0,da:gopTx(g.id,d)})).filter(x=>x.kh>x.da).map(x=>Object.assign(x,{con:x.kh-x.da}));
+}
+function gopNhac(d){
+  const now=new Date(); if(ym(d)!==ym(now))return null;
+  const ngayCon=daysIn(d)-now.getDate()+1; if(ngayCon>7)return null;
+  const ds=gopNhacDs(d); if(!ds.length)return null;
+  const tong=ds.reduce((s,x)=>s+x.con,0), chua=ds.every(x=>!x.da);
+  return {cls:'amber',k:'gopNhac',t:MONTH(d.getMonth())+' còn '+ngayCon+' ngày · '+(chua?'chưa góp, ':'')+'cần góp <b>'+money(tong)+'</b> cho mục tiêu'};
+}
+/* phần xổ dưới khung cảnh báo: chuẩn xổ chung, mỗi mục tiêu một dòng */
+function khoiGopNhac(d){
+  const ds=gopNhacDs(d); if(!ds.length)return '';
+  return '<div class="sp"></div><div class="panel"><div class="tk-bang">'
+    +ds.map(x=>ctS(esc(x.g.name)+' <small class="sm-c">đã góp '+money(x.da)+' / '+money(x.kh)+'</small>',x.con)).join('')
+    +'</div><div class="gn-cuoi"><button class="chk-btn" onclick="go(\'goal\')">Mở tab Mục tiêu →</button></div></div>';
 }
 /* nút "Xem chi tiết" chữ xanh (cùng màu "Mở tab Nhập") — thay chữ "Cách tính" (Vy 28/09) */
 function nutXem(k,id){
@@ -4433,15 +4442,18 @@ function nguonThang(d,s){
    nguồn → Đầu tháng / Đã chi / Đã thu → nhóm → giao dịch. "Đã chi" của một nguồn = mọi tiền RA khỏi nguồn đó
    (cả chuyển nguồn, cho mượn), nên đầu tháng − đã chi + đã thu luôn bằng số dư của nguồn. */
 const NG_GHI={mb:'tiết kiệm · quỹ dự phòng',zp:'quỹ phòng PCN'};
+/* Đã chi và mọi dòng con mang dấu − màu đỏ; Đã thu và mọi dòng con mang dấu + màu xanh lá (Vy duyệt phác thảo 33).
+   Đầu tháng là số dư sẵn có, không phải tiền vào / ra, nên giữ màu chữ thường. */
 function ngBen(ma,ten,tong,ds,dau){
-  if(!ds.length)return ctS(ten,dau+'0');
-  const gd=o=>'<div class="c3-r"><span class="c3-d">'+ddmm(o.t.d)+'</span><span class="c3-n sm-wrap">'+esc(o.t.n||labelOf(o.t.c))+'</span><b>'+money(Math.abs(o.x))+'</b></div>';
-  if(ds.length<=5)return ct2(ma,ten,dau+money(tong),ds.map(gd).join(''),ds.length+' khoản');
+  const so=a=>'<span class="'+(dau==='−'?'ng-am':'ng-duong')+'">'+dau+money(a)+'</span>';
+  if(!ds.length)return ctS(ten,so(0));
+  const gd=o=>'<div class="c3-r"><span class="c3-d">'+ddmm(o.t.d)+'</span><span class="c3-n sm-wrap">'+esc(o.t.n||labelOf(o.t.c))+'</span><b>'+so(Math.abs(o.x))+'</b></div>';
+  if(ds.length<=5)return ct2(ma,ten,so(tong),ds.map(gd).join(''),ds.length+' khoản');
   const m={};
   ds.forEach(o=>{const t=o.t, n=t.t==='mv'?(o.x>0?'Nhận từ '+srcOf(t.s||'bidv').n:'Chuyển sang '+srcOf(t.s2||'tm').n):t.t==='dc'?'Điều chỉnh số dư':groupOf(t.c).n;
     const g=m[n]=m[n]||{n,a:0,ds:[]}; g.a+=Math.abs(o.x); g.ds.push(o);});
   const gs=Object.values(m).sort((p,q)=>q.a-p.a);
-  return ct2(ma,ten,dau+money(tong),gs.map((g,i)=>ct2(ma+i,esc(g.n),g.a,g.ds.map(gd).join(''),g.ds.length+' khoản')).join(''),gs.length+' nhóm');
+  return ct2(ma,ten,so(tong),gs.map((g,i)=>ct2(ma+i,esc(g.n),so(g.a),g.ds.map(gd).join(''),g.ds.length+' khoản')).join(''),gs.length+' nhóm');
 }
 function ngDong(d,x,v,cur,chk){
   const f=nguonThang(d,x.id), k='ng'+x.id;
@@ -4480,7 +4492,6 @@ function vHome(){
      không tới được nút "Sửa số dư") */
   const cc0=cur&&open.chain&&chotCan(), chainTren=!!(cc0&&open.chain.slice(0,7)===cc0.k);
   if(chainTren)h+='<div class="xow" data-xo="chain">'+chainPanel(open.chain)+'<div class="sp"></div></div>';
-  if(cur)h+=khoiMucTieu();
   const bal=balances(), chk=bidvCheck();
   /* Dải số dư theo THÁNG ĐANG XEM (Vy duyệt phác thảo đợt 11b, 01/12/2026): tháng đang chạy lấy tới hôm nay,
      tháng đã qua lấy tới ngày cuối tháng — nằm ngay đầu, trên Tổng kết. Một dòng, bấm xổ ra từng nguồn
@@ -4497,9 +4508,9 @@ function vHome(){
        Không gồm cho mượn và trả nợ cá nhân; trả góp thì có (Vy 28/09/2026). */
     if(!cur)h+=theDaChi(bangTien(cursor).tongRa,thuNhap);
     else h+=`<div class="hero"><div class="lead">Đã chi trong ${MONTH(cursor.getMonth()).toLowerCase()}</div>
-      <div class="sum">${money(bangTien(cursor).tongRa)}</div>
-      <div class="sub">Thực chi`
-      +(thuNhap?` · Thu nhập <b>${money(thuNhap)}</b>`:'')+`</div></div>`;
+      <div class="hx-dong"><div class="sum">${money(bangTien(cursor).tongRa)}</div><span class="hx-tag">Thực chi</span></div>`
+      /* Đã thu = Thu nhập (lương + thưởng + thu khác) tính tới hôm nay (Vy duyệt phác thảo 33) */
+      +(thuNhap?`<div class="sub hx-thu">Đã thu: <b>${money(thuNhap)}</b> <small>· tính đến ${ddmm(iso(now))}</small></div>`:'')+`</div>`;
 
     /* Cảnh báo lên ngay dưới ô tổng chi: việc gấp phải nằm trên, không bị đẩy xuống
        dưới bản đồ khối như trước. Nền màu để không lẫn với các khối trắng bên dưới. */
@@ -4510,6 +4521,7 @@ function vHome(){
           <span class="ic">${a.cls==='grey'?'i':'!'}</span><span class="al-tx">${a.t}</span><span>›</span></button>`).join('')+`</div>`;
       if(open.chain&&!chainTren)h+='<div class="xow" data-xo="chain">'+`<div class="sp"></div>`+chainPanel(open.chain)+'</div>';
       /* bấm lời nhắc ứng trước → xổ khối "vẫn chờ / không nhận lại nữa" ngay dưới (Vy duyệt phác thảo đợt 10) */
+      if(al.some(a=>a.k==='gopNhac'))h+=`<div class="xow" data-xo="gopNhac" data-open="${open.gopNhac?1:0}">${khoiGopNhac(cursor)}</div>`;
       if(al.some(a=>a.k==='ung'))h+=`<div class="xow" data-xo="ungNhac" data-open="${open.ungNhac?1:0}">${khoiUngNhac()}</div>`;
     }
 
@@ -5464,7 +5476,8 @@ function vInfo(){
    ['Số dư mỗi nguồn','số dư ban đầu + tiền vào − tiền ra ± chuyển giữa các nguồn ± dòng điều chỉnh khi đối chiếu.'],
    ['Đối chiếu BIDV','so số app tính tại đúng thời điểm ngân hàng báo số dư với số dư đó, không so với hôm nay.'],
    ['Chuỗi số dư','lấy hai mốc ngân hàng có báo số dư, cộng dồn mọi giao dịch BIDV ở giữa xem có ra số dư sau không. Các mảnh của một giao dịch đã tách được gộp lại, dòng điều chỉnh không tính. Giao dịch chưa ghi giờ bị xếp vào 00:00 nên có thể rơi nhầm khoảng — app tự nhận ra và nói rõ trong cảnh báo. Bấm vào cảnh báo để soi từng khoảng; xác nhận rồi thì mốc đó không báo lại.'],
-   ['Thu nhập','chỉ cộng ba nhóm Lương, Thưởng, Thu khác. Đi vay và Thu nợ không phải thu nhập.'],
+   ['Thu nhập','chỉ cộng ba nhóm Lương, Thưởng, Thu khác. Đi vay và Thu nợ không phải thu nhập. Ở thẻ Đã chi của tháng đang chạy, số này ghi là "Đã thu", tính tới hôm nay.'],
+   ['Nhắc góp cuối tháng','khi tháng đang chạy còn 7 ngày trở xuống (tính cả hôm nay), mục tiêu nào chưa góp đủ kế hoạch tháng thì hiện một dòng nhắc. Còn cần góp = kế hoạch góp lúc lập ngân sách − đã góp trong tháng, cộng các mục tiêu lại. Ví dụ: Quỹ dự phòng kế hoạch 300.000, đã góp 0 → 300.000; một mục tiêu kế hoạch 3.000.000, đã góp 2.000.000 → 1.000.000; dòng nhắc ghi cần góp 1.300.000. Không nhắc Tiết kiệm & Đầu tư vì Vy chuyển khoản đó lúc chốt sổ.'],
    ['Nguồn khả dụng','tổng thu nhập − chi phí cố định − nghĩa vụ nợ trong kỳ. Đây là phần Vy có quyền chia.'],
    ['Tổng quan tháng này','(1) số dư đầu tháng + (2) Thực thu − (3) Thực chi − (4) Tiền cho vay ròng − (5) Tiền vay mượn, ra đúng số dư hiện tại. Kiểm được bằng cách so với sao kê.'],
    ['Thực thu','tiền đã vào trong tháng: lương từng kỳ, thưởng, thu khác, và dòng điều chỉnh CỘNG khi đối chiếu (sổ thiếu so với ngân hàng). KHÔNG tính thu nợ và tiền đi vay — đó không phải tiền Vy kiếm được, để vào làm Thực thu phồng lên. Trong đó lương + thưởng + thu khác là Thu nhập, app ghi riêng ngay dưới tiêu đề.'],

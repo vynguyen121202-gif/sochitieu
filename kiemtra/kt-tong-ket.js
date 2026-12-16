@@ -9,7 +9,7 @@ let code=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
 code=code.slice(0,code.indexOf("try{\n  const mf="));
 code+=`
 globalThis.__set=(db,cur)=>{DB=migrate(db);cursor=cur;tab='home';open={};msg='';memoClear();};
-globalThis.__f={vHome,bangTien,bangChiTiet,theDaChi,vInfo,tongKet,alerts,khoiMucTieu};
+globalThis.__f={vHome,bangTien,bangChiTiet,theDaChi,vInfo,tongKet,alerts};
 globalThis.__cur=d=>{cursor=d;memoClear();};`;
 function sanKhau(HOM){
   const R=Date, FD=class extends R{constructor(...a){if(!a.length)super(HOM+'T10:00:00');else super(...a);}
@@ -162,12 +162,12 @@ eq(G.bangTien(T10).tongRa,12000000,'…nhưng (3) Thực chi tháng 10 KHÔNG đ
 ok(G.vHome().includes('Hẹn chuyển lúc chốt sổ'),'Tổng kết tháng 10 có dòng "Hẹn chuyển lúc chốt sổ"');
 c2.__cur(T11);
 ok(G.alerts().some(a=>a.t.includes('còn 1.000.000 chưa thấy trong sổ')),'tháng 11 chưa chuyển → nhắc "còn 1.000.000 chưa thấy trong sổ"');
-ok(G.khoiMucTieu().includes('<b>0</b>'),'Mục tiêu tháng 11: tiết kiệm 0, KHÔNG âm');
+ok(!G.vHome().includes('<b>Mục tiêu</b>'),'v=55: Tổng quan không còn khối Mục tiêu (đã có tab Mục tiêu)');
 c2.__set(so7(1500000),T11);
 ok(!G.alerts().some(a=>a.t.includes('chưa thấy trong sổ')),'chuyển 1.500.000 ngày 05/11 → hết nhắc');
 eq(G.tongKet(T11).vaoTK,500000,'tháng 11: 1.500.000 − 1.000.000 trả cho lời hẹn tháng 10 = 500.000');
 eq(G.tongKet(T10).vaoTK,1000000,'tháng 10 vẫn 1.000.000');
-ok(G.khoiMucTieu().includes('<b>500.000</b>'),'Mục tiêu tháng 11 đếm 500.000');
+ok(!G.vHome().includes('class="mt1"'),'v=55: không còn dòng mục tiêu .mt1 ở Tổng quan');
 c2.__set(so7(600000),T11);
 ok(G.alerts().some(a=>a.t.includes('còn 400.000')),'mới chuyển 600.000 → còn nhắc 400.000');
 eq(G.tongKet(T11).vaoTK,0,'tháng 11: cả 600.000 trả cho lời hẹn → tháng 11 chưa có tiết kiệm riêng');

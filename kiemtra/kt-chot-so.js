@@ -374,9 +374,8 @@ console.log('\nH · Tổng quan gọn (v=12)');
   ctx.__set(db,T9); const h=F.vHome(), bt=F.bangTien(T9);
   ok(h.includes('<div class="sum">'+M(bt.tongRa)+'</div>'),'"Đã chi" = đúng dòng (3) Thực chi '+M(bt.tongRa));
   ok(!h.includes('<div class="sum">'+M(bt.tongRa+300000)+'</div>'),'"Đã chi" KHÔNG gồm 300.000 cho mượn');
-  ok(h.indexOf('<b>Mục tiêu</b>')>=0&&h.indexOf('<b>Mục tiêu</b>')<h.indexOf('id="sec-bal"'),'khối Mục tiêu nằm ĐẦU trang, trên thanh số dư');
-  ok(h.includes('<span class="l">Tiết kiệm tháng 9</span>')&&h.includes('<b>'+M(500000)+'</b> <span>/ '+M(2000000)+'</span>'),'dòng Tiết kiệm tháng 9: 500.000 / 2.000.000');
-  ok(h.includes('<span class="mt-pc thieu">25%</span>'),'mỗi mục tiêu MỘT dòng, kèm phần trăm 25%');
+  ok(h.indexOf('<b>Mục tiêu</b>')<0&&!h.includes('class="mt1"'),'v=55: Tổng quan không còn khối Mục tiêu');
+  ok(!h.includes('<span class="l">Tiết kiệm tháng 9</span>'),'v=55: không còn dòng Tiết kiệm tháng 9 ở Tổng quan');
   ok(!h.includes('Mục tiêu đang thực hiện'),'KHÔNG còn khối "Mục tiêu đang thực hiện" ở cuối trang');
 }
 

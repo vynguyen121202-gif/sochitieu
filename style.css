@@ -1390,3 +1390,7 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 .chn-kq b{font-size:18px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .chn-kq b.am{color:var(--brick)} .chn-kq b.duong{color:var(--pos)}
 @media (prefers-reduced-motion:reduce){.chn-o.on{animation:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--jade) 22%,transparent)}}
+/* dòng cảnh báo chi vượt hạn mức trên thẻ Tổng ngân sách khả dụng (v=57, Vy 16/12/2026) */
+.kd-vuot{margin:8px auto 0;width:fit-content;max-width:100%;text-align:center;font-size:12.5px;line-height:1.4;padding:5px 12px;border-radius:99px;
+  background:var(--errbg);color:var(--errtx);border:1px solid color-mix(in srgb,var(--brick) 30%,transparent)}
+.kd-vuot b{font-weight:700;white-space:nowrap}.kd-vuot span:last-child{white-space:nowrap}

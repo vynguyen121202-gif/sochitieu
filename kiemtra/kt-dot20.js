@@ -134,5 +134,24 @@ eq(on,1,'đúng MỘT ô được đánh dấu Đang dùng');
 ok(q.theoTien?/chn-o on"><em>✓ Đang dùng<\/em><span>Theo tiền thật/.test(w):/chn-o on"><em>✓ Đang dùng<\/em><span>Theo hạn mức/.test(w),'ô Đang dùng là ô có số nhỏ hơn');
 ok(!/số dư cả 5 nguồn/i.test(w),'không còn dòng Số dư cả 5 nguồn');
 
+console.log('6 · Số tiền còn lại được dùng để chi: bỏ qua số âm (v=57)');
+HOM='2026-12-16';
+const kq=db2=>{nap(db2);return E('thanhKhoan(cursor)');};
+q=kq(so());
+ok(q.conHM>=0&&q.conTien>=0,'sổ mẫu: hai số đều ≥ 0 ('+M(q.conHM)+' / '+M(q.conTien)+')');
+eq(q.conDuoc,Math.min(q.conHM,q.conTien),'hai số ≥ 0 → vẫn lấy số nhỏ hơn');
+ok(!E('vHome()').includes('kd-vuot'),'chưa vượt hạn mức → không có dòng cảnh báo');
+db=so(); db.txns.push(tx('2026-12-10',3000000,'an','Ăn tiệc lớn')); q=kq(db);
+ok(q.conHM<0&&q.conTien>=0,'chi thêm 3.000.000: hạn mức âm '+M(q.conHM)+', tiền thật còn '+M(q.conTien));
+eq(q.conDuoc,q.conTien,'hạn mức âm → lấy tiền thật (KHÔNG lấy số âm)');
+eq([q.theoTien,q.vuotHM],[true,-q.conHM],'đánh dấu đang dùng ô Theo tiền thật; vượt = −hạn mức còn lại');
+h=E('vHome()');
+ok(h.includes('<div class="kd-vuot"><span>⚠ Chi vượt hạn mức linh hoạt</span> <b>'+M(E('pace(cursor)').daChi)+' / '+M(E('pace(cursor)').duTru)+'</b> <span>· vượt '+M(q.vuotHM)+'</span></div>'),'thẻ có dòng cảnh báo "Chi vượt hạn mức linh hoạt đã chi / hạn mức · vượt …"');
+ok(/chn-o on"><em>✓ Đang dùng<\/em><span>Theo tiền thật/.test(E('paceWhy2(pace(cursor))')),'Xem chi tiết: ô Đang dùng là Theo tiền thật');
+db=so(); db.txns.push(tx('2026-12-10',3000000,'an','Ăn tiệc lớn')); db.opens.bidv=0; q=kq(db);
+ok(q.conHM<0&&q.conTien<0,'thêm: BIDV đầu tháng 0 → cả hai âm ('+M(q.conHM)+' / '+M(q.conTien)+')');
+eq(q.conDuoc,0,'cả hai âm → 0, không hiện số âm');
+ok(E('vHome()').includes('cả hai cách tính đều âm'),'thẻ ghi "cả hai cách tính đều âm · không còn tiền để chi"');
+
 console.log(loi?'\n✗ '+loi+' điểm sai':'\n✓ tất cả đạt');
 process.exitCode=loi?1:0;

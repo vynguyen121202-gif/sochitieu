@@ -79,6 +79,12 @@ ok(h.includes('⚠ Chia vượt tiền có')&&h.includes('+ Hẹn thu bù phần
 ok(h.includes('Còn thiếu '+M(800000)+' — hẹn thu thêm hoặc giảm hạn mức')&&/disabled onclick="chotNS\(\)"/.test(h),'nút Chốt khóa: Còn thiếu 800.000');
 E("nsMo('ht')");
 eq(E('nsHop'),'ht','mở hộp hẹn thu');
+{ /* lỗi v=59: ô ngày có HAI thuộc tính oninput (dtInput tự thêm một) → trình duyệt chỉ giữ cái đầu, ngày gõ không vào */
+  const hh=E('nsHopHT()'), the=(hh.match(/<input[^>]*id="ns-htd-0"[^>]*>/)||[''])[0];
+  eq((the.match(/oninput=/g)||[]).length,1,'ô ngày hẹn chỉ có MỘT oninput (không trùng thuộc tính)');
+  ok(/oninput="dtGo\(this,event\);nsHTGo\(0,'d',this\)"/.test(the),'oninput của ô ngày gọi nsHTGo — gõ ngày là ghi nhận',the);
+  const so=(hh.match(/<input[^>]*id="ns-hta-0"[^>]*>/)||[''])[0];
+  eq((so.match(/oninput=/g)||[]).length,1,'ô số tiền cũng chỉ một oninput'); }
 eq(E('nsHT.map(r=>[r.ten,r.left])'),[['Lan',700000],['Minh',500000]],'liệt kê người còn chưa thu: Lan 700.000, Minh 500.000');
 E("nsHTGo(0,'a',{value:'900000'})"); E("nsHTGo(0,'d',{value:'28/12/26'})");
 ok(/Nhiều hơn số còn chưa thu/.test(E('nsHTLoi(nsHT[0])')),'hẹn 900.000 với Lan (còn 700.000) → báo nhiều hơn');

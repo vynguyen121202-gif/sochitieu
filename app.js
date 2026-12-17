@@ -4195,7 +4195,8 @@ function nsHopHT(){
   nsHT.forEach((r,i)=>{
     h+=`<div class="ns-hm"><div class="ns-hma"><b>${esc(r.ten)}<small>còn ${money(r.left)} chưa thu · ${r.n} khoản</small></b>
         <input id="ns-hta-${i}" inputmode="numeric" placeholder="0" value="${r.a?money(r.a):''}" oninput="nsHTGo(${i},'a',this)" onfocus="this.select()" aria-label="Số tiền hẹn thu ${esc(r.ten)}"></div>
-      <div class="ns-htd"><span>Ngày hẹn</span><div>${dtInput('ns-htd-'+i,'','toi',`oninput="dtGo(this,event);nsHTGo(${i},'d',this)" aria-label="Ngày hẹn thu ${esc(r.ten)}"`)}</div></div>
+      <div class="ns-htd"><span>Ngày hẹn</span><div><input class="dt" id="ns-htd-${i}" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="dd/mm/yy" data-huong="toi"
+        oninput="dtGo(this,event);nsHTGo(${i},'d',this)" aria-label="Ngày hẹn thu ${esc(r.ten)}"><div class="dt-h"></div></div></div>
       <div class="ns-loi" id="ns-htl-${i}" hidden></div></div>`;});
   return h+`</div><div class="ns-chan"><button class="ns-luu" id="ns-htb" onclick="nsLuuHT()"></button></div>`;
 }

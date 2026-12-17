@@ -1261,10 +1261,10 @@ function thanhKhoan(d){
      đã chi và phần giữ về 0, nên con số không tụt. A0 đã trừ đủ hóa đơn qua debtDue. */
   const splGiu=splHan(d).coNhom;
   /* Số âm không được chọn (Vy chốt 16/12/2026, biết rõ đánh đổi): hai số đều ≥ 0 → lấy số nhỏ hơn; một số âm → lấy số kia;
-     cả hai âm → lấy số âm nhỏ hơn, không đưa về 0 (Vy 17/12/2026). Phần vượt hạn mức vẫn hiện ở dòng cảnh báo trên thẻ.
-     Ví dụ (số giả): (a) −1.700.000, (b) 1.100.000 → 1.100.000 · (a) 800.000, (b) 300.000 → 300.000 · (a) −50.000, (b) −20.000 → −50.000. */
+     cả hai âm → lấy số THIẾU ÍT hơn (số lớn hơn), không đưa về 0, và bắt Vy lập lại ngân sách (Vy 17/12/2026, phác thảo 37).
+     Ví dụ (số giả): (a) −1.700.000, (b) 1.100.000 → 1.100.000 · (a) 800.000, (b) 300.000 → 300.000 · (a) −1.800.000, (b) −3.300.000 → −1.800.000. */
   const pa=pace(d), conHM=pa.duTru-pa.daChi-splGiu, conTien=A0-B, conTien1=A1-B;
-  const theoTien=conHM<0&&conTien<0?conTien<conHM:conHM<0?true:conTien<0?false:conTien<conHM;
+  const theoTien=conHM<0&&conTien<0?conTien>=conHM:conHM<0?true:conTien<0?false:conTien<conHM;
   const conDuoc=theoTien?conTien:conHM;
   return _memo[mk]={tien,luongChuaVe,noConPhai,cdLeft,dcCon,henTong,henNgay,henCuoi,henSo,treo,A0,A1,B,
     tuDo:Math.max(0,A1-B), lan:Math.max(0,B-A1), splGiu, conHM, conTien, conTien1, theoTien, conDuoc, vuotHM:Math.max(0,-conHM)};
@@ -1629,7 +1629,7 @@ function paceWhy2(pa){
   if(q.henTong){x+=ctR(so,'Thu nợ đã hẹn',q.henTong,q.henNgay?'gần nhất '+dm(q.henNgay):'');hen='('+so+')';so++;}
   /* Cần để dành = Tiết kiệm & Đầu tư còn phải chuyển + phần góp mục tiêu còn thiếu của tháng */
   var tkCon=Math.max(0,bud('tk',d)-spentOf('tk',d)-tkMv(d)), mt=gopNhacDs(d);
-  c=(tkCon?dongTen('Tiết kiệm & Đầu tư còn phải chuyển <small class="sm-c">kế hoạch '+money(bud('tk',d))+' − đã chuyển '+money(bud('tk',d)-tkCon)+'</small>',tkCon):'')
+  c=(tkCon?ctS('Tiết kiệm & Đầu tư còn phải chuyển <small class="sm-c">kế hoạch '+money(bud('tk',d))+' − đã chuyển '+money(bud('tk',d)-tkCon)+'</small>',tkCon):'')
     +(mt.length?ct2('kq8m','Góp mục tiêu còn thiếu',mt.reduce(function(s,y){return s+y.con;},0),
       mt.map(function(y){return dongTen(esc(y.g.name)+' <small class="sm-c">đã góp '+money(y.da)+' / '+money(y.kh)+'</small>',y.con);}).join(''),mt.length+' mục tiêu'):'');
   var s8=so; x+=ctX('kq8',so,'Cần để dành',q.B,'',c);so++;
@@ -1638,11 +1638,45 @@ function paceWhy2(pa){
   var f='('+s6+')'+cong.map(function(s){return ' + '+s;}).join('')+tru.map(function(s){return ' − '+s;}).join('')+' − ('+s8+')';
   var o=function(on,nhan,so2,ghi,them){return '<div class="chn-o'+(on?' on':'')+'">'+(on?'<em>✓ Đang dùng</em>':'')+'<span>'+nhan+'</span>'
     +'<b class="'+(so2<0?'am':'duong')+'">'+soAm(so2)+'</b>'+(them||'')+'<small>'+ghi+'</small></div>';};
-  x+='<div class="chn"><div class="chn-tieu">'+(q.conHM<0&&q.conTien<0?'Cả hai đều âm · lấy số nhỏ hơn':'Lấy số nhỏ hơn · bỏ qua số âm')+'</div><div class="chn-hai">'
+  x+='<div class="chn"><div class="chn-tieu">'+(q.conHM<0&&q.conTien<0?'Cả hai đều âm · lấy số thiếu ít hơn':'Lấy số nhỏ hơn · bỏ qua số âm')+'</div><div class="chn-hai">'
     +o(!q.theoTien,'Theo hạn mức',q.conHM,'hạn mức linh hoạt '+money(pa.duTru)+' − đã chi '+money(pa.daChi)+(q.splGiu?' − SPayLater chưa trả '+money(q.splGiu):''))
     +o(q.theoTien,'Theo tiền thật',q.conTien,f+(hen?' · sau khi thu + '+hen:''),q.henTong?'<small><i>→ '+soAm(q.conTien1)+'</i> sau khi thu</small>':'')
     +'</div><div class="chn-kq"><span>Số tiền còn lại được dùng để chi</span><b class="'+(q.conDuoc<0?'am':'duong')+'">'+soAm(q.conDuoc)+'</b></div></div>';
   return x+'</div>';
+}
+/* Các mốc tiền sắp về trong tháng (Vy duyệt phác thảo 37, 17/12/2026): lương kỳ chưa về (ước) và đợt hẹn thu chưa tới ngày,
+   theo ngày. Mỗi mốc = min(tiền đã về tay, theo tiền thật + hẹn thu đã về) — lương chưa về đã nằm sẵn trong theo tiền thật,
+   nên lương về chỉ nâng phần tiền trong tay; hẹn thu về nâng cả hai. */
+function kdDongTien(q,d){
+  const k=ym(d), hn=iso(new Date()), pp=payPeriods(d), ve=[];
+  pp.ky.filter(x=>!x.xong&&x.uoc>0).forEach(x=>ve.push({d:k+'-'+String(x.den).padStart(2,'0'),nhan:x.tu+'–'+x.den+'/'+k.slice(5),luong:1,ten:'lương kỳ '+x.i,a:x.uoc}));
+  Object.keys(DB.lichThu||{}).forEach(kh=>{const L=lichNg(kh); if(!L)return;
+    L.dot.forEach(o=>{if(o.con>0&&o.d.slice(0,7)===k&&o.d>=hn)ve.push({d:o.d,nhan:ddmm(o.d),ten:'thu '+kh.slice(4),a:o.con});});});
+  ve.sort((a,b)=>a.d.localeCompare(b.d));
+  let tay=q.tien, tran=q.conTien; ve.forEach(v=>{tay+=v.a; if(!v.luong)tran+=v.a; v.so=Math.min(tay,tran);});
+  return ve;
+}
+/* Số trên thẻ "Số tiền còn lại được dùng để chi" (phác thảo 37):
+   • theo hạn mức → một số như cũ;
+   • theo tiền thật, số dư hiện tại còn dương mà NHỎ hơn số theo tiền thật (lương / hẹn thu chưa về) → số dư hiện tại + tag
+     "tạm tính" → số sau mốc cuối, các mốc giữa thành tag nhỏ;
+   • theo tiền thật còn lại → số hiện tại → sau khi thu (nếu có hẹn thu).
+   Cả hai cách tính âm (hạn mức và tiền thật SAU hẹn thu) mà tháng chưa hết → nút bắt buộc Lập lại ngân sách. */
+function kdSoThe(q,pa,d){
+  const th=MONTH(d.getMonth()).toLowerCase(), haiAm=q.conHM<0&&q.conTien1<0&&pa.ngayCon>0;
+  const nut=haiAm?`<button class="ns-r ns-bam ns-do kdt-bb" onclick="lapLaiNS()"><span>Lập lại ngân sách ${th}<span class="ns-tag">bắt buộc</span><small>cả hai cách tính đều âm mà tháng còn ${pa.ngayCon} ngày · hạ hạn mức hoặc hẹn thu bù</small></span><span class="ns-phai"><i>›</i></span></button>`:'';
+  if(!q.theoTien)return `<div class="kd-mot"><b class="${q.conDuoc<0?'am':'duong'}">${soAm(q.conDuoc)}</b></div>`+nut;
+  const S=q.tien, tam=S>=0&&S<q.conTien;
+  let now, ve=[];
+  if(tam){ve=kdDongTien(q,d); now=S;}
+  else{now=q.conTien; if(q.henTong)ve=[{nhan:ddmm(q.henCuoi),ten:'thu',so:q.conTien1}];}
+  const cuoi=ve.length?ve[ve.length-1]:null, giua=ve.slice(0,-1).filter(v=>v.so!==now);
+  const trai=`<div><b class="${now<0?'am':'duong'}">${soAm(now)}</b><span class="kdt-l">${tam?'số dư hiện tại<span class="kdt-tam">tạm tính</span>':'hiện tại'}</span></div>`;
+  return (cuoi&&cuoi.so!==now
+      ?`<div class="kd-hai">${trai}<i>→</i><div><b class="sau">${soAm(cuoi.so)}</b><span class="kdt-l">${cuoi.luong?'khi '+cuoi.ten+' về '+cuoi.nhan:'sau khi thu '+cuoi.nhan}</span></div></div>`
+      :`<div class="kd-hai">${trai}</div>`)
+    +(giua.length?`<div class="kdt-moc">${giua.map(v=>`<span>${v.nhan} ${esc(v.ten)} → <b>${soAm(v.so)}</b></span>`).join('')}</div>`:'')
+    +nut;
 }
 /* Hạn mức linh hoạt — MỘT chỗ duy nhất, trong thẻ Tổng ngân sách khả dụng.
    Chỉ phần linh hoạt: bỏ khoản cố định khỏi cả tử lẫn mẫu, như Hạn mức cần chú ý. */
@@ -2761,73 +2795,32 @@ function vBudRun(inc){
   }
   h+=`</div>`;
 
-  /* khối Hạn mức */
-  const rows=FLEX().map(g=>{const fo=fixedOfGroup(g.id,cursor);
-    return {g,b:avail(g.id,cursor),v:spentOf(g.id,cursor),ci:carryLeft(g.id,cursor)-truVuot(g.id,cursor),
-      off:offsetNet(g.id,cursor),drw:drawn(g.id,cursor),fxl:fo.left,fxp:fo.plan,
-      fxc:Math.min(fo.chi,fo.plan)};})   /* trả dôi hơn kế hoạch thì phần dôi tính vào linh hoạt */
-    .filter(x=>x.b>0||x.v>0);
-  const tb=rows.reduce((s2,x)=>s2+x.b,0), tv=rows.reduce((s2,x)=>s2+x.v,0);
-  /* phần linh hoạt: bỏ cố định ra ngoài, và bỏ luôn Tiết kiệm
-     — tiết kiệm là phần còn lại chứ không phải tiền tiêu */
-  const lh=rows.filter(x=>x.g.id!=='tk');
-  const tlb=lh.reduce((s2,x)=>s2+(x.b-x.fxp),0),
-        tlv=lh.reduce((s2,x)=>s2+Math.max(0,x.v-x.fxc),0);
-  const now=new Date(), nd=daysIn(cursor), qua=ym(cursor)===ym(now)?now.getDate():nd, pace2=qua/nd;
-  h+=`<div class="panel">
-    <button class="fold" style="margin:0;border:0;border-left:3px solid var(--amber);border-radius:var(--r)" onclick="toggle('bhm')">
-      <span>Hạn mức</span>
-      <span style="display:flex;align-items:center;gap:8px">
-        ${(()=>{const n2=rows.filter(x=>x.b-x.v-x.fxl<0).length;return n2?`<span style="font-size:11.5px;padding:3px 9px;border-radius:20px;background:var(--errbg);color:var(--errtx);font-weight:600">${n2} nhóm vượt</span>`:'';})()}
-        <span style="font-size:12px;padding:3px 9px;border-radius:20px;background:var(--greybg);color:var(--info);font-weight:600">${tb?Math.round(tv/tb*100):0}%</span>
-        <span style="color:var(--ink-3)"><span class="xomui" data-mui="bhm" data-a="▴" data-b="▾">${open.bhm?'▴':'▾'}</span></span></span></button>`;
-  if(1){ h+='<div class="xow" data-xo="'+("bhm")+'" data-open="'+((open.bhm)?1:0)+'">';
-    h+=`<div style="padding:0 12px 12px 15px">`;
-    if(lh.length)h+=`<div class="cat-meta" style="padding:9px 0 2px"><span style="color:var(--ink)">Chi linh hoạt (không kể cố định, tiết kiệm)</span>
-      <span><span style="color:var(--ink-3)">${money(tlv)} / </span><b>${money(tlb)}</b></span></div>`;
-    rows.forEach(({g,b,v,ci,off,drw,fxl,fxp,fxc})=>{
-      const vLh=Math.max(0,v-fxc), bLh=b-fxp;      /* đã chi / hạn mức phần linh hoạt */
-      const conLai=b-v-fxl;                       /* còn tiêu được sau khi chừa cố định chưa trả */
-      const het=v>b, cang=!het&&conLai<0, gan=!het&&!cang&&b&&(v+fxl)/b>=0.8;
-      const wAll=b?Math.min(100,(v+fxl)/b*100):0; /* đã chi + phần giữ chỗ */
-      const wRes=(v+fxl)?fxl/(v+fxl)*100:0;       /* phần giữ chỗ nằm cuối dải */
-      const op=!!open['hm_'+g.id];
-      h+=`<div style="padding:10px 0;border-top:1px solid var(--line-2);cursor:pointer" onclick="toggle('hm_${g.id}')">
-        <div class="cat-meta"><span style="color:var(--ink);font-size:12.5px">${esc(g.n)} <span style="color:var(--ink-3);font-size:10px"><span class="xomui" data-mui="hm_${g.id}" data-a="▴" data-b="▾">${op?'▴':'▾'}</span></span></span>
-          <span><span style="color:var(--ink-3)">${money(v)} / </span><b>${money(b)}</b></span></div>
-        <div class="track" style="height:7px;margin-top:7px"><i style="width:${wAll}%;background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.55)) no-repeat right/${wRes}% 100%, ${het?'var(--brick)':cang||gan?'var(--amber)':g.c}"></i>
-          <u style="left:${Math.min(100,pace2*100)}%;background:var(--ink)"></u></div>
-        <div class="cat-meta" style="margin-top:5px">
-          <span style="${het||cang?'color:var(--brick)':gan?'color:var(--amber)':''}">${het?'vượt '+money(v-b):conLai>=0?'còn '+money(conLai):'hụt '+money(-conLai)}</span>
-          <span style="font-weight:500;${ci>0?'color:var(--pos)':ci<0?'color:var(--brick)':'color:transparent'}">${
-            ci>0?'hạn mức tồn '+money(ci):ci<0?'đã trừ '+money(-ci)+' chi vượt tháng '+(new Date(cursor.getFullYear(),cursor.getMonth()-1,1).getMonth()+1):''}</span></div>
-        ${fxp>0?`<div class="cat-meta" style="margin-top:3px"><span style="color:var(--ink-3)">linh hoạt ${money(vLh)} / ${money(bLh)}${
-          fxl>0?' · giữ '+money(fxl)+' cho cố định chưa trả':' · cố định đã trả '+money(fxc)}${
-          conLai<0?' → còn thiếu '+money(-conLai):''}</span></div>`:''}
-        ${(off||drw)?`<div class="cat-meta" style="margin-top:3px"><span style="color:var(--jade)">${money(budgetOf(g.id,cursor))} gốc${
-          offsetRows(g.id,cursor).inn.map(o=>' + '+money(o.a)+' từ '+esc(gname(o.g))).join('')}${
-          offsetRows(g.id,cursor).out.map(o=>' − '+money(o.a)+' cho '+esc(gname(o.g))).join('')}${drw?' + '+money(drw)+' rút từ tồn':''} = ${money(b)}</span>
-          <button class="chk-btn" style="color:var(--brick)" onclick="event.stopPropagation();undoAdjust('${g.id}')">hoàn tác</button></div>`:''}
-        ${(drw||off)?(()=>{const or=offsetRows(g.id,cursor);
-          const line=[drw?'đã rút '+money(drw)+' từ hạn mức tồn':'',
-            offsetLine(or.inn,'được bù'),offsetLine(or.out,'đã bù')].filter(Boolean).join(' · ');
-          return `<div class="cat-meta" style="margin-top:3px"><span style="color:var(--jade)">${line}</span></div>`;})():''}
-      ${conLai<0?(()=>{
-        const over=-conLai, cl=carryLeft(g.id,cursor), room=roomGroups(cursor,g.id);
-        let x=`<div class="ask" style="margin-top:9px"><div>${het?'Vượt '+money(v-b):'Sẽ hụt '+money(over)+' khi trả nốt cố định'}${
-          het&&fxl?', cộng '+money(fxl)+' cố định chưa trả là thiếu '+money(over):''}. Lấy từ đâu bù vào?</div>`;
-        if(cl>0)x+=`<button onclick="event.stopPropagation();drawCarry('${g.id}',${Math.min(over,cl)})">Rút ${short(Math.min(over,cl))} từ hạn mức tồn</button>`;
-        if(room.length)x+=`<select class="pill" style="margin-top:8px;width:100%" onclick="event.stopPropagation()" onchange="if(this.value)addOffset(this.value,'${g.id}',Math.min(${over},Number(this.options[this.selectedIndex].dataset.room)))">
-            <option value="">— bù từ nhóm khác —</option>
-            ${room.map(r=>`<option value="${r.g.id}" data-room="${Math.round(r.room)}">${esc(r.g.sn||r.g.n)} — còn ${short(r.room)}</option>`).join('')}</select>`;
-        x+=`<div style="margin-top:7px;font-size:11.5px">Không chọn gì thì khoản vượt tự trừ vào hạn mức tháng sau.</div></div>`;
-        return x;})():''}
-      <div class="xow" data-xo="hm_${g.id}" data-open="${op?1:0}">${hmDetail(g)}</div>
-      </div>`;
-    });
-    h+=`</div>`;
-    h+='</div>';
-  }
+  /* khối Hạn mức linh hoạt — giống Tổng quan (Vy duyệt phác thảo 37, 17/12/2026): CHỈ phần linh hoạt, không cộng khoản cố định
+     (hạn mức − kế hoạch cố định; đã chi − phần cố định đã trả), cùng số với hmLinhHoat(). Nhóm vượt có nút "Bù phần vượt"
+     ngay trên dòng: rút hạn mức tồn hoặc bù từ nhóm khác; bấm tên nhóm để xem chi tiết. */
+  const pa=pace(cursor), hmR=hmLinhHoat(pa), vu=hmR.sV-hmR.sB, th=MONTH(cursor.getMonth()).toLowerCase(), nhanh=pa.tyChi>pa.tyNgay;
+  let ds='', nV=0;
+  pa.bd.gr.forEach(g=>{
+    const fo=fixedOfGroup(g.id,cursor), bLh=avail(g.id,cursor)-fo.plan, vLh=Math.max(0,spentOf(g.id,cursor)-Math.min(fo.chi,fo.plan)), d2=vLh-bLh;
+    if(!bLh&&!vLh)return; if(d2>0)nV++;
+    const k='thr_'+g.id, kb='thrb_'+g.id, room=d2>0?roomGroups(cursor,g.id):[], cl=d2>0?carryLeft(g.id,cursor):0;
+    const bu=d2>0?`<div class="ask thr-ask"><div>Vượt ${money(d2)}. Lấy từ đâu bù vào?</div>
+        ${cl>0?`<button onclick="drawCarry('${g.id}',${Math.min(d2,cl)})">Rút ${short(Math.min(d2,cl))} từ hạn mức tồn</button>`:''}
+        ${room.length?`<select class="pill" style="margin-top:8px;width:100%" onchange="if(this.value)addOffset(this.value,'${g.id}',Math.min(${d2},Number(this.selectedOptions[0].dataset.room)))">
+          <option value="">— bù từ nhóm khác —</option>${room.map(r=>`<option value="${r.g.id}" data-room="${Math.round(r.room)}">${esc(r.g.sn||r.g.n)} — còn ${short(r.room)}</option>`).join('')}</select>`
+          :cl>0?'':'<div style="margin-top:6px">Chưa nhóm nào còn dư để bù.</div>'}
+        <div style="margin-top:7px;font-size:11.5px">Không chọn gì thì khoản vượt tự trừ vào hạn mức tháng sau.</div></div>`:'';
+    ds+=`<div class="thr-g"><div class="thr-hang"><button class="thr-ten" onclick="toggle('${k}')"><span><span class="xomui" data-mui="${k}" data-a="▾" data-b="▸">${open[k]?'▾':'▸'}</span> ${esc(g.n)}
+        <small class="${d2>0?'am':d2<0?'duong':''}">${d2>0?'vượt '+money(d2):d2<0?'còn '+money(-d2):'đã hết'}${g.tru?' · trừ vượt tháng trước '+money(g.tru):''}${g.o?' · đã bù '+(g.o>0?'+':'−')+money(Math.abs(g.o)):''}</small></span>
+        <span class="fc-so"><b>${money(vLh)}</b> <span>/ ${money(bLh)}</span></span></button>
+        ${d2>0?`<button class="thr-bu" onclick="toggle('${kb}')" aria-expanded="${open[kb]?'true':'false'}">Bù phần vượt</button>`:''}</div>
+      ${d2>0?`<div class="xow" data-xo="${kb}" data-open="${open[kb]?1:0}">${bu}</div>`:''}
+      <div class="xow" data-xo="${k}" data-open="${open[k]?1:0}"><div class="thr-than">${hmDetail(groupOf(g.id))}</div></div></div>`;});
+  h+=`<div class="panel"><div class="thr-dau"><span>Hạn mức linh hoạt<small class="${vu>0?'am':'duong'}">${vu>0?'vượt '+money(vu)+(nV?' · '+nV+' nhóm vượt':''):'còn '+money(-vu)}</small></span>
+      <span class="fc-so"><b>${money(hmR.sV)}</b> <span>/ ${money(hmR.sB)}</span></span></div>
+    <div class="pace kd-bar thr-bar"><i style="width:${hmR.sB?Math.min(100,hmR.sV/hmR.sB*100):0}%;background:${vu>0?'var(--brick)':nhanh?'var(--amber)':'var(--jade)'}"></i><u style="left:${Math.min(100,pa.tyNgay*100)}%"></u></div>
+    <div class="thr-ds">${ds}<div class="thr-tt"><span>Cộng lại<small class="${vu>0?'am':'duong'}">${vu>0?'vượt ':'còn '}${money(Math.abs(vu))}</small></span><span class="fc-so"><b>${money(hmR.sV)}</b> <span>/ ${money(hmR.sB)}</span></span></div></div>
+    ${ym(cursor)===ym(new Date())&&(DB.nsChot||{})[ym(cursor)]?`<button class="btn ghost thr-sua" onclick="lapLaiNS()">Sửa hạn mức ${th} — lập lại ngân sách</button>`:''}`;
   h+=`</div><div class="sp"></div><div class="stack-note"><span>Vạch đen là mốc thời gian đã qua trong tháng</span></div>`;
 
   const em=earmarked(cursor), quy=emergencyFund().quy;
@@ -4670,12 +4663,9 @@ function vHome(){
         <em>${pa.ngayCon>1?'còn '+pa.ngayCon+' ngày':'ngày cuối tháng'}</em></h2>`;
       h+=`<div class="panel kd">
         <div class="kd-lb">Số tiền còn lại được dùng để chi</div>
-        ${q.theoTien&&q.henTong
-          ?`<div class="kd-hai"><div><b class="${q.conTien<0?'am':'duong'}">${money(q.conTien)}</b><span>hiện tại</span></div>
-              <i>→</i><div><b class="sau">${money(q.conTien1)}</b><span>sau khi thu ${dm(q.henCuoi)}</span></div></div>`
-          :`<div class="kd-mot"><b class="${q.conDuoc<0?'am':'duong'}">${soAm(q.conDuoc)}</b></div>`}
+        ${kdSoThe(q,pa,cursor)}
         ${q.vuotHM?`<div class="kd-vuot"><span>⚠ Chi vượt hạn mức linh hoạt</span> <b>${money(pa.daChi+q.splGiu)} / ${money(pa.duTru)}</b> <span>· vượt ${money(q.vuotHM)}</span></div>`:''}
-        <div class="kd-need">${q.conHM<0&&q.conTien<0
+        <div class="kd-need">${q.conHM<0&&q.conTien1<0
           ?`<span class="fc-k thieu">cả hai cách tính đều âm</span> · không còn tiền để chi`
           :q.vuotHM
           ?`<span class="fc-k thieu">tính theo số dư thật</span> · hạn mức đã vượt nên không dùng${q.lan?' · thiếu để dành '+money(q.lan):''}`
@@ -5624,7 +5614,7 @@ function vInfo(){
    ['Hạn mức linh hoạt','tổng hạn mức các nhóm linh hoạt, trừ Tiết kiệm, trừ Trả nợ, trừ Cho mượn, cộng khoản bù qua lại giữa các nhóm và phần hạn mức tồn đã chủ động rút trong tháng, trừ phần vượt tháng trước chưa bù. Tên cũ là "Được tiêu cả tháng".'],
    ['Vượt hạn mức trừ sang tháng sau','nhóm nào tháng trước chi quá hạn mức mà chưa được bù từ nhóm khác thì phần vượt trừ thẳng vào hạn mức linh hoạt của nhóm đó tháng này. Chỉ trừ vào phần linh hoạt, không đụng khoản cố định; trừ không hết thì phần còn lại trừ tiếp sang tháng sau nữa. Ví dụ: Ăn uống tháng 9 vượt 322.500 → hạn mức linh hoạt tháng 10 còn 500.000 − 322.500 = 177.500. Phần dư thì khác: chỉ nhóm bật "cộng dồn" mới giữ lại thành hạn mức tồn.'],
 
-   ['Số tiền còn lại được dùng để chi','lấy SỐ NHỎ HƠN của hai số, nhưng BỎ QUA số âm (Vy chốt 16/12/2026): một số âm thì lấy số kia. Cả hai âm thì lấy số âm nhỏ hơn, không đưa về 0 (Vy 17/12/2026), ví dụ (a) −50.000, (b) −20.000 → −50.000. Hạn mức linh hoạt bị vượt thì thẻ hiện thêm dòng cảnh báo đỏ "Chi vượt hạn mức linh hoạt đã chi / hạn mức · vượt bao nhiêu". Ví dụ (số giả): (a) −1.700.000, (b) 1.100.000 → lấy 1.100.000 và báo vượt 1.700.000. (a) Hạn mức linh hoạt còn lại = hạn mức linh hoạt trừ đã chi linh hoạt — đây là cách tính bình thường. (b) Tiền thật trừ để dành = Số dư hiện tại (BIDV, Ví MoMo, Tiền mặt) + lương kế hoạch chưa về − Nợ và chi phí cố định còn phải chi (nợ còn phải trả trong tháng + chi phí cố định chưa trả + khoản chi biết trước chưa dùng) − Cần để dành. Trong Xem chi tiết, hai số đặt cạnh nhau, số đang dùng có viền và nhãn Đang dùng. Chỉ khi tiền thật không đủ cho hạn mức còn lại thì app dùng (b) và ghi "tính theo số dư thật". Khoản cho vay hẹn ngày thu trong tháng, CHƯA tới ngày, được cộng vào (b) và hiện hai số: bây giờ và sau khi thu; qua ngày hẹn mà chưa thu thì thôi cộng. Hẹn thu nhiều đợt thì chỉ cộng phần chưa thu của các đợt rơi vào tháng này; tiền thu về trừ vào đợt sớm nhất trước (ví dụ hẹn 500.000 ngày 20/10 + 500.000 ngày 05/11 → tháng 10 cộng 500.000). Ví dụ 11/10: (a) 4.342.486 − 2.073.750 = 2.268.736; (b) 7.684.444 − 2.015.000 = 5.669.444; lấy 2.268.736.'],
+   ['Số tiền còn lại được dùng để chi','lấy SỐ NHỎ HƠN của hai số, nhưng BỎ QUA số âm (Vy chốt 16/12/2026): một số âm thì lấy số kia. Cả hai âm thì lấy số THIẾU ÍT HƠN, không đưa về 0, ví dụ (a) −1.800.000, (b) −3.300.000 → −1.800.000; khi đó tháng chưa hết thì thẻ hiện nút đỏ "Lập lại ngân sách" bắt buộc, vì cả hai cách đều không còn tiền (Vy 17/12/2026). Khi dùng (b) mà lương hoặc tiền hẹn thu chưa về: nếu Số dư hiện tại đang dương và nhỏ hơn (b), thẻ hiện Số dư hiện tại kèm tag "tạm tính" rồi → số sau khi tiền về, có mốc từng khoản (ví dụ số giả: số dư 100.000 → lương kỳ 2 về 900.000 → sau khi thu 28/12 1.700.000); mỗi mốc không vượt (b) và không vượt số tiền thật có trong tay lúc đó. Nếu Số dư hiện tại đã lớn hơn (b) thì lấy thẳng (b). Hạn mức linh hoạt bị vượt thì thẻ hiện thêm dòng cảnh báo đỏ "Chi vượt hạn mức linh hoạt đã chi / hạn mức · vượt bao nhiêu". Ví dụ (số giả): (a) −1.700.000, (b) 1.100.000 → lấy 1.100.000 và báo vượt 1.700.000. (a) Hạn mức linh hoạt còn lại = hạn mức linh hoạt trừ đã chi linh hoạt — đây là cách tính bình thường. (b) Tiền thật trừ để dành = Số dư hiện tại (BIDV, Ví MoMo, Tiền mặt) + lương kế hoạch chưa về − Nợ và chi phí cố định còn phải chi (nợ còn phải trả trong tháng + chi phí cố định chưa trả + khoản chi biết trước chưa dùng) − Cần để dành. Trong Xem chi tiết, hai số đặt cạnh nhau, số đang dùng có viền và nhãn Đang dùng. Chỉ khi tiền thật không đủ cho hạn mức còn lại thì app dùng (b) và ghi "tính theo số dư thật". Khoản cho vay hẹn ngày thu trong tháng, CHƯA tới ngày, được cộng vào (b) và hiện hai số: bây giờ và sau khi thu; qua ngày hẹn mà chưa thu thì thôi cộng. Hẹn thu nhiều đợt thì chỉ cộng phần chưa thu của các đợt rơi vào tháng này; tiền thu về trừ vào đợt sớm nhất trước (ví dụ hẹn 500.000 ngày 20/10 + 500.000 ngày 05/11 → tháng 10 cộng 500.000). Ví dụ 11/10: (a) 4.342.486 − 2.073.750 = 2.268.736; (b) 7.684.444 − 2.015.000 = 5.669.444; lấy 2.268.736.'],
    ['Cần để dành','Tiết kiệm & Đầu tư còn phải chuyển trong tháng (kế hoạch − đã chuyển), cộng phần góp mục tiêu còn thiếu của tháng (mỗi mục tiêu, kể cả Quỹ dự phòng: kế hoạch góp − đã góp). Bấm dòng này trong Xem chi tiết để xem từng phần. Được trừ khỏi tiền thật trước khi so với hạn mức còn lại, nên Số tiền còn lại được dùng để chi không bao giờ ăn vào phần này.'],
    ['Hạn mức cần chú ý','xét riêng phần linh hoạt của từng nhóm: hạn mức trừ đi khoản cố định của nhóm, đã chi trừ đi phần cố định đã trả. Nhóm hiện lên khi tiêu quá hạn mức (đã vượt), tiêu vừa hết (đã hết), đã dùng từ 80% trở lên (sắp hết), hoặc đã dùng vượt nhịp tháng quá 15 điểm phần trăm (tiêu nhanh). Nhóm thuần chi phí cố định không xét. Xếp nhóm dùng nhiều phần trăm nhất lên đầu.'],
    ['Nhịp tiêu — mẫu số','tổng hạn mức các nhóm linh hoạt, trừ Tiết kiệm, trừ Trả nợ, trừ Cho mượn, cộng khoản bù qua lại giữa các nhóm và phần hạn mức tồn đã chủ động rút trong tháng.'],

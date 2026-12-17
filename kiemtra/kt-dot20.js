@@ -150,12 +150,14 @@ ok(h.includes('<div class="kd-vuot"><span>⚠ Chi vượt hạn mức linh hoạ
 ok(/chn-o on"><em>✓ Đang dùng<\/em><span>Theo tiền thật/.test(E('paceWhy2(pace(cursor))')),'Xem chi tiết: ô Đang dùng là Theo tiền thật');
 db=so(); db.txns.push(tx('2026-12-10',3000000,'an','Ăn tiệc lớn')); db.opens.bidv=0; q=kq(db);
 ok(q.conHM<0&&q.conTien<0,'thêm: BIDV đầu tháng 0 → cả hai âm ('+M(q.conHM)+' / '+M(q.conTien)+')');
-eq(q.conDuoc,Math.min(q.conHM,q.conTien),'cả hai âm → lấy số âm nhỏ hơn ('+M(Math.min(q.conHM,q.conTien))+'), không đưa về 0 (Vy 17/12)');
-ok(E('vHome()').includes('−'+M(-Math.min(q.conHM,q.conTien))),'thẻ hiện số âm có dấu − chuẩn');
-ok(E('vHome()').includes('cả hai cách tính đều âm'),'thẻ ghi "cả hai cách tính đều âm · không còn tiền để chi"');
+eq(q.conDuoc,Math.max(q.conHM,q.conTien),'cả hai âm → lấy số THIẾU ÍT HƠN ('+M(Math.max(q.conHM,q.conTien))+'), không đưa về 0 (Vy 17/12)');
+ok(q.conDuoc!==Math.min(q.conHM,q.conTien)||q.conHM===q.conTien,'phủ định: KHÔNG lấy số âm lớn hơn');
+{const h=E('vHome()');
+ ok(h.includes('lapLaiNS()')&&h.includes('bắt buộc'),'cả hai âm, tháng chưa hết → nút "Lập lại ngân sách" bắt buộc');}
 {const x=E('paceWhy2(pace(cursor))');
- ok(x.includes('Cả hai đều âm · lấy số nhỏ hơn')&&!x.includes('bỏ qua số âm'),'Xem chi tiết: tiêu đề "Cả hai đều âm · lấy số nhỏ hơn", không ghi "bỏ qua số âm"');
- ok(x.includes('chn-kq')&&x.includes('−'+M(-Math.min(q.conHM,q.conTien))),'Số tiền còn lại được dùng để chi hiện số âm, không phải 0');}
+ ok(x.includes('Cả hai đều âm · lấy số thiếu ít hơn')&&!x.includes('bỏ qua số âm')&&!x.includes('lấy số nhỏ hơn'),'Xem chi tiết: tiêu đề "Cả hai đều âm · lấy số thiếu ít hơn"');
+ ok(x.includes('chn-kq')&&x.includes('−'+M(-Math.max(q.conHM,q.conTien))),'Số tiền còn lại được dùng để chi hiện số âm (dấu −), không phải 0');
+ ok(/chn-o on"><em>✓ Đang dùng<\/em><span>Theo hạn mức/.test(x)===(q.conHM>=q.conTien),'ô Đang dùng nằm ở số thiếu ít hơn');}
 
 console.log(loi?'\n✗ '+loi+' điểm sai':'\n✓ tất cả đạt');
 process.exitCode=loi?1:0;

@@ -1930,11 +1930,16 @@ function debtDue(d){
    Lập ngân sách: món đã có nhóm nằm TRONG hạn mức nhóm đó (hạn mức phải gánh nổi), nên khung chỉ trừ nó một lần,
    ở dòng "Tiêu được theo nhóm" — dòng Nợ đến hạn vẫn hiện hóa đơn nhưng không trừ phần đó nữa. Món chưa có nhóm
    thì còn trừ ở dòng Nợ cho tới khi Vy chọn nhóm. debtDue() và thanhKhoan() KHÔNG đổi: tiền thật vẫn phải trả. */
-function splHan(d){
-  const k=ym(d||cursor), mk='splh'+k; if(mk in _memo)return _memo[mk];
+/* ca=1 (chỉ dùng lúc LẬP ngân sách, Vy 17/12/2026): tính cả hóa đơn ĐÃ trả có hạn trong tháng — trả sớm vài ngày thì
+   món vẫn thuộc hạn mức tháng đó, lập lại ngân sách sau ngày trả vẫn phải thấy. noLapNS() vẫn dùng bản chưa trả,
+   vì hóa đơn đã trả không còn nằm trong Nợ đến hạn. Món của hóa đơn đã trả mà chưa có nhóm thì bỏ qua (không bắt chọn). */
+function splHan(d,ca){
+  const k=ym(d||cursor), mk='splh'+(ca?'c':'')+k; if(mk in _memo)return _memo[mk];
   const nh={}, mon={}, chua=[]; let tong=0, coNhom=0;
-  splChuaTra().filter(x=>x.han.slice(0,7)===k).forEach(x=>x.mon.forEach((m,i)=>{
-    tong+=m.a; const g=m.c?groupOf(m.c).id:'';
+  (ca?splDS():splChuaTra()).filter(x=>x.han.slice(0,7)===k).forEach(x=>x.mon.forEach((m,i)=>{
+    const g=m.c?groupOf(m.c).id:'';
+    if(!g&&x.tra)return;
+    tong+=m.a;
     if(!g){chua.push({k:x.k,i,n:m.n,a:m.a});return;}
     coNhom+=m.a; nh[g]=(nh[g]||0)+m.a; (mon[g]=mon[g]||[]).push({n:m.n,a:m.a,gop:m.gop||'',hd:x.k});}));
   return _memo[mk]={tong,coNhom,nh,mon,chua};
@@ -3777,7 +3782,7 @@ function lichKy(no,ky){const ds=[]; let con=no; while(con>0&&ds.length<24){const
 function nsVuot(d){return nsNhom().filter(g=>noVuot(g.id,d)>0).map(g=>({g,no:noVuot(g.id,d)}));}
 function nsDsHM(d){
   const tr=new Date(d.getFullYear(),d.getMonth()-1,1);
-  const sp=splHan(d).nh;
+  const sp=splHan(d,1).nh;
   return nsNhom().filter(g=>bud(g.id,d)||bud(g.id,tr)||spentOf(g.id,tr)||fixedInGroup(g.id,d)||noVuot(g.id,d)>0||sp[g.id]);
 }
 /* lịch khấu trừ đang chạy từ tháng trước (chọn N kỳ ở tháng trước, còn phải trừ) */
@@ -3807,11 +3812,11 @@ function nsSo(d,n){
   const vuot=nsVuot(d), tra=vuot.reduce((s,x)=>s+nsKy(x.g.id,x.no,n.k,n),0);
   const hm=nsDsHM(d).reduce((s,g)=>s+(+n.hm[g.id]||0),0), tieu=hm-tra, tk=conGop-hm;
   const st=!n.gx?0:(vuot.length&&!n.tx)?1:!n.hx?2:3;
-  const spl=splHan(d);
+  const spl=splHan(d,1);
   return {p,inc,cd,no,kd,mt,dc,gop,conGop,vuot,tra,hm,tieu,tk,st,spl};
 }
 /* hạn mức nhóm phải gánh nổi: khấu trừ tháng này + món SPayLater đến hạn của nhóm */
-const nsGanh=(gid,d,n)=>{n=n||NS; const x=nsVuot(d).find(v=>v.g.id===gid); return (x?nsKy(gid,x.no,n.k,n):0)+(splHan(d).nh[gid]||0);};
+const nsGanh=(gid,d,n)=>{n=n||NS; const x=nsVuot(d).find(v=>v.g.id===gid); return (x?nsKy(gid,x.no,n.k,n):0)+(splHan(d,1).nh[gid]||0);};
 const nsThapHon=(gid,d)=>(+NS.hm[gid]||0)<nsGanh(gid,d);
 function vLapNS(){
   const c=nsLapDuoc(), d=nsThang(), th=MONTH(d.getMonth()).toLowerCase();
@@ -4098,7 +4103,7 @@ function nsHopHM(){
 }
 /* nút Lưu của hộp hạn mức: [khóa?, chữ] */
 function nsLuuChu(d){
-  const th=MONTH(d.getMonth()).toLowerCase(), sp=splHan(d), thap=nsDsHM(d).filter(g=>nsThapHon(g.id,d));
+  const th=MONTH(d.getMonth()).toLowerCase(), sp=splHan(d,1), thap=nsDsHM(d).filter(g=>nsThapHon(g.id,d));
   if(sp.chua.length)return [1,'Chọn nhóm cho '+sp.chua.length+' món SPayLater'];
   if(thap.length)return [1,thap.length+' nhóm có hạn mức thấp hơn '+(thap.some(g=>sp.nh[g.id])?'số phải gánh':'số khấu trừ')];
   return [0,'Lưu hạn mức '+th];
@@ -5533,7 +5538,7 @@ function vInfo(){
    ['Sửa sau khi chốt','thêm, dời ngày hay xóa giao dịch làm số dư cuối một tháng đã chốt thay đổi thì app hiện hộp xác nhận: từng nguồn đổi từ bao nhiêu sang bao nhiêu, và tháng đã chốt nào phía sau cũng đổi theo. Vy xác nhận thì bản chốt đi theo số mới và việc đó được ghi thành một lần chốt mới. Đổi nhóm, đổi nội dung, tách mục không hỏi vì không làm số dư đổi.'],
    ['Lập ngân sách tháng mới','tháng trước đã chốt sổ thì tháng này phải lập và chốt ngân sách trước; trong lúc chờ, phần dưới Tổng quan mờ đi nhưng ghi giao dịch vẫn bình thường. Bốn bước theo thứ tự: Góp trước → Khấu trừ hạn mức bị vượt → Hạn mức → Chốt. Khung đọc từ trên xuống: thu nhập dự kiến − chi phí cố định − nợ đến hạn = khả dụng để chia; trừ khoản góp trước; trừ khấu trừ hạn mức bị vượt; trừ phần tiêu được của các nhóm (hạn mức − khấu trừ); phần còn lại thành hạn mức Tiết kiệm & Đầu tư của tháng. Hạn mức nhiều hơn tiền còn lại thì báo Chia vượt và chưa chốt được. Chốt rồi vẫn sửa hạn mức tự do ở tab Ngân sách, hoặc bấm Lập lại ngân sách để đi lại đủ các bước.'],
    ['Khấu trừ hạn mức bị vượt','phần vượt chưa bù của tháng trước Vy chọn trả 1–5 kỳ. 1 kỳ = trừ hết trong tháng; N kỳ = phải trừ ÷ N, làm tròn lên nghìn, kỳ cuối nhận phần lẻ. Ví dụ phải trừ 1.000.000, chia 3 kỳ: 334.000 · 334.000 · 332.000. Mỗi tháng trừ đúng một kỳ vào hạn mức của chính nhóm đó, nên hạn mức nhóm phải ít nhất bằng số khấu trừ; tiêu được = hạn mức − khấu trừ. Vượt thêm trong lúc đang trả thì phần mới cộng vào số phải trừ, mỗi kỳ giữ nguyên nên xong muộn hơn. Nhóm chưa có lịch thì như cũ: trừ tối đa bằng hạn mức, còn lại dồn tháng sau.'],
-   ['SPayLater khi lập hạn mức','hóa đơn SPayLater chưa trả có hạn trong tháng: mỗi món nằm trong hạn mức của nhóm nó thuộc về, vì ngày trả hóa đơn các món tính vào chi tiêu của nhóm đó. Hạn mức nhóm phải ít nhất bằng khấu trừ + món SPayLater; phần còn lại là tiền cho chi mới. Dòng Nợ đến hạn vẫn hiện hóa đơn để Vy thấy hạn trả nhưng không trừ phần đã nằm trong hạn mức, nên mỗi đồng chỉ trừ một lần. Ví dụ: hóa đơn SPayLater 1.000.000 và một khoản trả góp 2.000.000 → Nợ đến hạn chỉ trừ 2.000.000; hạn mức Làm đẹp 900.000 gồm 600.000 SPayLater, còn 300.000 cho chi mới. Món chưa có nhóm thì còn trừ ở dòng Nợ, và Vy phải chọn nhóm cho nó trước khi lưu hạn mức. Tiền thật trừ để dành vẫn trừ đủ hóa đơn chưa trả. Trong tháng, cho tới ngày trả, phần hạn mức đang giữ cho món SPayLater KHÔNG tính là còn tiêu được: hạn mức linh hoạt còn lại = hạn mức − đã chi − SPayLater chưa trả, và Dự báo cuối tháng cũng bỏ phần đó ra. Ngày trả, các món vào đã chi và phần giữ về 0 nên con số không tụt.'],
+   ['SPayLater khi lập hạn mức','hóa đơn SPayLater chưa trả có hạn trong tháng: mỗi món nằm trong hạn mức của nhóm nó thuộc về, vì ngày trả hóa đơn các món tính vào chi tiêu của nhóm đó. Hạn mức nhóm phải ít nhất bằng khấu trừ + món SPayLater; phần còn lại là tiền cho chi mới. Dòng Nợ đến hạn vẫn hiện hóa đơn để Vy thấy hạn trả nhưng không trừ phần đã nằm trong hạn mức, nên mỗi đồng chỉ trừ một lần. Ví dụ: hóa đơn SPayLater 1.000.000 và một khoản trả góp 2.000.000 → Nợ đến hạn chỉ trừ 2.000.000; hạn mức Làm đẹp 900.000 gồm 600.000 SPayLater, còn 300.000 cho chi mới. Món chưa có nhóm thì còn trừ ở dòng Nợ, và Vy phải chọn nhóm cho nó trước khi lưu hạn mức. Hóa đơn có hạn trong tháng mà Vy đã trả sớm vẫn tính vào hạn mức nhóm khi lập (hay lập lại) ngân sách, vì các món đã nằm trong chi tiêu tháng đó; nó không còn ở dòng Nợ đến hạn nên cũng không bị trừ lần nữa. Ví dụ: hóa đơn 1.000.000 hạn ngày 10, đã trả ngày 7, có 600.000 Làm đẹp → lập lại ngân sách sau ngày 7, hạn mức Làm đẹp vẫn phải ít nhất 600.000, Nợ đến hạn không có hóa đơn này. Tiền thật trừ để dành vẫn trừ đủ hóa đơn chưa trả. Trong tháng, cho tới ngày trả, phần hạn mức đang giữ cho món SPayLater KHÔNG tính là còn tiêu được: hạn mức linh hoạt còn lại = hạn mức − đã chi − SPayLater chưa trả, và Dự báo cuối tháng cũng bỏ phần đó ra. Ngày trả, các món vào đã chi và phần giữ về 0 nên con số không tụt.'],
    ['Khoản chi biết trước','tiền dành riêng cho một việc trong tháng (vd đám cưới, mục Gia đình › Cưới hỏi), trích ra trước như góp. Giao dịch chi đúng mục trong tháng tự tính vào khoản dành riêng, không trừ hạn mức nhóm; Vy gỡ được ở tab Giao dịch. Chi lố thì phần lố ăn vào hạn mức nhóm và vượt như mọi khoản khác. Dùng không hết thì phần dư vẫn nằm trong số dư. Phần chưa dùng được giữ lại khi tính tiền thật trừ để dành, như khoản cố định chưa trả. Vẫn vào (3) Thực chi đúng mục.'],
    ['Kế hoạch góp mục tiêu của một tháng','= số Vy chốt ở bước Góp trước khi lập ngân sách tháng đó, lưu cố định — thêm mục tiêu về sau không làm tháng cũ đổi số. Tháng cũ chưa có số lưu: chỉ tính mục tiêu đã có trước hết tháng đó. Ví dụ: mục tiêu tạo hôm nay không làm Tiết kiệm & Đầu tư của các tháng đã chốt đổi số.'],
    ['Lịch sử chốt','nằm dưới dòng Số dư cuối tháng trong Tổng kết. Lần 1 là lúc Vy bấm Khớp với ngân hàng; mỗi lần sửa sau đó là một lần mới. Lần nào có số dư ba nguồn đúng bằng lần 1 thì mang nhãn "Đã đối chiếu ngân hàng". Bấm "Quay về lần N" thì app đưa giao dịch của tháng trở lại như lần đó — gỡ khoản đã thêm, đưa lại khoản đã xóa — và chính việc quay về cũng được ghi thành một lần mới, nên không lần nào bị mất.'],

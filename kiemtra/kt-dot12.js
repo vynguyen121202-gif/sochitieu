@@ -94,7 +94,7 @@ ok(!h.includes('đặt thành mục tiêu tiết kiệm'),'dòng Tiết kiệm K
 
 console.log('\n5 · Chia vượt → không chốt được');
 E('NS.hm.an=4000000'); s=E('nsSo(nsThang())'); h=E('vLapNS()');
-ok(s.tk<0&&h.includes('⚠ Chia vượt tiền có')&&h.includes('ns-vang')&&h.includes('Chia vượt '+M(-s.tk)+' — chưa chốt được'),'hạn mức quá tiền: dải vàng "Chia vượt", nút chốt khóa');
+ok(s.tk<0&&h.includes('⚠ Chia vượt tiền có')&&h.includes('ns-vang')&&h.includes('Còn thiếu '+M(-s.tk)+' — hẹn thu thêm hoặc giảm hạn mức')&&h.includes('+ Hẹn thu bù phần vượt'),'hạn mức quá tiền: dải vàng "Chia vượt", nút chốt khóa');
 E('chotNS()'); ok(!E('DB.nsChot["2026-12"]'),'bấm chốt khi chia vượt → KHÔNG ghi gì');
 E('NS.hm.an=500000');
 

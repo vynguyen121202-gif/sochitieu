@@ -27,6 +27,7 @@ node kiemtra/chay-tat-ca.js
 | `kt-dot19.js` | Đổi nguồn khoản chuyển đã lưu (`mvNguon`), chi / thu đã lưu ↔ chuyển nguồn (`doiMvL`, `mvVeLuu`), tháng đã chốt thì hỏi; đổi hạng mục khoản cố định ngay trên dòng (`fxDoiMuc`) |
 | `kt-dot20.js` | Nhắc góp cuối tháng thay khối Mục tiêu ở Tổng quan (`gopNhac`, `khoiGopNhac`), thẻ Đã chi (nhãn Thực chi, Đã thu · tính đến), xổ từng nguồn − đỏ / + xanh lá (`ngBen`); v=56: Xem chi tiết xổ tới giao dịch, Chi linh hoạt không lẫn góp mục tiêu, KẾT QUẢ (dòng (8) gồm khoản chi biết trước, Cần để dành xổ, ô Đang dùng) |
 | `kt-dot21.js` | v=58: lập (lại) ngân sách sau ngày trả hóa đơn SPayLater vẫn theo quy tắc v=49 — `splHan(d,1)` tính cả hóa đơn đã trả có hạn trong tháng vào hạn mức nhóm; `noLapNS` không trừ lần nữa |
+| `kt-dot22.js` | v=59 (phác thảo 35): lập ngân sách lấy thu theo số thật (`thuNS`: kỳ đã về đúng số, kỳ chưa về trung bình 3 tháng / Vy sửa `NS.uoc`, Thu nợ ròng), tab Ngân sách dùng cùng số; chia vượt bắt buộc hẹn thu bù (`nsHopHT`, `nsGhiHT` ghi `DB.lichThu` đợt `ns:1`), chốt lưu `uoc` / `ht` |
 | `kt-dot13.js` | Tab Ngân sách › Lập ngân sách dùng chung khung bốn bước (đang lập / đã chốt chỉ đọc / tháng trước chưa chốt sổ), học quy tắc "dùng nhiều việc", tháng đã chốt sổ chỉ xem |
 | `kt-ung-nhieu.js` | Chọn nhiều khoản ứng ở tab Giao dịch (gắn sau khi lưu) và Ghi tay, dư thành Thu khác |
 | `kt-nhap-giu.js` | Tab Nhập: không bỏ khoản trùng ngày-số tiền-người khác giờ, giữ màn Kiểm tra khi thoát app, nhóm Gia đình & Mối quan hệ XH |

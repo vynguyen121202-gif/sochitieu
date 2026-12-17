@@ -1264,10 +1264,14 @@ function thanhKhoan(d){
      cả hai âm → lấy số THIẾU ÍT hơn (số lớn hơn), không đưa về 0, và bắt Vy lập lại ngân sách (Vy 17/12/2026, phác thảo 37).
      Ví dụ (số giả): (a) −1.700.000, (b) 1.100.000 → 1.100.000 · (a) 800.000, (b) 300.000 → 300.000 · (a) −1.800.000, (b) −3.300.000 → −1.800.000. */
   const pa=pace(d), conHM=pa.duTru-pa.daChi-splGiu, conTien=A0-B, conTien1=A1-B;
-  const theoTien=conHM<0&&conTien<0?conTien>=conHM:conHM<0?true:conTien<0?false:conTien<conHM;
-  const conDuoc=theoTien?conTien:conHM;
+  /* Cả hai âm (Vy 17/12/2026): xét theo SỐ DƯ HIỆN TẠI. Số dư dương → lấy số dư, trừ khi tiền thật sau khi tiền về (cuoi) còn
+     nhỏ hơn thì lấy số đó; số dư ≤ 0 → ghi đúng số dư. Thẻ vẫn hiện số dư → số sau khi lương / hẹn thu về.
+     Ví dụ (số giả): hạn mức −1.750.000, tiền thật −500.000, sau khi thu 28/12 300.000, số dư 110.000 → 110.000 (→ 300.000). */
+  const haiAm=conHM<0&&conTien<0, cuoi=henTong?conTien1:conTien;
+  const theoTien=haiAm?true:conHM<0?true:conTien<0?false:conTien<conHM;
+  const conDuoc=haiAm?(tien>0?Math.min(tien,cuoi):tien):theoTien?conTien:conHM;
   return _memo[mk]={tien,luongChuaVe,noConPhai,cdLeft,dcCon,henTong,henNgay,henCuoi,henSo,treo,A0,A1,B,
-    tuDo:Math.max(0,A1-B), lan:Math.max(0,B-A1), splGiu, conHM, conTien, conTien1, theoTien, conDuoc, vuotHM:Math.max(0,-conHM)};
+    tuDo:Math.max(0,A1-B), lan:Math.max(0,B-A1), splGiu, conHM, conTien, conTien1, theoTien, conDuoc, haiAm, cuoi, vuotHM:Math.max(0,-conHM)};
 }
 /* So du cuoi thang cua d — dung cho thang da dong so. Khong lay balances()
    vi balances() la so du HIEN TAI, thang sau co giao dich la sai ngay. */
@@ -1638,9 +1642,9 @@ function paceWhy2(pa){
   var f='('+s6+')'+cong.map(function(s){return ' + '+s;}).join('')+tru.map(function(s){return ' − '+s;}).join('')+' − ('+s8+')';
   var o=function(on,nhan,so2,ghi,them){return '<div class="chn-o'+(on?' on':'')+'">'+(on?'<em>✓ Đang dùng</em>':'')+'<span>'+nhan+'</span>'
     +'<b class="'+(so2<0?'am':'duong')+'">'+soAm(so2)+'</b>'+(them||'')+'<small>'+ghi+'</small></div>';};
-  x+='<div class="chn"><div class="chn-tieu">'+(q.conHM<0&&q.conTien<0?'Cả hai đều âm · lấy số thiếu ít hơn':'Lấy số nhỏ hơn · bỏ qua số âm')+'</div><div class="chn-hai">'
+  x+='<div class="chn"><div class="chn-tieu">'+(q.haiAm?'Cả hai đều âm · theo số dư hiện tại':'Lấy số nhỏ hơn · bỏ qua số âm')+'</div><div class="chn-hai">'
     +o(!q.theoTien,'Theo hạn mức',q.conHM,'hạn mức linh hoạt '+money(pa.duTru)+' − đã chi '+money(pa.daChi)+(q.splGiu?' − SPayLater chưa trả '+money(q.splGiu):''))
-    +o(q.theoTien,'Theo tiền thật',q.conTien,f+(hen?' · sau khi thu + '+hen:''),q.henTong?'<small><i>→ '+soAm(q.conTien1)+'</i> sau khi thu</small>':'')
+    +o(q.theoTien&&!q.haiAm,'Theo tiền thật',q.conTien,f+(hen?' · sau khi thu + '+hen:''),q.henTong?'<small><i>→ '+soAm(q.conTien1)+'</i> sau khi thu</small>':'')
     +'</div><div class="chn-kq"><span>Số tiền còn lại được dùng để chi</span><b class="'+(q.conDuoc<0?'am':'duong')+'">'+soAm(q.conDuoc)+'</b></div></div>';
   return x+'</div>';
 }
@@ -1650,8 +1654,13 @@ function paceWhy2(pa){
 function kdDongTien(q,d){
   const k=ym(d), hn=iso(new Date()), pp=payPeriods(d), ve=[];
   pp.ky.filter(x=>!x.xong&&x.uoc>0).forEach(x=>ve.push({d:k+'-'+String(x.den).padStart(2,'0'),nhan:x.tu+'–'+x.den+'/'+k.slice(5),luong:1,ten:'lương kỳ '+x.i,a:x.uoc}));
-  Object.keys(DB.lichThu||{}).forEach(kh=>{const L=lichNg(kh); if(!L)return;
-    L.dot.forEach(o=>{if(o.con>0&&o.d.slice(0,7)===k&&o.d>=hn)ve.push({d:o.d,nhan:ddmm(o.d),ten:'thu '+kh.slice(4),a:o.con});});});
+  /* cùng cách cộng hẹn thu như thanhKhoan: khoản cho vay một ngày hẹn + đợt của người có lịch nhiều đợt (không quá phần còn nợ) */
+  const coLich={};
+  (DB.debts||[]).forEach(x=>{ if(x.kind!=='cho')return; const i=debtInfo(x); if(i.left<=0)return;
+    const kh=ngKhoa(x); if(lichNg(kh)){coLich[kh]=(coLich[kh]||0)+i.left;return;}
+    if(x.due&&x.due.slice(0,7)===k&&x.due>=hn)ve.push({d:x.due,nhan:ddmm(x.due),ten:'thu '+x.name,a:i.left});});
+  Object.keys(coLich).forEach(kh=>{let con=coLich[kh];
+    lichNg(kh).dot.forEach(o=>{if(o.con>0&&o.d.slice(0,7)===k&&o.d>=hn&&con>0){const a=Math.min(o.con,con); con-=a; ve.push({d:o.d,nhan:ddmm(o.d),ten:'thu '+kh.slice(4),a});}});});
   ve.sort((a,b)=>a.d.localeCompare(b.d));
   let tay=q.tien, tran=q.conTien; ve.forEach(v=>{tay+=v.a; if(!v.luong)tran+=v.a; v.so=Math.min(tay,tran);});
   return ve;
@@ -1661,16 +1670,18 @@ function kdDongTien(q,d){
    • theo tiền thật, số dư hiện tại còn dương mà NHỎ hơn số theo tiền thật (lương / hẹn thu chưa về) → số dư hiện tại + tag
      "tạm tính" → số sau mốc cuối, các mốc giữa thành tag nhỏ;
    • theo tiền thật còn lại → số hiện tại → sau khi thu (nếu có hẹn thu).
-   Cả hai cách tính âm (hạn mức và tiền thật SAU hẹn thu) mà tháng chưa hết → nút bắt buộc Lập lại ngân sách. */
+   Cả hai cách tính âm → theo số dư hiện tại (Vy 17/12/2026): số dư nhỏ hơn số sau khi tiền về thì vẫn số dư → số đó; tháng chưa
+   hết mà số dư ≤ 0 hoặc tiền thật sau khi tiền về vẫn âm → nút bắt buộc Lập lại ngân sách. */
 function kdSoThe(q,pa,d){
-  const th=MONTH(d.getMonth()).toLowerCase(), haiAm=q.conHM<0&&q.conTien1<0&&pa.ngayCon>0;
-  const nut=haiAm?`<button class="ns-r ns-bam ns-do kdt-bb" onclick="lapLaiNS()"><span>Lập lại ngân sách ${th}<span class="ns-tag">bắt buộc</span><small>cả hai cách tính đều âm mà tháng còn ${pa.ngayCon} ngày · hạ hạn mức hoặc hẹn thu bù</small></span><span class="ns-phai"><i>›</i></span></button>`:'';
+  const S=q.tien, F=q.cuoi, th=MONTH(d.getMonth()).toLowerCase(), batBuoc=q.haiAm&&pa.ngayCon>0&&(S<=0||F<0);
+  const nut=batBuoc?`<button class="ns-r ns-bam ns-do kdt-bb" onclick="lapLaiNS()"><span>Lập lại ngân sách ${th}<span class="ns-tag">bắt buộc</span><small>cả hai cách tính đều âm${S<=0?', số dư hiện tại không còn':''} · tháng còn ${pa.ngayCon} ngày · hạ hạn mức hoặc hẹn thu bù</small></span><span class="ns-phai"><i>›</i></span></button>`:'';
   if(!q.theoTien)return `<div class="kd-mot"><b class="${q.conDuoc<0?'am':'duong'}">${soAm(q.conDuoc)}</b></div>`+nut;
-  const S=q.tien, tam=S>=0&&S<q.conTien;
+  const tam=q.haiAm?S<F:S>=0&&S<F;
   let now, ve=[];
   if(tam){ve=kdDongTien(q,d); now=S;}
+  else if(q.haiAm)now=q.conDuoc;
   else{now=q.conTien; if(q.henTong)ve=[{nhan:ddmm(q.henCuoi),ten:'thu',so:q.conTien1}];}
-  const cuoi=ve.length?ve[ve.length-1]:null, giua=ve.slice(0,-1).filter(v=>v.so!==now);
+  const cuoi=ve.length?ve[ve.length-1]:null, giua=ve.slice(0,-1).filter(v=>v.so>now&&v.so<cuoi.so);
   const trai=`<div><b class="${now<0?'am':'duong'}">${soAm(now)}</b><span class="kdt-l">${tam?'số dư hiện tại<span class="kdt-tam">tạm tính</span>':'hiện tại'}</span></div>`;
   return (cuoi&&cuoi.so!==now
       ?`<div class="kd-hai">${trai}<i>→</i><div><b class="sau">${soAm(cuoi.so)}</b><span class="kdt-l">${cuoi.luong?'khi '+cuoi.ten+' về '+cuoi.nhan:'sau khi thu '+cuoi.nhan}</span></div></div>`
@@ -4665,8 +4676,8 @@ function vHome(){
         <div class="kd-lb">Số tiền còn lại được dùng để chi</div>
         ${kdSoThe(q,pa,cursor)}
         ${q.vuotHM?`<div class="kd-vuot"><span>⚠ Chi vượt hạn mức linh hoạt</span> <b>${money(pa.daChi+q.splGiu)} / ${money(pa.duTru)}</b> <span>· vượt ${money(q.vuotHM)}</span></div>`:''}
-        <div class="kd-need">${q.conHM<0&&q.conTien1<0
-          ?`<span class="fc-k thieu">cả hai cách tính đều âm</span> · không còn tiền để chi`
+        <div class="kd-need">${q.haiAm
+          ?`<span class="fc-k thieu">cả hai cách tính đều âm</span> · ${q.tien>0?'tính theo số dư hiện tại':'không còn tiền để chi'}`
           :q.vuotHM
           ?`<span class="fc-k thieu">tính theo số dư thật</span> · hạn mức đã vượt nên không dùng${q.lan?' · thiếu để dành '+money(q.lan):''}`
           :q.theoTien
@@ -5614,7 +5625,7 @@ function vInfo(){
    ['Hạn mức linh hoạt','tổng hạn mức các nhóm linh hoạt, trừ Tiết kiệm, trừ Trả nợ, trừ Cho mượn, cộng khoản bù qua lại giữa các nhóm và phần hạn mức tồn đã chủ động rút trong tháng, trừ phần vượt tháng trước chưa bù. Tên cũ là "Được tiêu cả tháng".'],
    ['Vượt hạn mức trừ sang tháng sau','nhóm nào tháng trước chi quá hạn mức mà chưa được bù từ nhóm khác thì phần vượt trừ thẳng vào hạn mức linh hoạt của nhóm đó tháng này. Chỉ trừ vào phần linh hoạt, không đụng khoản cố định; trừ không hết thì phần còn lại trừ tiếp sang tháng sau nữa. Ví dụ: Ăn uống tháng 9 vượt 322.500 → hạn mức linh hoạt tháng 10 còn 500.000 − 322.500 = 177.500. Phần dư thì khác: chỉ nhóm bật "cộng dồn" mới giữ lại thành hạn mức tồn.'],
 
-   ['Số tiền còn lại được dùng để chi','lấy SỐ NHỎ HƠN của hai số, nhưng BỎ QUA số âm (Vy chốt 16/12/2026): một số âm thì lấy số kia. Cả hai âm thì lấy số THIẾU ÍT HƠN, không đưa về 0, ví dụ (a) −1.800.000, (b) −3.300.000 → −1.800.000; khi đó tháng chưa hết thì thẻ hiện nút đỏ "Lập lại ngân sách" bắt buộc, vì cả hai cách đều không còn tiền (Vy 17/12/2026). Khi dùng (b) mà lương hoặc tiền hẹn thu chưa về: nếu Số dư hiện tại đang dương và nhỏ hơn (b), thẻ hiện Số dư hiện tại kèm tag "tạm tính" rồi → số sau khi tiền về, có mốc từng khoản (ví dụ số giả: số dư 100.000 → lương kỳ 2 về 900.000 → sau khi thu 28/12 1.700.000); mỗi mốc không vượt (b) và không vượt số tiền thật có trong tay lúc đó. Nếu Số dư hiện tại đã lớn hơn (b) thì lấy thẳng (b). Hạn mức linh hoạt bị vượt thì thẻ hiện thêm dòng cảnh báo đỏ "Chi vượt hạn mức linh hoạt đã chi / hạn mức · vượt bao nhiêu". Ví dụ (số giả): (a) −1.700.000, (b) 1.100.000 → lấy 1.100.000 và báo vượt 1.700.000. (a) Hạn mức linh hoạt còn lại = hạn mức linh hoạt trừ đã chi linh hoạt — đây là cách tính bình thường. (b) Tiền thật trừ để dành = Số dư hiện tại (BIDV, Ví MoMo, Tiền mặt) + lương kế hoạch chưa về − Nợ và chi phí cố định còn phải chi (nợ còn phải trả trong tháng + chi phí cố định chưa trả + khoản chi biết trước chưa dùng) − Cần để dành. Trong Xem chi tiết, hai số đặt cạnh nhau, số đang dùng có viền và nhãn Đang dùng. Chỉ khi tiền thật không đủ cho hạn mức còn lại thì app dùng (b) và ghi "tính theo số dư thật". Khoản cho vay hẹn ngày thu trong tháng, CHƯA tới ngày, được cộng vào (b) và hiện hai số: bây giờ và sau khi thu; qua ngày hẹn mà chưa thu thì thôi cộng. Hẹn thu nhiều đợt thì chỉ cộng phần chưa thu của các đợt rơi vào tháng này; tiền thu về trừ vào đợt sớm nhất trước (ví dụ hẹn 500.000 ngày 20/10 + 500.000 ngày 05/11 → tháng 10 cộng 500.000). Ví dụ 11/10: (a) 4.342.486 − 2.073.750 = 2.268.736; (b) 7.684.444 − 2.015.000 = 5.669.444; lấy 2.268.736.'],
+   ['Số tiền còn lại được dùng để chi','lấy SỐ NHỎ HƠN của hai số, nhưng BỎ QUA số âm (Vy chốt 16/12/2026): một số âm thì lấy số kia. Cả hai âm thì xét theo SỐ DƯ HIỆN TẠI (Vy 17/12/2026): số dư dương thì lấy số dư, và nếu tiền thật sau khi lương / tiền hẹn thu về lớn hơn thì thẻ hiện số dư "tạm tính" → số đó; tiền thật sau khi tiền về nhỏ hơn số dư thì lấy số đó. Số dư ≤ 0 thì ghi đúng số dư (không đưa về 0). Ví dụ (số giả): (a) −1.750.000, (b) −500.000, sau khi thu 28/12 300.000, số dư 110.000 → thẻ hiện 110.000 tạm tính → 300.000. Tháng chưa hết mà số dư ≤ 0 hoặc tiền thật sau khi tiền về vẫn âm thì thẻ có nút đỏ "Lập lại ngân sách" bắt buộc. Khi dùng (b) mà lương hoặc tiền hẹn thu chưa về: nếu Số dư hiện tại đang dương và nhỏ hơn (b), thẻ hiện Số dư hiện tại kèm tag "tạm tính" rồi → số sau khi tiền về, có mốc từng khoản (ví dụ số giả: số dư 100.000 → lương kỳ 2 về 900.000 → sau khi thu 28/12 1.700.000); mỗi mốc không vượt (b) và không vượt số tiền thật có trong tay lúc đó. Nếu Số dư hiện tại đã lớn hơn (b) thì lấy thẳng (b). Hạn mức linh hoạt bị vượt thì thẻ hiện thêm dòng cảnh báo đỏ "Chi vượt hạn mức linh hoạt đã chi / hạn mức · vượt bao nhiêu". Ví dụ (số giả): (a) −1.700.000, (b) 1.100.000 → lấy 1.100.000 và báo vượt 1.700.000. (a) Hạn mức linh hoạt còn lại = hạn mức linh hoạt trừ đã chi linh hoạt — đây là cách tính bình thường. (b) Tiền thật trừ để dành = Số dư hiện tại (BIDV, Ví MoMo, Tiền mặt) + lương kế hoạch chưa về − Nợ và chi phí cố định còn phải chi (nợ còn phải trả trong tháng + chi phí cố định chưa trả + khoản chi biết trước chưa dùng) − Cần để dành. Trong Xem chi tiết, hai số đặt cạnh nhau, số đang dùng có viền và nhãn Đang dùng. Chỉ khi tiền thật không đủ cho hạn mức còn lại thì app dùng (b) và ghi "tính theo số dư thật". Khoản cho vay hẹn ngày thu trong tháng, CHƯA tới ngày, được cộng vào (b) và hiện hai số: bây giờ và sau khi thu; qua ngày hẹn mà chưa thu thì thôi cộng. Hẹn thu nhiều đợt thì chỉ cộng phần chưa thu của các đợt rơi vào tháng này; tiền thu về trừ vào đợt sớm nhất trước (ví dụ hẹn 500.000 ngày 20/10 + 500.000 ngày 05/11 → tháng 10 cộng 500.000). Ví dụ 11/10: (a) 4.342.486 − 2.073.750 = 2.268.736; (b) 7.684.444 − 2.015.000 = 5.669.444; lấy 2.268.736.'],
    ['Cần để dành','Tiết kiệm & Đầu tư còn phải chuyển trong tháng (kế hoạch − đã chuyển), cộng phần góp mục tiêu còn thiếu của tháng (mỗi mục tiêu, kể cả Quỹ dự phòng: kế hoạch góp − đã góp). Bấm dòng này trong Xem chi tiết để xem từng phần. Được trừ khỏi tiền thật trước khi so với hạn mức còn lại, nên Số tiền còn lại được dùng để chi không bao giờ ăn vào phần này.'],
    ['Hạn mức cần chú ý','xét riêng phần linh hoạt của từng nhóm: hạn mức trừ đi khoản cố định của nhóm, đã chi trừ đi phần cố định đã trả. Nhóm hiện lên khi tiêu quá hạn mức (đã vượt), tiêu vừa hết (đã hết), đã dùng từ 80% trở lên (sắp hết), hoặc đã dùng vượt nhịp tháng quá 15 điểm phần trăm (tiêu nhanh). Nhóm thuần chi phí cố định không xét. Xếp nhóm dùng nhiều phần trăm nhất lên đầu.'],
    ['Nhịp tiêu — mẫu số','tổng hạn mức các nhóm linh hoạt, trừ Tiết kiệm, trừ Trả nợ, trừ Cho mượn, cộng khoản bù qua lại giữa các nhóm và phần hạn mức tồn đã chủ động rút trong tháng.'],

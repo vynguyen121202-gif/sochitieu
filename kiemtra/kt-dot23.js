@@ -1,5 +1,5 @@
-/* Đợt 23 (Vy duyệt phác thảo 37, 17/12/2026, v=62): thẻ Số tiền còn lại được dùng để chi — cả hai âm lấy số thiếu ít hơn + bắt buộc
-   Lập lại ngân sách; theo tiền thật mà lương / hẹn thu chưa về thì Số dư hiện tại + tag tạm tính → số sau khi tiền về; (10) Cần để dành:
+/* Đợt 23 (Vy duyệt phác thảo 37, 17/12/2026, v=62): thẻ Số tiền còn lại được dùng để chi — cả hai âm thì theo số dư hiện tại (Vy sửa cùng ngày),
+   số dư ≤ 0 hoặc sau khi tiền về vẫn âm thì bắt buộc Lập lại ngân sách; theo tiền thật mà lương / hẹn thu chưa về thì Số dư hiện tại + tag tạm tính → số sau khi tiền về; (10) Cần để dành:
    Tiết kiệm & Đầu tư cùng cấp Góp mục tiêu; Ngân sách › Tình hình thực hiện: Hạn mức linh hoạt (không cộng cố định) + nút Bù phần vượt.
    Số liệu là số GIẢ (kho công khai). */
 const fs=require('fs'), path=require('path'), vm=require('vm');
@@ -72,13 +72,38 @@ console.log('3 · Số dư lớn hơn số đã tính → lấy thẳng số đ�
 h=E('kdSoThe({theoTien:true,tien:5000000,conTien:2000000,conTien1:2000000,henTong:0,conHM:9000000,conDuoc:2000000},{ngayCon:14},cursor)');
 eq(h,'<div class="kd-hai"><div><b class="duong">2.000.000</b><span class="kdt-l">hiện tại</span></div></div>','số dư 5.000.000 > 2.000.000 → chỉ hiện 2.000.000, không tag');
 
-console.log('4 · Cả hai âm → số thiếu ít hơn + bắt buộc Lập lại ngân sách');
-q=sua(d=>{d.txns.find(t=>t.n==='Đặt cọc nhà').a=30000000;d.budgets.gd=7000000;});
-ok(q.conHM<0&&q.conTien1<0,'hạn mức '+M(q.conHM)+' · tiền thật sau khi thu '+M(q.conTien1));
-eq(q.conDuoc,Math.max(q.conHM,q.conTien),'lấy số thiếu ít hơn '+M(Math.max(q.conHM,q.conTien)));
+console.log('4 · Cả hai âm → theo số dư hiện tại (Vy 17/12)');
+const nha=d=>{d.fixedItems.push({id:'fnha',name:'Tiền nhà',a:7500000,code:'hd',day:20,ma:1});d.budgets.gd=7000000;};
+console.log(' 4a · số dư dương, sau khi thu lớn hơn số dư → số dư tạm tính → số sau khi thu');
+q=sua(d=>{d.txns.find(t=>t.n==='Đặt cọc nhà').a=18000000;nha(d);});
+ok(q.conHM<0&&q.conTien<0&&q.haiAm,'hạn mức '+M(q.conHM)+' · tiền thật '+M(q.conTien)+' → cả hai âm');
+eq([q.tien,q.cuoi],[200000,500000],'số dư 200.000 · tiền thật sau khi thu 28/12 = 500.000');
+eq(q.conDuoc,200000,'Số tiền còn lại được dùng để chi = số dư hiện tại 200.000 (không phải '+M(Math.max(q.conHM,q.conTien))+')');
 h=the();
-ok(h.includes('onclick="lapLaiNS()"')&&h.includes('<span class="ns-tag">bắt buộc</span>'),'nút "Lập lại ngân sách tháng 12" kèm tag bắt buộc');
-ok(h.includes('−'+M(-q.conDuoc)),'số âm có dấu − chuẩn');
+ok(h.includes('<b class="duong">200.000</b><span class="kdt-l">số dư hiện tại<span class="kdt-tam">tạm tính</span>'),'thẻ: 200.000 số dư hiện tại · tạm tính');
+ok(h.includes('<b class="sau">500.000</b><span class="kdt-l">sau khi thu 28/12</span>'),'→ 500.000 sau khi thu 28/12 (giữ xxx → xxxx)');
+ok(!h.includes('lapLaiNS'),'số dư dương và sau khi thu dương → KHÔNG bắt lập lại');
+ok(!h.includes('−'),'phủ định: thẻ không hiện số âm');
+ok(E('vHome()').includes('cả hai cách tính đều âm</span> · tính theo số dư hiện tại'),'dòng dưới: "cả hai cách tính đều âm · tính theo số dư hiện tại"');
+console.log(' 4a2 · hẹn thu kiểu một ngày (debt.due, không có lịch nhiều đợt) cũng thành mốc');
+q=sua(d=>{d.txns.find(t=>t.n==='Đặt cọc nhà').a=18000000;nha(d);d.lichThu={};d.debts[0].due='2026-12-28';});
+eq([q.tien,q.cuoi,q.conDuoc],[200000,500000,200000],'số dư 200.000 · sau khi thu 500.000 → 200.000');
+h=the();
+ok(h.includes('<b class="sau">500.000</b><span class="kdt-l">sau khi thu 28/12</span>'),'→ 500.000 sau khi thu 28/12 (trước đây bỏ sót kiểu hẹn này)');
+eq(E('kdDongTien(thanhKhoan(cursor),cursor)').map(v=>v.ten),['lương kỳ 2','thu Lan'],'mốc có "thu Lan" từ ngày hẹn của khoản cho vay');
+console.log(' 4b · số dư dương nhưng sau khi tiền về vẫn âm → lấy số đó, bắt buộc lập lại');
+q=sua(d=>{d.txns.find(t=>t.n==='Đặt cọc nhà').a=18000000;nha(d);d.lichThu={};});
+eq([q.tien,q.cuoi,q.conDuoc],[200000,q.conTien,q.conTien],'không hẹn thu: số dư 200.000 > tiền thật '+M(q.conTien)+' → lấy '+M(q.conTien));
+h=the();
+ok(h.includes('lapLaiNS()')&&h.includes('<span class="ns-tag">bắt buộc</span>'),'bắt buộc Lập lại ngân sách');
+console.log(' 4c · số dư ≤ 0 → ghi đúng số dư, bắt buộc lập lại, vẫn giữ → sau khi thu');
+q=sua(d=>{d.txns.find(t=>t.n==='Đặt cọc nhà').a=30000000;d.budgets.gd=7000000;});
+ok(q.haiAm&&q.tien<0,'số dư '+M(q.tien)+' · hạn mức '+M(q.conHM)+' · tiền thật '+M(q.conTien));
+eq(q.conDuoc,q.tien,'ghi đúng số dư hiện tại '+M(q.tien)+' (không đưa về 0)');
+h=the();
+ok(h.includes('−'+M(-q.tien)+'</b><span class="kdt-l">số dư hiện tại'),'thẻ hiện −'+M(-q.tien)+' số dư hiện tại');
+ok(h.includes('sau khi thu 28/12'),'vẫn giữ → sau khi thu 28/12');
+ok(h.includes('onclick="lapLaiNS()"')&&h.includes('số dư hiện tại không còn'),'nút bắt buộc ghi "số dư hiện tại không còn"');
 h=E('kdSoThe(Object.assign({},thanhKhoan(cursor)),{ngayCon:0},cursor)');
 ok(!h.includes('lapLaiNS'),'phủ định: tháng đã hết (còn 0 ngày) → không bắt lập lại');
 

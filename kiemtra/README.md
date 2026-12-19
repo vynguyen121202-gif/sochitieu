@@ -29,6 +29,7 @@ node kiemtra/chay-tat-ca.js
 | `kt-dot21.js` | v=58: lập (lại) ngân sách sau ngày trả hóa đơn SPayLater vẫn theo quy tắc v=49 — `splHan(d,1)` tính cả hóa đơn đã trả có hạn trong tháng vào hạn mức nhóm; `noLapNS` không trừ lần nữa |
 | `kt-dot22.js` | v=59 (phác thảo 35): lập ngân sách lấy thu theo số thật (`thuNS`: kỳ đã về đúng số, kỳ chưa về trung bình 3 tháng / Vy sửa `NS.uoc`, Thu nợ ròng), tab Ngân sách dùng cùng số; chia vượt bắt buộc hẹn thu bù (`nsHopHT`, `nsGhiHT` ghi `DB.lichThu` đợt `ns:1`), chốt lưu `uoc` / `ht` |
 | `kt-dot23.js` | v=62 (phác thảo 37): thẻ Số tiền còn lại được dùng để chi — cả hai âm lấy số thiếu ít hơn + nút bắt buộc Lập lại ngân sách; Số dư hiện tại + tag tạm tính → số sau khi tiền về, mốc `kdDongTien`; (10) Tiết kiệm & Đầu tư cùng cấp Góp mục tiêu; Ngân sách › Tình hình thực hiện: Hạn mức linh hoạt (không cộng cố định), nút Bù phần vượt chỉ ở nhóm vượt |
+| `kt-dot24.js` | v=64: tải lại trang vẫn đúng tab / mục con / tháng (`giuTab`, `layTab`), ghi sổ ngay khi trang sắp đóng (`ghiNgay`), điều kiện của `sw.js` (mở app khi mất mạng) |
 | `kt-dot13.js` | Tab Ngân sách › Lập ngân sách dùng chung khung bốn bước (đang lập / đã chốt chỉ đọc / tháng trước chưa chốt sổ), học quy tắc "dùng nhiều việc", tháng đã chốt sổ chỉ xem |
 | `kt-ung-nhieu.js` | Chọn nhiều khoản ứng ở tab Giao dịch (gắn sau khi lưu) và Ghi tay, dư thành Thu khác |
 | `kt-nhap-giu.js` | Tab Nhập: không bỏ khoản trùng ngày-số tiền-người khác giờ, giữ màn Kiểm tra khi thoát app, nhóm Gia đình & Mối quan hệ XH |
@@ -53,37 +54,6 @@ nên nghịch sổ mẫu ở 8767 không bao giờ đụng được vào sổ th
 không đụng bản trên điện thoại.
 
 Sổ mẫu cố ý để trống 3 ngày gần nhất để thấy khối nhắc ghi sổ.
-
-## Xem thử bản đang thiết kế lại (phiên 2026-09-27)
-
-```
-node kiemtra/server-soi-so.js     # cổng 8790 — app NGUYÊN BẢN + trang soi số
-node kiemtra/server-ban-thu.js    # cổng 8791 — app đã VÁ TRONG BỘ NHỚ
-```
-
-**Không file nào trong dự án bị sửa.** `server-ban-thu.js` đọc `app.js` và
-`style.css` rồi vá chuỗi lúc phục vụ, nên `app.js` vẫn nguyên v=7.
-
-| Đường dẫn | Xem gì |
-|---|---|
-| `8790/soi` | Bảng soi: mọi con số app đọc ra từ sổ thật, có kiểm chéo sao kê |
-| `8790/phac` | Phác thảo giao diện — 4 kịch bản, chuyển màn sáng/tối |
-| `8790/tq` | App nguyên bản, sổ thật nạp sẵn |
-| `8790/cuoithang` | App nguyên bản, đồng hồ giả lập 30/09 |
-| `8790/dongso` | App nguyên bản, đồng hồ giả lập 05/10 — tháng 9 đã đóng sổ |
-| `8791/` | Bản vá, sổ thật |
-| `8791/hen` | Bản vá, bản sao sổ có điền sẵn ngày dự kiến thu |
-
-`server-soi-so.js` giả lập đồng hồ bằng cách thay `window.Date` bằng một
-inline script chạy trước `app.js`. App chặn không cho xem tháng tương lai
-nên đó là cách duy nhất tới được màn tháng đã đóng sổ.
-
-`phac-thao-tongquan.html` mở trực tiếp bằng trình duyệt cũng được, không cần máy chủ.
-
-> **`server-soi-so.js` và `phac-thao-tongquan.html` nằm trong `.gitignore`** — hai file này có
-> số liệu thật và tên người nhà nướng sẵn bên trong (lương từng kỳ, số dư từng nguồn, tên các
-> khoản cho vay), mà kho này công khai. Chúng vẫn ở trên máy và chạy bình thường, chỉ không
-> được đẩy lên GitHub. `server-ban-thu.js` thì đã dọn sạch, không mang dữ liệu riêng nào.
 
 ## Khi thêm công thức mới
 

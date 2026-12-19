@@ -233,7 +233,10 @@ async function load(){try{const raw=await store.get();if(raw){let d=JSON.parse(r
 let _memo={};
 function memoClear(){_memo={};_dl=null;_first=null;}
 let saveT=null;
-function save(){memoClear();clearTimeout(saveT);saveT=setTimeout(()=>store.set(JSON.stringify(DB)),200);}
+function save(){memoClear();clearTimeout(saveT);saveT=setTimeout(ghiNgay,200);}
+/* Ghi phần còn chờ. Gọi cả khi trang sắp đóng / tải lại / chuyển sang app khác: trước đây lưu xong mà kéo tải lại trong
+   0,2 giây thì mất khoản vừa nhập (19/12/2026) */
+function ghiNgay(){if(saveT===null)return; clearTimeout(saveT); saveT=null; store.set(JSON.stringify(DB));}
 
 /* ==================== sao lưu ==================== */
 const backupName=()=>'so-chi-tieu-'+iso(new Date())+'.json';
@@ -6379,8 +6382,16 @@ function render(){
   window.scrollTo(0, dich);
   if(!phu&&!toTop)vaoNeo(); else if(toTop)neo=null;
   toTop=false;
-  giuNhap(); giuChot();
+  giuNhap(); giuChot(); giuTab();
 }
+/* Tải lại trang (kéo xuống, hay trình duyệt tự tải lại) vẫn ở đúng tab (Vy 19/12/2026): nhớ tab, mục con của Ngân sách và
+   tháng đang xem. Dùng sessionStorage: chỉ sống trong lần mở app này — tắt hẳn rồi mở lại thì vào Tổng quan như cũ. */
+const TAB_KHO='sochi-tab', TAB_OK=['home','add','list','debt','budget','fixed','trend','goal','info','set'];
+function giuTab(){try{sessionStorage.setItem(TAB_KHO,JSON.stringify({tab,bTab,thang:ym(cursor)===ym(new Date())?'':ym(cursor)}));}catch(e){}}
+function layTab(){try{const d=JSON.parse(sessionStorage.getItem(TAB_KHO)||'null'); if(!d)return;
+  if(TAB_OK.includes(d.tab))tab=d.tab;
+  if(d.bTab==='plan'||d.bTab==='run')bTab=d.bTab;
+  if(/^\d{4}-(0[1-9]|1[0-2])$/.test(d.thang||'')&&d.thang<ym(new Date()))cursor=new Date(+d.thang.slice(0,4),+d.thang.slice(5)-1,1);}catch(e){}}
 let cuonNen=null;
 /* Neo vị trí (Vy 30/11/2026): chọn nhóm cho một dòng ở màn Kiểm tra xong vẫn bị đẩy về đầu trang trên điện thoại.
    Con số cuộn chưa đủ — bàn phím vừa đóng làm khung nhìn đổi cỡ, khối phía trên dòng đó co giãn. Nên nhớ DÒNG
@@ -6734,4 +6745,11 @@ try{
 try{const mq=window.matchMedia('(prefers-color-scheme: dark)');
   const on=()=>{applyTheme();render();};
   mq.addEventListener?mq.addEventListener('change',on):mq.addListener(on);}catch(e){}
-load().then(()=>{applyTheme();layNhap();layChot();layNS();render();});
+try{window.addEventListener('pagehide',ghiNgay);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')ghiNgay();});}catch(e){}
+load().then(()=>{applyTheme();layNhap();layChot();layNS();layTab();render();});
+/* mở app khi mất mạng: xem sw.js. Không chạy trong kho của Claude hay khi mở thẳng file */
+try{if('serviceWorker' in navigator&&!window.storage&&/^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+  /* xin trình duyệt đừng tự dọn sổ khi máy gần đầy */
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}}catch(e){}

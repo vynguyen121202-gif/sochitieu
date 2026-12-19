@@ -1435,3 +1435,20 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 .thr-tt{display:flex;justify-content:space-between;gap:10px;padding:9px 0 0;border-top:1px solid var(--line);font-size:13px;font-weight:700}
 .thr-tt small{display:block;font-size:11px;font-weight:400}
 .thr-sua{margin:4px 14px 14px;width:calc(100% - 28px)}
+
+/* ---- v=65 (phác thảo 38): Đồng bộ Google trong Cài đặt ---- */
+.gg-tt{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;text-align:right}
+.gg-tt i{flex:none;width:8px;height:8px;border-radius:99px;background:currentColor}
+.gg-tt.xong{color:var(--pos)}
+.gg-tt.cho{color:var(--amber)}
+.gg-row label{font-size:13.5px;color:var(--ink-2);flex:none}
+.gg-em{font-size:13.5px;min-width:0;overflow-wrap:anywhere;text-align:right}
+.gg-hai{display:grid;gap:10px;margin-top:4px}
+.gg-o{width:100%;text-align:left;border:1px solid var(--line);border-radius:16px;background:var(--field);padding:12px 14px;font:inherit;color:var(--ink);cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.gg-o b{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}
+.gg-o small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:3px;line-height:1.5}
+.gg-o.on{border-color:var(--jade);box-shadow:0 0 0 1px var(--jade)}
+.gg-o b em{font-style:normal;font-size:12px;color:var(--jade)}
+.gg-ban{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border-top:1px solid var(--line-2);font-size:13px}
+.gg-ban small{display:block;font-size:11.5px;color:var(--ink-3)}
+.gg-ban .chk-btn{min-height:44px;padding:0 4px}

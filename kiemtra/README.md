@@ -30,6 +30,7 @@ node kiemtra/chay-tat-ca.js
 | `kt-dot22.js` | v=59 (phác thảo 35): lập ngân sách lấy thu theo số thật (`thuNS`: kỳ đã về đúng số, kỳ chưa về trung bình 3 tháng / Vy sửa `NS.uoc`, Thu nợ ròng), tab Ngân sách dùng cùng số; chia vượt bắt buộc hẹn thu bù (`nsHopHT`, `nsGhiHT` ghi `DB.lichThu` đợt `ns:1`), chốt lưu `uoc` / `ht` |
 | `kt-dot23.js` | v=62 (phác thảo 37): thẻ Số tiền còn lại được dùng để chi — cả hai âm lấy số thiếu ít hơn + nút bắt buộc Lập lại ngân sách; Số dư hiện tại + tag tạm tính → số sau khi tiền về, mốc `kdDongTien`; (10) Tiết kiệm & Đầu tư cùng cấp Góp mục tiêu; Ngân sách › Tình hình thực hiện: Hạn mức linh hoạt (không cộng cố định), nút Bù phần vượt chỉ ở nhóm vượt |
 | `kt-dot24.js` | v=64: tải lại trang vẫn đúng tab / mục con / tháng (`giuTab`, `layTab`), ghi sổ ngay khi trang sắp đóng (`ghiNgay`), điều kiện của `sw.js` (mở app khi mất mạng) |
+| `kt-dot25.js` | v=65 (phác thảo 38): đồng bộ Google Drive với Drive giả và hai máy giả — nối, mất mạng, máy mới, hai máy cùng sửa, mã hết hạn, bản cũ; sổ trống không bao giờ ghi đè Drive |
 | `kt-dot13.js` | Tab Ngân sách › Lập ngân sách dùng chung khung bốn bước (đang lập / đã chốt chỉ đọc / tháng trước chưa chốt sổ), học quy tắc "dùng nhiều việc", tháng đã chốt sổ chỉ xem |
 | `kt-ung-nhieu.js` | Chọn nhiều khoản ứng ở tab Giao dịch (gắn sau khi lưu) và Ghi tay, dư thành Thu khác |
 | `kt-nhap-giu.js` | Tab Nhập: không bỏ khoản trùng ngày-số tiền-người khác giờ, giữ màn Kiểm tra khi thoát app, nhóm Gia đình & Mối quan hệ XH |

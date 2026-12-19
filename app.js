@@ -236,7 +236,7 @@ let saveT=null;
 function save(){memoClear();clearTimeout(saveT);saveT=setTimeout(ghiNgay,200);}
 /* Ghi phần còn chờ. Gọi cả khi trang sắp đóng / tải lại / chuyển sang app khác: trước đây lưu xong mà kéo tải lại trong
    0,2 giây thì mất khoản vừa nhập (19/12/2026) */
-function ghiNgay(){if(saveT===null)return; clearTimeout(saveT); saveT=null; store.set(JSON.stringify(DB));}
+function ghiNgay(){if(saveT===null)return; clearTimeout(saveT); saveT=null; store.set(JSON.stringify(DB)); ggSau();}
 
 /* ==================== sao lưu ==================== */
 const backupName=()=>'so-chi-tieu-'+iso(new Date())+'.json';
@@ -5696,7 +5696,7 @@ function vInfo(){
 
 function vSet(){
   const ab=(DB.opts&&DB.opts.ab)||'off', ds=daysSinceBackup(), rules=Object.entries(DB.rules), nhieu=Object.keys(DB.nhieuViec||{});
-  let h=`<h2>Bắt đầu theo dõi</h2><div class="panel"><div class="row bd-row"><label>Bắt đầu theo dõi từ</label>
+  let h=(GG_ID?`<div id="gg-khoi">${khoiGG()}</div>`:'')+`<h2>Bắt đầu theo dõi</h2><div class="panel"><div class="row bd-row"><label>Bắt đầu theo dõi từ</label>
     <span><span class="bd-v">${DB.batDau?vnd(DB.batDau).slice(0,6)+DB.batDau.slice(0,4):'chưa đặt'}</span>
     <button class="chk-btn" onclick="moBatDau()">Sửa</button></span></div></div>`;
   h+=`<h2>Số dư ban đầu</h2>
@@ -6322,13 +6322,17 @@ function addManual(){
     manualCode=''; mNhap={a:'',n:'',s:'',d:'',han:''}; save();msg='';cursor=new Date();go('home');autoBackup();
   });
 }
-function applyBackup(d,ten){
-  if(!d||!Array.isArray(d.txns))throw 0;
+/* dựng sổ từ một bản sao lưu: dùng chung cho khôi phục và đồng bộ Google */
+function soTu(d){
   if((d.v||1)<16)d=migrate(d);
-  DB=Object.assign({},d,{txns:d.txns,debts:Array.isArray(d.debts)?d.debts:[],budgets:d.budgets||{},
+  return Object.assign({},d,{txns:d.txns,debts:Array.isArray(d.debts)?d.debts:[],budgets:d.budgets||{},
     fixedItems:Array.isArray(d.fixedItems)?d.fixedItems:[],roll:d.roll||{},offsets:Array.isArray(d.offsets)?d.offsets:[],draws:Array.isArray(d.draws)?d.draws:[],income:d.income||0,rules:d.rules||{},
     opens:Object.assign({bidv:0,vi:0,tm:0,mb:0,zp:0},d.opens||{}),checks:d.checks||{},
     opts:Object.assign({ab:'off'},d.opts||{}),efGop:d.efGop||0,chot:d.chot||{},chotLS:Array.isArray(d.chotLS)?d.chotLS:[],nsChot:d.nsChot||{},lichThu:d.lichThu||{},batDau:d.batDau||'',lastBackup:d.lastBackup||0,v:16});
+}
+function applyBackup(d,ten){
+  if(!d||!Array.isArray(d.txns))throw 0;
+  DB=soTu(d);
   save();flash('Đã khôi phục '+d.txns.length+' giao dịch'+(ten?' từ file "'+ten+'"':'')+'.','ok');
 }
 /* câu báo ghi kèm tên file, để Vy thấy ngay đã chọn đúng file chưa (Vy 24/11/2026 từng chọn nhầm file gốc
@@ -6734,6 +6738,217 @@ function khoiSpl(){
   return h+`<div class="panel"><div class="tk-bang">${x}</div></div><div class="sp"></div>`+them;
 }
 
+/* ==================== Đồng bộ Google Drive (Vy duyệt phác thảo 38, 19/12/2026) ====================
+   Sổ nằm ở máy như cũ; Drive giữ thêm một bản trong thư mục "Sổ chi tiêu (app tự lưu)" mà Vy mở xem được.
+   Quyền drive.file: app chỉ thấy đúng các file do chính nó tạo, không đọc được file khác trong Drive.
+   GG = {em, tok, het, md5, bam, doi, luc}: md5 = bản trên Drive lúc khớp lần cuối; bam = vân tay sổ ở máy lúc đó.
+     Drive còn đúng md5, máy đổi      → gửi lên.        Drive đổi, máy chưa đổi → lấy về.
+     cả hai cùng đổi                  → hỏi Vy, bản không chọn cất vào "Bản cũ".
+   Sổ trống KHÔNG BAO GIỜ tự ghi đè sổ trên Drive. */
+const GG_ID='865598577039-uv88b78js79k9vj1nglkas9etjaonisg.apps.googleusercontent.com';   /* mã ứng dụng Google của Vy — mã công khai, không phải mật khẩu. Trống = ẩn mục này */
+const GG_KHO='sochi:gg', GG_TEN='so-chi-tieu.json', GG_THU='Sổ chi tiêu (app tự lưu)', GG_API='https://www.googleapis.com/';
+const GG_QUYEN='https://www.googleapis.com/auth/drive.file';
+let GG=null, ggDang=false, ggLai=false, ggLoi='', ggHop=null, ggChon='may', ggBanDs=null, ggT=null, ggHoan=false, ggCham=0;
+function ggLuu(){try{GG?localStorage.setItem(GG_KHO,JSON.stringify(GG)):localStorage.removeItem(GG_KHO);}catch(e){}}
+const ggCoTok=()=>!!(GG&&GG.tok&&GG.het>Date.now());
+/* vân tay sổ: không phụ thuộc thứ tự khóa; khóa ngoài cùng đang trống coi như không có; bỏ qua ngày sao lưu */
+function ggBam(d){
+  const xep=v=>Array.isArray(v)?v.map(xep):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>{if(v[k]!==undefined)o[k]=xep(v[k]);return o;},{}):v;
+  const g={}; Object.keys(d).forEach(k=>{const v=d[k]; if(k==='lastBackup'||!v||(typeof v==='object'&&!Object.keys(v).length))return; g[k]=v;});
+  const s=JSON.stringify(xep(g)); let a=0xdeadbeef, b=0x41c6ce57;
+  for(let i=0;i<s.length;i++){const c=s.charCodeAt(i); a=Math.imul(a^c,2654435761); b=Math.imul(b^c,1597334677);}
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909); b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+  return s.length+'-'+(b>>>0).toString(36)+(a>>>0).toString(36);
+}
+/* sau mỗi lần sổ ghi xuống máy: đếm thay đổi chưa gửi, 3 giây sau thì gửi */
+function ggSau(){
+  if(!GG||!GG_ID)return; const b=ggBam(DB); if(b===GG.cuoi)return;
+  GG.cuoi=b; GG.doi=b===GG.bam?0:(GG.doi||0)+1; ggLuu(); ggVeLai();
+  clearTimeout(ggT); ggT=setTimeout(()=>ggDong(),3000);
+}
+async function ggGoi(duong,o){
+  let r; try{r=await fetch(GG_API+duong,Object.assign({},o,{headers:Object.assign({Authorization:'Bearer '+GG.tok},(o||{}).headers||{})}));}
+  catch(e){throw {ma:'mang'};}
+  if(r.status===401){GG.tok='';ggLuu();throw {ma:'quyen'};}
+  if(!r.ok)throw {ma:'loi',so:r.status};
+  return r;
+}
+const GG_COT='id,md5Checksum,modifiedTime,parents,appProperties';
+const ggDs=async(q,cot)=>(await (await ggGoi('drive/v3/files?spaces=drive&pageSize=100&orderBy='+encodeURIComponent('modifiedTime desc')+'&fields='+encodeURIComponent('files('+(cot||GG_COT)+')')+'&q='+encodeURIComponent(q+' and trashed=false'))).json()).files||[];
+const ggTim=async()=>(await ggDs("name='"+GG_TEN+"'"))[0]||null;
+const ggTai=async id=>JSON.parse(await (await ggGoi('drive/v3/files/'+id+'?alt=media')).text());
+async function ggThuMuc(){
+  const c=(await ggDs("name='"+GG_THU+"' and mimeType='application/vnd.google-apps.folder'",'id'))[0]; if(c)return c.id;
+  return (await (await ggGoi('drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name:GG_THU,mimeType:'application/vnd.google-apps.folder'})})).json()).id;
+}
+async function ggGhi(id,meta,than){
+  const v='sochi'+Math.random().toString(36).slice(2);
+  const body='--'+v+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+v+'\r\nContent-Type: application/json\r\n\r\n'+than+'\r\n--'+v+'--';
+  return (await ggGoi('upload/drive/v3/files'+(id?'/'+id:'')+'?uploadType=multipart&fields='+encodeURIComponent(GG_COT),
+    {method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+v},body})).json();
+}
+const ggTenBan=t=>{const d=new Date(t);return 'ban-cu '+iso(d)+' '+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'.json';};
+/* cất bản đang có trên Drive / trên máy thành "bản cũ" trước khi bị thay */
+const ggCatDrive=async r=>ggGoi('drive/v3/files/'+r.id+'/copy?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({name:ggTenBan(r.modifiedTime),parents:r.parents,appProperties:{ban:'1',gd:(r.appProperties||{}).gd||'',luc:r.modifiedTime}})});
+const ggCatMay=async()=>ggGhi('',{name:ggTenBan(Date.now()),parents:[await ggThuMuc()],appProperties:{ban:'1',gd:String(DB.txns.length),luc:new Date().toISOString()}},JSON.stringify(DB));
+function ggKhop(r,bam){GG.md5=r.md5Checksum; GG.bam=bam; GG.luc=Date.now(); GG.doi=ggBam(DB)===bam?0:Math.max(1,GG.doi||0); ggLoi=''; ggLuu();}
+async function ggDay(r){
+  if(r&&iso(new Date(r.modifiedTime))!==iso(new Date())){ await ggCatDrive(r); ggBanDs=null; await ggDon(); }   /* mỗi ngày giữ một bản */
+  const bam=ggBam(DB), than=JSON.stringify(DB), m={appProperties:{gd:String(DB.txns.length)}};
+  if(!r)Object.assign(m,{name:GG_TEN,parents:[await ggThuMuc()]});
+  ggKhop(await ggGhi(r?r.id:'',m,than),bam);
+}
+const ggBanTim=()=>ggDs("appProperties has { key='ban' and value='1' }");
+/* bản cũ hơn 30 ngày thì cho vào thùng rác của Drive, nhưng luôn giữ ít nhất 10 bản */
+async function ggDon(){try{const ds=(await ggBanTim()).sort(ggMoi), han=Date.now()-30*864e5;
+  for(const b of ds.slice(10))if(ggLuc(b)<han)await ggGoi('drive/v3/files/'+b.id+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'});}catch(e){if(e&&e.ma!=='loi')throw e;}}
+const ggLuc=b=>+new Date((b.appProperties||{}).luc||b.modifiedTime), ggMoi=(a,b)=>ggLuc(b)-ggLuc(a);
+/* đang gõ hay đang mở hộp thoại */
+function ggGo(){const a=document.activeElement, coHop=i=>{const e=document.getElementById(i);return !!(e&&e.innerHTML);};
+  return !!(picker||splitting||chotHoi||coHop('hop')||coHop('nshop')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||'')));}
+/* Vy đang nhập dở (kể cả màn Kiểm tra, bản nháp ngân sách) thì không thay sổ dưới tay */
+const ggRanh=()=>!(pending||NS||ggGo());
+function ggNhan(d,r){ DB=soTu(d); memoClear(); clearTimeout(saveT); saveT=null; store.set(JSON.stringify(DB));
+  const b=ggBam(DB); GG.cuoi=b; GG.doi=0; if(r)ggKhop(r,b); applyTheme(); render(); }
+function ggHopLe(d){ if(!d||!Array.isArray(d.txns))throw {ma:'hong'}; if((d.v||1)>16)throw {ma:'cu'}; return soTu(d); }
+async function ggDong(tay){
+  if(!GG_ID||!GG||ggHop)return; if(ggHoan&&!tay)return; if(tay)ggHoan=false;
+  if(ggDang){ggLai=true;return;}
+  if(navigator.onLine===false){ggVeLai();return;}
+  if(!ggCoTok()){ggLoi='quyen';ggVeLai();return;}
+  ggDang=true; ggLoi=''; ggVeLai();
+  try{
+    if(!GG.em){const u=(await (await ggGoi('drive/v3/about?fields=user(emailAddress)')).json()).user; GG.em=u.emailAddress;
+      if(GG.emCu&&GG.emCu!==GG.em){GG.md5=''; GG.bam=''; GG.luc=0; ggBanDs=null;}   /* tài khoản khác: coi như nối lần đầu */
+      delete GG.emCu; ggLuu();}
+    const r=await ggTim(), trong=()=>!DB.txns.length, doi=()=>ggBam(DB)!==GG.bam;
+    if(!r){ if(!trong())await ggDay(null); }
+    else if(r.md5Checksum===GG.md5){
+      if(!doi())ggKhop(r,GG.bam);
+      else if(trong()&&+(r.appProperties||{}).gd>0)ggHoi('hai',r,ggHopLe(await ggTai(r.id)));
+      else await ggDay(r);
+    }else{
+      const d=ggHopLe(await ggTai(r.id)), b=ggBam(d);
+      if(b===ggBam(DB))ggKhop(r,b);
+      else if(trong())ggHoi('moi',r,d);
+      else if(GG.md5&&!doi()){ if(ggRanh())ggNhan(d,r); else{ggLoi='doi'; clearTimeout(ggT); ggT=setTimeout(()=>ggDong(),15000);} }
+      else ggHoi('hai',r,d);
+    }
+  }catch(e){ggLoi=e&&e.ma||'loi';}
+  ggDang=false; ggVeLai();
+  if(ggLai){ggLai=false; if(!ggLoi&&!ggHop){clearTimeout(ggT); ggT=setTimeout(()=>ggDong(),500);}}
+}
+/* ---- hộp hỏi ---- */
+function ggHoi(kieu,r,d){ggHop={kieu,r,d,loi:'',dang:false}; ggChon='may'; ggHopVe();}
+function ggDeSau(){ggHop=null; ggHoan=true; ggHopVe(); ggVeLai();}
+async function ggHopLam(){
+  const h=ggHop; if(!h||h.dang)return; h.dang=true; h.loi=''; ggHopVe();
+  try{
+    const r=await ggTim();   /* trên Drive vừa đổi lần nữa trong lúc hộp đang mở → hỏi lại với bản mới */
+    if(!r||r.md5Checksum!==h.r.md5Checksum){ggHop=null; ggHopVe(); ggDong(true); return;}
+    if(h.kieu==='moi'||ggChon==='gg'){ if(DB.txns.length)await ggCatMay(); ggHop=null; ggHopVe(); ggNhan(h.d,r); }
+    else{ if(iso(new Date(r.modifiedTime))===iso(new Date()))await ggCatDrive(r); await ggDay(r); ggHop=null; ggHopVe(); }
+    ggBanDs=null; ggVeLai();
+  }catch(e){h.dang=false; h.loi=ggChuLoi(e&&e.ma||'loi'); ggHopVe();}
+}
+function ggHopVe(){
+  let e=document.getElementById('gghop'); if(!e){e=document.createElement('div'); e.id='gghop'; document.body.appendChild(e);}
+  e.innerHTML=ggHop?khoiGGHop(ggHop):'';
+}
+function khoiGGHop(h){
+  const khac=(x,y)=>{const co=new Set(y.txns.map(t=>String(t.id))), ds=x.txns.filter(t=>!co.has(String(t.id)));
+    return ds.length?' · thêm: '+ds.slice(-3).map(t=>esc(t.n||'')+' '+money(t.a)).join(', ')+(ds.length>3?' và '+(ds.length-3)+' khoản nữa':''):'';};
+  const loi=h.loi?`<div class="err">${h.loi}</div>`:'', sau='<button class="btn ghost bd-huy" onclick="ggDeSau()">Để sau</button>';
+  if(h.kieu==='moi')return `<div class="bd-veil"><div class="bd-hop"><h3>Đã tìm thấy sổ trên Google</h3>
+    <p>${h.d.txns.length} giao dịch · cập nhật ${ggGio(h.r.modifiedTime)}.<br>Máy này chưa có giao dịch nào.</p>${loi}
+    <button class="btn" ${h.dang?'disabled':''} onclick="ggHopLam()">${h.dang?'Đang lấy…':'Lấy sổ này về máy'}</button>${sau}</div></div>`;
+  const o=(k,ten,d)=>`<button class="gg-o${ggChon===k?' on':''}" onclick="ggChon='${k}';ggHopVe()"><b><span>${ten}</span>${ggChon===k?'<em>✓ chọn</em>':''}</b><small>${d}</small></button>`;
+  return `<div class="bd-veil"><div class="bd-hop"><h3>Sổ trên máy và trên Google khác nhau</h3><p>Chọn bản muốn dùng tiếp. Bản còn lại được cất vào "Bản cũ trên Google", không mất.</p>
+    <div class="gg-hai">${o('may','Sổ trên máy này',DB.txns.length+' giao dịch'+khac(DB,h.d))}${o('gg','Sổ trên Google',h.d.txns.length+' giao dịch · cập nhật '+ggGio(h.r.modifiedTime)+khac(h.d,DB))}</div>${loi}
+    <button class="btn" ${h.dang?'disabled':''} onclick="ggHopLam()">${h.dang?'Đang xử lý…':'Dùng '+(ggChon==='may'?'sổ trên máy này':'sổ trên Google')}</button>${sau}</div></div>`;
+}
+/* ---- mục trong Cài đặt ---- */
+const ggGio=t=>{const d=new Date(t), g=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return g+(iso(d)===iso(new Date())?' hôm nay':' ngày '+ddmm(iso(d)));};
+const ggChuLoi=m=>({mang:'Chưa kết nối được, app sẽ thử lại',quyen:'Cần nối lại Google',cu:'Sổ trên Google mới hơn bản app này. Tải lại trang để cập nhật app',
+  hong:'File sổ trên Google không đọc được',doi:'Có bản mới trên Google, chờ Vy nhập xong',tick:'Chưa tick ô cho phép lưu file vào Drive. Đăng nhập lại và tick ô đó'})[m]||'Google báo lỗi, app sẽ thử lại';
+function ggTrangThai(){
+  const n=GG.doi||0, c=n?' · '+n+' thay đổi':'';
+  if(ggDang)return ['cho','Đang đồng bộ…'];
+  if(navigator.onLine===false&&n)return ['cho','Chờ mạng'+c];
+  if(!ggCoTok()&&(n||!GG.luc))return ['cho','Cần nối lại'+c];
+  if(ggLoi&&ggLoi!=='quyen')return ['cho',ggChuLoi(ggLoi)];
+  if(ggHoan)return ['cho','Chưa chọn sổ để dùng'];
+  if(!GG.luc)return ['cho','Chưa gửi lần nào'];
+  return n?['cho','Chờ gửi'+c]:['xong','Đã đồng bộ '+ggGio(GG.luc)];
+}
+function khoiGG(){
+  if(!GG_ID)return '';
+  if(!GG)return `<h2>Đồng bộ Google</h2><div class="empty" style="text-align:left">Sổ tự lưu lên Google Drive của Vy. Đổi máy hay mất máy thì đăng nhập lại là có đủ.
+    ${ggLoi?`<div class="err" style="margin-top:8px">${ggChuLoi(ggLoi)}</div>`:''}<div class="sp"></div><button class="btn" onclick="ggXin()">Đăng nhập bằng Google</button></div>`;
+  const [l,c]=ggTrangThai();
+  return `<h2>Đồng bộ Google</h2><div class="panel">
+    <div class="row gg-row"><label>Tài khoản</label><span class="gg-em">${esc(GG.em||'…')}</span></div>
+    <div class="row gg-row"><label>Trạng thái</label><span class="gg-tt ${l}"><i></i>${c}</span></div>
+    <button class="fold" style="margin:0;border:0" onclick="ggMoBan()"><span>Bản cũ trên Google <small style="color:var(--ink-3);font-weight:500">30 ngày gần nhất</small></span>
+      <span class="xomui" data-mui="ggBan" data-a="▴" data-b="▾">${open.ggBan?'▴':'▾'}</span></button>
+    <div class="xow" data-xo="ggBan" data-open="${open.ggBan?1:0}"><div>${!ggBanDs?'<div class="gg-ban"><span>Chưa tải được danh sách</span></div>':!ggBanDs.length?'<div class="gg-ban"><span>Chưa có bản cũ nào</span></div>'
+      :ggBanDs.map((b,i)=>`<div class="gg-ban"><span>${ggGio(ggLuc(b))}<small>${esc((b.appProperties||{}).gd||'?')} giao dịch</small></span><button class="chk-btn" onclick="ggDungBan(${i})">Dùng lại bản này</button></div>`).join('')}</div></div>
+    </div><div class="sp"></div>
+    ${ggCoTok()?`<button class="btn ghost" ${ggDang?'disabled':''} onclick="ggDong(true)">Đồng bộ ngay</button>`:`<button class="btn" onclick="ggXin()">Nối lại Google</button>`}
+    <div class="sp"></div><button class="btn ghost" onclick="ggThoat()">Đăng xuất Google</button>`;
+}
+/* chỉ vẽ lại riêng mục này, không render() cả trang */
+function ggVeLai(){if(tab!=='set')return; const e=document.getElementById('gg-khoi'); if(e)e.innerHTML=khoiGG();}
+async function ggMoBan(){ if(!ggBanDs&&ggCoTok()&&!open.ggBan){try{ggBanDs=(await ggBanTim()).sort(ggMoi);}catch(e){} ggVeLai();} toggle('ggBan'); }
+async function ggDungBan(i){
+  const b=(ggBanDs||[])[i]; if(!b||!confirm('Dùng lại bản '+ggGio(ggLuc(b))+'? Sổ hiện tại được cất vào "Bản cũ" trước khi thay.'))return;
+  try{const d=ggHopLe(await ggTai(b.id)); if(DB.txns.length)await ggCatMay(); ggBanDs=null;
+    ggNhan(d); GG.doi=1; ggLuu(); flash('Đã dùng lại bản '+ggGio(ggLuc(b))+' · '+d.txns.length+' giao dịch.','ok'); ggDong(true);}
+  catch(e){flash(ggChuLoi(e&&e.ma||'loi')+'.','err');}
+}
+function ggThoat(){ if(!confirm((GG.doi?'Còn '+GG.doi+' thay đổi chưa gửi lên Google. ':'')+'Đăng xuất? Sổ vẫn còn trên máy này và trên Drive.'))return;
+  GG=null; ggBanDs=null; ggLoi=''; ggHoan=false; clearTimeout(ggT); ggLuu(); render(); }
+/* ---- xin quyền: sang trang Google rồi quay về. im=1: Google trả lời ngay, không hiện màn nào ---- */
+function ggXin(im){
+  ghiNgay(); const s=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+  try{localStorage.setItem(GG_KHO+':st',JSON.stringify({s,im:im?1:0}));}catch(e){return;}
+  const p={client_id:GG_ID,redirect_uri:location.origin+location.pathname,response_type:'token',scope:GG_QUYEN,state:s};
+  if(im)p.prompt='none'; else if(!GG)p.prompt='select_account'; if(GG&&GG.em)p.login_hint=GG.em;
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+Object.keys(p).map(k=>k+'='+encodeURIComponent(p[k])).join('&'));
+}
+/* chạy lúc mở app: đọc sổ tay GG, nhận mã Google vừa trả về rồi xóa ngay khỏi thanh địa chỉ */
+function ggMo(){
+  if(!GG_ID)return; try{GG=JSON.parse(localStorage.getItem(GG_KHO)||'null');}catch(e){GG=null;}
+  const t=String(location.hash||'').slice(1); if(!/(^|&)state=/.test(t))return;
+  const q={}; t.split('&').forEach(x=>{const i=x.indexOf('='); q[x.slice(0,i)]=decodeURIComponent(x.slice(i+1).replace(/\+/g,' '));});
+  let c=null; try{history.replaceState(null,'',location.pathname); c=JSON.parse(localStorage.getItem(GG_KHO+':st')||'null'); localStorage.removeItem(GG_KHO+':st');}catch(e){}
+  if(!c||c.s!==q.state)return;
+  if(!c.im)tab='set';
+  if(!q.access_token){ if(c.im&&GG){GG.hong=1;ggLuu();} return; }
+  if(!String(q.scope||'').split(' ').includes(GG_QUYEN)){ggLoi='tick';return;}
+  GG=Object.assign({},GG||{},{tok:q.access_token,het:Date.now()+(+q.expires_in-120)*1000,hong:0});
+  if(!c.im){GG.emCu=GG.em||''; GG.em='';}   /* có thể vừa chọn tài khoản khác: hỏi lại Google là ai */
+  ggLuu();
+}
+/* mã của Google chỉ sống khoảng 1 giờ. Mở app mà mã đã hết: xin lại lặng lẽ, chỉ khi có mạng thật và Vy chưa chạm vào gì */
+async function ggTuNoi(){
+  if(!GG||!GG_ID)return; if(ggCoTok()){ggDong();return;} if(GG.hong||navigator.onLine===false)return;
+  const l=Date.now(); if(l-(GG.im||0)<10*60e3)return;
+  try{await fetch(GG_API+'generate_204',{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(3000)});}catch(e){return;}
+  if(ggCham>l||ggGo())return;
+  GG.im=l; ggLuu(); ggXin(1);
+}
+function ggBat(){
+  if(!GG_ID)return;
+  document.addEventListener('pointerdown',()=>{ggCham=Date.now();},true);
+  window.addEventListener('online',()=>{ggVeLai();ggDong();}); window.addEventListener('offline',()=>ggVeLai());
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&GG){ggCoTok()?ggDong():GG.doi?ggTuNoi():0;}});
+  ggTuNoi();
+}
+
 try{
   const mf={name:'Sổ chi tiêu',short_name:'Sổ chi',display:'standalone',start_url:'.',
     background_color:'#F3F6FB',theme_color:'#F3F6FB',
@@ -6747,7 +6962,7 @@ try{const mq=window.matchMedia('(prefers-color-scheme: dark)');
   mq.addEventListener?mq.addEventListener('change',on):mq.addListener(on);}catch(e){}
 try{window.addEventListener('pagehide',ghiNgay);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')ghiNgay();});}catch(e){}
-load().then(()=>{applyTheme();layNhap();layChot();layNS();layTab();render();});
+load().then(()=>{applyTheme();layNhap();layChot();layNS();layTab();ggMo();render();ggBat();});
 /* mở app khi mất mạng: xem sw.js. Không chạy trong kho của Claude hay khi mở thẳng file */
 try{if('serviceWorker' in navigator&&!window.storage&&/^https?:$/.test(location.protocol)){
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});

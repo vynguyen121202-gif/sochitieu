@@ -257,7 +257,8 @@ function runBackup(mode,quiet){
       return;}}catch(e){}}
   try{download(f);done();}catch(e){if(!quiet)flash('Trình duyệt chặn tải file.','err');}
 }
-function autoBackup(){const m=(DB.opts&&DB.opts.ab)||'off';if(m!=='off')runBackup(m,true);}
+/* đã nối Google thì sổ tự lưu lên Drive, không tải file về máy sau mỗi lần lưu nữa (Vy duyệt phác thảo 39, 19/12/2026) */
+function autoBackup(){if(ggCo())return; const m=(DB.opts&&DB.opts.ab)||'off';if(m!=='off')runBackup(m,true);}
 function flash(t,k){msg=t;msgType=k||'err';render();}
 
 /* ==================== số dư & đối chiếu ==================== */
@@ -4317,8 +4318,9 @@ function alerts(){
   if(ym(d)===ym(new Date())&&(DB.income||0)>0)payPeriods(d).ky.filter(k=>k.tre).forEach(k=>
     out.push({cls:'grey',t:'Lương kỳ '+k.i+' chưa về — dự trù đang tạm ước '+money(k.uoc),k:'budget'}));
   if(chuaMa.length)out.push({cls:'grey',t:chuaMa.length+' khoản cố định chưa gắn mã nhận diện',k:'budget'});
-  const ds=daysSinceBackup();
-  if(DB.txns.length>=10&&(ds===null||ds>30))out.push({cls:'grey',t:ds===null?'Sổ chưa từng được sao lưu':'Đã '+ds+' ngày chưa sao lưu',k:'backup'});
+  const ds=daysSinceBackup(), gn=ggCo()?Math.floor((Date.now()-GG.luc)/864e5):0;
+  if(ggCo()){if(gn>30)out.push({cls:'grey',t:'Đã '+gn+' ngày chưa đồng bộ Google',k:'backup'});}
+  else if(DB.txns.length>=10&&(ds===null||ds>30))out.push({cls:'grey',t:ds===null?'Sổ chưa từng được sao lưu':'Đã '+ds+' ngày chưa sao lưu',k:'backup'});
   return out;
 }
 function jump(k){
@@ -5726,10 +5728,11 @@ function vSet(){
 
   const MODES=[['off','Tắt'],['share','Mở bảng chia sẻ'],['file','Tải file về máy']];
   h+=`<h2>Sao lưu</h2><div class="panel">
-      <div class="fld"><span>Sau mỗi lần lưu giao dịch</span>
-      <select onchange="setAB(this.value)">${MODES.map(([v,n])=>`<option value="${v}" ${v===ab?'selected':''}>${n}</option>`).join('')}</select></div>
-      <div class="row"><label style="font-size:13.5px;color:var(--ink-2)">Sao lưu gần nhất</label>
-        <span style="font-size:13.5px;color:${ds===null||ds>30?'var(--amber)':'var(--ink-2)'}">${ds===null?'chưa lần nào':ds===0?'hôm nay':ds+' ngày trước'}</span></div>
+      ${ggCo()?'<div class="row gg-row"><label>Sau mỗi lần lưu giao dịch</label><span class="gg-em">Tự lưu lên Google Drive</span></div>'
+        :`<div class="fld"><span>Sau mỗi lần lưu giao dịch</span>
+      <select onchange="setAB(this.value)">${MODES.map(([v,n])=>`<option value="${v}" ${v===ab?'selected':''}>${n}</option>`).join('')}</select></div>`}
+      <div class="row"><label style="font-size:13.5px;color:var(--ink-2)">${ggCo()?'File sao lưu':'Sao lưu'} gần nhất</label>
+        <span style="font-size:13.5px;color:${!ggCo()&&(ds===null||ds>30)?'var(--amber)':'var(--ink-2)'}">${ds===null?'chưa lần nào':ds===0?'hôm nay':ds+' ngày trước'}</span></div>
     </div><div class="sp"></div>
     <button class="btn ghost" onclick="runBackup('${ab==='off'?'share':ab}')">Sao lưu ngay</button>
     <div class="sp"></div>
@@ -6750,6 +6753,8 @@ const GG_KHO='sochi:gg', GG_TEN='so-chi-tieu.json', GG_THU='Sổ chi tiêu (app 
 const GG_QUYEN='https://www.googleapis.com/auth/drive.file';
 let GG=null, ggDang=false, ggLai=false, ggLoi='', ggHop=null, ggChon='may', ggBanDs=null, ggT=null, ggHoan=false, ggCham=0;
 function ggLuu(){try{GG?localStorage.setItem(GG_KHO,JSON.stringify(GG)):localStorage.removeItem(GG_KHO);}catch(e){}}
+/* đã nối và đã gửi được ít nhất một lần */
+const ggCo=()=>!!(GG_ID&&GG&&GG.luc);
 const ggCoTok=()=>!!(GG&&GG.tok&&GG.het>Date.now());
 /* vân tay sổ: không phụ thuộc thứ tự khóa; khóa ngoài cùng đang trống coi như không có; bỏ qua ngày sao lưu */
 function ggBam(d){

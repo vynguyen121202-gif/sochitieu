@@ -14,7 +14,7 @@ console.log('1 · Thu nợ và lương sau khi chốt');
 nap([],{},{ht:[{kh:'cho|Lan',ten:'Lan',a:300000,d:'2026-12-28'}]}); eq(tk(),200000,'hẹn thu chưa tới ngày: Tiết kiệm giữ nguyên'); ok(!/Phát sinh/.test(khung()),'phủ định: không có gì đổi thì không hiện dòng Phát sinh');
 nap([thu(sau(1),'2026-12-17',300000)]); eq(tk(),200000,'thu đúng số hẹn: không cộng lần nữa');
 nap([thu(sau(1),'2026-12-17',400000)]); eq(tk(),300000,'thu 400.000 / hẹn 300.000: +100.000');
-let k=khung(); ok(/Thu nợ ròng thu nợ đã về − cho mượn trong tháng 100\.000/.test(k),'khung giữ thu nợ ròng lúc chốt 100.000',k); ok(/Tiết kiệm tháng 12 chốt 10\/12 200\.000/.test(k)&&/Phát sinh sau khi chốt 1 khoản · chưa phân bổ 100\.000/.test(k)&&/Phân bổ 100\.000/.test(k),'khung: lúc chốt 200.000, phát sinh 100.000 chờ phân bổ',k);
+let k=khung(); ok(/Thu nợ ròng đã thu về − cho mượn thêm 100\.000/.test(k),'khung giữ thu nợ ròng lúc chốt 100.000',k); ok(/Tiết kiệm tháng 12 chốt 10\/12 200\.000/.test(k)&&/Phát sinh sau khi chốt 1 khoản · chưa phân bổ 100\.000/.test(k)&&/Phân bổ 100\.000/.test(k),'khung: lúc chốt 200.000, phát sinh 100.000 chờ phân bổ',k);
 ok(!/tính lại thì/.test(k),'phủ định: không báo lệch khi chỉ có phát sinh',k);
 nap([]); eq(tk(),-100000,'đã qua ngày hẹn mà chưa thu: −300.000, không đưa về 0');
 nap([thu(sau(1),'2026-12-17',300000),{id:sau(2),d:'2026-12-18',t:'chi',a:50000,c:'muon',s:'bidv',n:'Cho Lan mượn'}]); eq(tk(),150000,'cho mượn thêm 50.000: −50.000');

@@ -247,7 +247,7 @@ async function load(){try{const raw=await store.get();if(raw){let d=JSON.parse(r
 let _memo={};
 function memoClear(){_memo={};_dl=null;_first=null;}
 let saveT=null;
-function save(){quyDon();memoClear(); if(DB.quyHen&&quyChua()<=0){DB.quyHen='';memoClear();}clearTimeout(saveT);saveT=setTimeout(ghiNgay,200);}
+function save(){quyDon();memoClear();nsXoaCu(); if(DB.quyHen&&quyChua()<=0){DB.quyHen='';memoClear();}clearTimeout(saveT);saveT=setTimeout(ghiNgay,200);}
 /* Ghi phần còn chờ. Gọi cả khi trang sắp đóng / tải lại / chuyển sang app khác: trước đây lưu xong mà kéo tải lại trong
    0,2 giây thì mất khoản vừa nhập (19/12/2026) */
 function ghiNgay(){if(saveT===null)return; clearTimeout(saveT); saveT=null; store.set(JSON.stringify(DB)); ggSau();}
@@ -1732,7 +1732,7 @@ function hmLinhHoat(pa){
       +(d2>0?'vượt '+money(d2):d2<0?'còn '+money(-d2):'đã hết')
       +(g.o?' · bù '+(g.o>0?'sang +':'đi ')+money(Math.abs(g.o)):'')
       +(spH.nh[g.id]?' · giữ '+money(spH.nh[g.id])+' cho SPayLater':'')
-      +(g.tru?' · trừ vượt tháng '+(new Date(cursor.getFullYear(),cursor.getMonth()-1,1).getMonth()+1)+' '+money(g.tru):'')+'</small></span>'
+      +(g.tru?' · trừ vượt T'+(new Date(cursor.getFullYear(),cursor.getMonth()-1,1).getMonth()+1)+' '+money(g.tru):'')+'</small></span>'
       +'<span class="fc-so"><b>'+money(vLh)+'</b> <span>/ '+money(bLh)+'</span></span></div>';
   });
   var vuot=sV-sB;
@@ -2694,6 +2694,38 @@ function thuGoc(d){
   }
   return _memo[mk]=r;
 }
+/* Mục tiêu đổi sau khi chốt (Vy 20/12/2026): khung giữ nguyên mức góp lúc chốt (gop.mt0), gop.mt là mức đang dùng; chênh lệch vào Phát sinh.
+   Xóa: + phần chưa góp · thêm: − mức góp tháng này · sửa: − phần tăng / + phần giảm. Tên và ngày đổi giữ trong gop.doi.
+   Ví dụ (số giả): xóa mục tiêu 1.000.000 đã góp 300.000 → +700.000; thêm mục tiêu 200.000 → −200.000. */
+function nsDoiMuc(id,a,ten,them){
+  const c=(DB.nsChot||{})[ym(new Date())]; if(!c||!c.gop||!c.gop.mt||daChotK(ym(new Date())))return;
+  const p=c.gop; if(!p.mt0)p.mt0=Object.assign({},p.mt);
+  if(a===null)delete p.mt[id]; else p.mt[id]=a;
+  p.doi=Object.assign({},p.doi,{[id]:Object.assign({ten,d:iso(new Date())},them||{})});
+  p.tong=Object.values(p.mt).reduce((x,y)=>x+(y||0),0); memoClear();
+}
+/* bỏ một mục tiêu: phần đã góp thì giữ. Ngân sách chốt trước khi có dòng Chuyển quỹ phòng mà mục tiêu đó để dành chuyển quỹ: phần tiền giữ hộ
+   vẫn phải chuyển (đang trừ ở Chuyển quỹ phòng) nên không phải tiền dư (o.quy). Ví dụ (số giả): xóa 800.000, giữ hộ từ trước tháng 500.000 → +300.000. */
+function nsBoMuc(id,ten,laQ){
+  const k=ym(new Date()), c=(DB.nsChot||{})[k], kh=c&&c.gop&&c.gop.mt?c.gop.mt[id]||0:0; if(!kh)return;
+  const d=thangK(k), da=Math.min(kh,Math.max(0,gopTx(id,d))), o={xoa:1,da};
+  if(laQ&&!c.quy){o.quy=Math.min(kh-da,quyNS(d).a); if(!o.quy)delete o.quy;}
+  nsDoiMuc(id,da||null,ten,o);
+}
+/* mục tiêu đã xóa trước bản này: bản chốt còn ghi mức góp, không còn tên */
+function nsXoaCu(){
+  const c=(DB.nsChot||{})[ym(new Date())]; if(!c||!c.gop||!c.gop.mt||daChotK(ym(new Date())))return;
+  const co=goalList().map(g=>g.id), ds=Object.keys(c.gop.mt).filter(id=>!co.includes(id)&&c.gop.mt[id]>Math.max(0,gopTx(id,thangK(ym(new Date()))))&&!((c.gop.doi||{})[id]||{}).xoa);
+  ds.forEach(id=>nsBoMuc(id,'',true));
+}
+function nsMucDoi(c){
+  const p=c.gop||{}, m0=p.mt0, r=[]; if(!m0)return r; const m=p.mt||{}, doi=p.doi||{};
+  [...new Set(Object.keys(m0).concat(Object.keys(m)))].forEach(id=>{const o=doi[id]||{}, cu=m0[id]||0, moi=m[id]||0, a=cu-moi-(o.quy||0); if(cu===moi)return;
+    const ten=o.ten?'"'+o.ten+'"':'mục tiêu';
+    r.push({nhom:'Mục tiêu',d:o.d||'',ten:(o.xoa?'Xóa ':cu?'Đổi mức góp ':'Thêm ')+ten,a,
+      ghi:o.xoa?'Lúc chốt '+money(cu)+(o.da?', đã góp '+money(o.da):'')+(o.quy?', '+money(o.quy)+' đã nằm trong Chuyển quỹ phòng':''):cu?money(cu)+' → '+money(moi):'Góp tháng này'});});
+  return r;
+}
 function nsPS(d){
   const k=ym(d), mk='nsps'+k; if(mk in _memo)return _memo[mk];
   const g=thuGoc(d), ds=[]; if(!g)return _memo[mk]={ds,tong:0,hen:[]};
@@ -2713,6 +2745,7 @@ function nsPS(d){
   hen.filter(h=>h.a>0&&h.d<nay).forEach(h=>ds.push({nhom:'Thu nợ ròng',d:h.d,ten:h.ten+' hẹn trả mà chưa về',a:-h.a}));
   noSauChot(d).forEach(x=>{if(x.moi)ds.push({nhom:'Vay và trả trong tháng',d:x.vay,ten:x.name+' cho vay',a:x.a},{nhom:'Vay và trả trong tháng',d:x.d,ten:'Đến hạn trả '+x.name,a:-x.a});
     else ds.push({nhom:'Nợ đến hạn',d:x.d,ten:x.name,a:-x.a});});
+  nsMucDoi(c).forEach(x=>ds.push(x));
   return _memo[mk]={ds,tong:ds.reduce((t,x)=>t+x.a,0),hen:hen.filter(h=>h.a>0)};
 }
 function setBud(gid,v,d){
@@ -2832,7 +2865,7 @@ function dongCoDinh(it){
       ${ung.length?`<div class="cat-meta" style="margin-top:6px"><span>Khoản chi ${MONTH(cursor.getMonth()).toLowerCase()} gần ${money(it.a)}</span></div>`
         +ung.map(t=>`<button class="cdx-c" onclick="fxChon('${id}','${t.id}')"><span>${esc(t.n)}<small>${ddmm(t.d)} · ${esc(srcOf(t.s).n)} · ${esc(labelOf(t.c))}</small></span><b>${money(t.a)}</b></button>`).join('')
         :`<div class="cat-meta" style="margin-top:6px"><span>Không có khoản chi nào gần ${money(it.a)} trong tháng.</span></div>`}
-      <button class="ho-khong" onclick="fxKhongL('${id}',1)">Tháng này không trả khoản này</button></div></div>`;
+      <button class="ho-khong" onclick="fxKhongL('${id}',1)">Tháng này không trả</button></div></div>`;
   }
   return h+`<div style="margin-top:8px"><button class="chk-btn" onclick="editFixed('${id}')">sửa</button>
       <button class="chk-btn" style="color:var(--brick);margin-left:14px" onclick="delFixed('${id}')">xóa</button></div></div>
@@ -4022,6 +4055,7 @@ function vLapNS(){
 }
 /* bản nháp chỉ để ĐỌC một tháng đã chốt ngân sách — không đụng tới NS đang lập */
 function nsDocNhap(d){const n=nsKhoiTao(d,(DB.nsChot||{})[ym(d)]); n.gx=n.tx=n.hx=1; n.doc=1;
+  {const p=((DB.nsChot||{})[ym(d)]||{}).gop; if(p&&p.mt0)n.gop=Object.assign({},p.mt0);}
   n.dc.forEach(x=>{if(x.tk)x.a=x.goc;}); return n;}   /* khoản chi biết trước ghi số lúc chốt; phần dư nằm ở Phát sinh */
 /* Khung bốn bước dùng chung cho Tổng quan (màn phủ) và tab Ngân sách › Lập ngân sách (Vy duyệt phác thảo 18, 06/12/2026).
    mode 'lap' = đang lập, bản nháp NS · 'doc' = đã chốt, chỉ đọc (muốn đổi thì Lập lại) · 'cho' = tháng trước chưa chốt sổ, mờ hẳn. */
@@ -4052,7 +4086,7 @@ function khungNS(d,n,mode){
     const chuaNh=s.spl.chua.filter(x=>x.k===r.k).reduce((t,x)=>t+x.a,0);
     return [r.name,`<span class="ns-spl-so">${money(r.a)}</span>`,'hạn '+ddmm(r.d)+' · tính trong hạn mức nhóm, không trừ ở dòng này'
       +(chuaNh?' · '+money(chuaNh)+' chưa chọn nhóm nên còn trừ ở đây':'')];});
-  const goals=goalList(), tenMT=id=>(goals.find(g=>g.id===id)||{name:'Mục tiêu đã xóa'}).name;
+  const goals=goalList(), doiMT=(((DB.nsChot||{})[ym(d)]||{}).gop||{}).doi||{}, tenMT=id=>(goals.find(g=>g.id===id)||{name:(doiMT[id]||{}).ten?doiMT[id].ten+' (đã xóa)':'Mục tiêu đã xóa'}).name;
   const mtDs=Object.entries(n.gop).filter(([,a])=>a>0);
   const gopThan=(mtDs.length?'<div class="ns-nt">Mục tiêu</div>'+con(mtDs.map(([id,a])=>[tenMT(id),a,''])):'')
     +(n.dc.length?'<div class="ns-nt">Khoản chi biết trước</div>'+con(n.dc.map(x=>[x.ten,x.a,labelOf(x.ma)+(x.tk>0?' · '+(x.xong?'đã xong, ':'')+'dư '+money(x.tk)+' ghi ở Phát sinh sau khi chốt':x.xong?' · đã xong':' · khi chi tính vào mục này, không trừ hạn mức')])):'')
@@ -4061,7 +4095,7 @@ function khungNS(d,n,mode){
       return `<div class="ns-rc"><span>${esc(g.n)}<small>phải trừ ${money(no)}${!v?'':' · '+(v===1?'trừ hết tháng này':(v==='giu'?'giữ lịch đang chạy':v+' kỳ')+' · xong tháng '+nsThangSau(d,L.length-1))}</small></span><b>${money(a)}</b></div>`;}).join('')
     +sua('Đổi số kỳ',"nsMo('tv')");
   const hmThan=nsDsHM(d).map(g=>{const a=s.vuot.some(x=>x.g.id===g.id)?nsKy(g.id,noVuot(g.id,d),n.k,n):0, h=+n.hm[g.id]||0, sp=s.spl.nh[g.id]||0;
-      return `<div class="ns-rc"><span>${esc(g.n)}<small>hạn mức ${money(h)}${a?' − khấu trừ '+money(a):''}${sp?' · trong đó SPayLater '+money(sp):''}</small></span><b>${money(h-a)}</b></div>`;}).join('')
+      return `<div class="ns-rc"><span>${esc(g.n)}<small>hạn mức ${money(h)}${a?' − khấu trừ '+money(a):''}${sp?' · SPayLater '+money(sp):''}</small></span><b>${money(h-a)}</b></div>`;}).join('')
     +sua('Sửa hạn mức',"nsMo('hm')");
   const buoc=['Góp','Khấu trừ'+(s.vuot.length?'':' · không có'),'Hạn mức','Chốt'];
   /* đã chốt: Tiết kiệm là số đang dùng; khác số khung tính lại (thu nhập, cố định, nợ đổi sau khi chốt) thì nói rõ */
@@ -4069,7 +4103,7 @@ function khungNS(d,n,mode){
   let x=(doc?'':`<div class="ns-buoc">${buoc.map((t,i)=>`<span class="${!cho&&i<s.st?'xong':!cho&&i===s.st?'dang':''}">${!cho&&i<s.st?'✓ ':(i+1)+' · '}${t}</span>`).join('')}</div>`)
     +`<div class="panel ns-k1">`
     +xo('nsxthu','Thu nhập<small>'+[nVe?nVe+' kỳ đã về':'',nUoc?nUoc+' kỳ ước':''].filter(Boolean).join(' · ')+'</small>',money(s.inc),thuThan)
-    +(T.thuNo.length||T.muon.length?xo('nsxtn',(T.tno<0?'− ':'+ ')+'Thu nợ ròng<small>thu nợ đã về − cho mượn trong tháng</small>',money(Math.abs(T.tno)),tnThan):'')
+    +(T.thuNo.length||T.muon.length?xo('nsxtn',(T.tno<0?'− ':'+ ')+'Thu nợ ròng<small>đã thu về − cho mượn thêm</small>',money(Math.abs(T.tno)),tnThan):'')
     +xo('nsxcd','− Chi phí cố định<small>'+cdDs.length+' khoản</small>',money(s.cd),con(cdDs)+`<button class="ns-sua" onclick="go('fixed')">Quản lý chi phí cố định ›</button>`)
     +xo('nsxno','− Nợ đến hạn<small>'+noDs.length+' khoản</small>',money(s.no),con(noDs))
     +(s.quy?xo('nsxquy','− Chuyển quỹ phòng<small>tiền giữ hộ từ trước '+th+'</small>',money(s.quy),con([['Đang giữ, chưa chuyển',s.quyCt.giu,''],['− Nhận trong '+th,s.quyCt.vao,'']].concat(s.quyCt.ra?[['+ Đã trả lại, chi từ quỹ trong '+th,s.quyCt.ra,'']]:[],s.quyCt.ck?[['+ Đã chuyển sang ZaloPay trong '+th,s.quyCt.ck,'']]:[]))):'')
@@ -4086,7 +4120,7 @@ function khungNS(d,n,mode){
     +(cho?`<div class="ns-r${md}"><span>− Tiêu được theo nhóm<span class="ns-tam">tạm tính</span></span><b>${money(Math.max(0,s.tieu))}</b></div>`
       :lap&&s.st<=2
       ?`<button class="ns-r ns-bam${s.st===2?' ns-do':' ns-mo-di'}" onclick="nsMo('hm')" aria-haspopup="dialog"><span>− Tiêu được theo nhóm<span class="ns-tam">tạm tính</span><small>${s.st===2?'bắt buộc · bấm vào để lập hạn mức '+th:'hạn mức '+money(s.hm)+(s.tra?' − khấu trừ '+money(s.tra):'')}${s.spl.coNhom?' · gồm SPayLater '+money(s.spl.coNhom):''}</small></span><span class="ns-phai"><b>${money(Math.max(0,s.tieu))}</b><i>›</i></span></button>`
-      :xo('nsxhm','− Tiêu được theo nhóm<small>hạn mức '+nsDsHM(d).length+' nhóm '+money(s.hm)+' − khấu trừ '+money(s.tra)+(s.spl.coNhom?' · gồm SPayLater '+money(s.spl.coNhom):'')+'</small>',money(s.tieu),hmThan))
+      :xo('nsxhm','− Tiêu được theo nhóm<small>'+(s.spl.coNhom?'gồm '+money(s.spl.coNhom)+' trả SPayLater':'được tiêu tối đa trong tháng')+'</small>',money(s.tieu),con([['Tổng hạn mức '+nsDsHM(d).length+' nhóm',s.hm,'']].concat(s.tra?[['− Giữ lại bù phần đã tiêu vượt',s.tra,'']]:[],[['= Được tiêu',s.tieu,'']]))+'<div class="ns-nt">Từng nhóm</div>'+hmThan))
     +nsDongCuoi(d,n,s,{lap,doc,cho,md,th,tkDung})
     +(doc?khoiPS(d,th):'')
     +`</div>`;
@@ -4382,6 +4416,8 @@ function psLuu(){
     /* đợt hẹn chưa tới ngày còn bao nhiêu thì giữ bấy nhiêu; a0 = số ghi trong lịch hẹn thu */
     ht:p.hen.filter(h=>h.d>=nay).map(h=>Object.assign({},h,{a0:h.a0||((c.ht||[]).find(x=>x.kh===h.kh&&x.d===h.d)||h).a})),
     dc:(c.dc||[]).map(x=>{const y=Object.assign({},x); delete y.goc; delete y.tk; return y;})});
+  if(moi.gop&&moi.gop.mt0){const q=Object.values(moi.gop.doi||{}).reduce((t,x)=>t+(x.quy||0),0); if(q&&!moi.quy)moi.quy=Object.assign(quyNS(d),{a:q});
+    moi.gop={mt:Object.assign({},moi.gop.mt),tong:moi.gop.tong};}
   DB.nsChot=Object.assign({},DB.nsChot,{[k]:moi}); psV={}; save();
   nsDong(()=>{render(); flash((bu?'Đã bù '+money(bu)+' cho nhóm vượt · ':'')+money(cho-bu)+' vào Tiết kiệm. Đã chốt lại ngân sách.','ok');});
 }
@@ -5116,7 +5152,7 @@ function vHome(){
       h+=`<h2 class="hl"><i style="background:${gcA('#6E7480')}"></i><b>Cơ cấu chi tiêu</b><em>${money(cc.tong)}</em></h2>${treemap(cc)}
         <div class="sp"></div><div class="stack-note"><span>Chạm một ô để xem giao dịch của nhóm đó.</span>
           ${!open.zoom&&cc.nhom.some(([id])=>groupOf(id).subs.length)?`<span>
-            <button style="background:none;border:0;padding:0;color:var(--jade);font-weight:600;font-size:12.5px" onclick="askZoom()">chia nhỏ theo mục</button></span>`:''}</div>`;
+            <button style="background:none;border:0;padding:0;color:var(--jade);font-weight:600;font-size:12.5px" onclick="askZoom()" class="kx-1">chia nhỏ theo mục</button></span>`:''}</div>`;
 
   /* bấm ô cuối trong bản đồ khối thì hiện thẳng giao dịch tại đây */
       if(open.txCode){
@@ -5760,7 +5796,7 @@ function addGoal(){
   DB.goals=(DB.goals||[]).concat([{id,name:n.slice(0,40),target:a,due:du||'',c:(document.getElementById('gc')||{}).value||''}]);
   /* hạn ngay tháng đang chạy mà ngân sách đã chốt: phải góp đủ trong tháng, nên giữ chỗ luôn trong Cần để dành */
   const giu=du===nay&&suaGopDuoc();
-  if(giu){const p=DB.nsChot[nay].gop; p.mt[id]=a; p.tong=Object.values(p.mt).reduce((x,y)=>x+(y||0),0);}
+  if(giu)nsDoiMuc(id,a,n.slice(0,40));
   save();flash('Đã thêm mục tiêu'+(giu?' · giữ '+money(a)+' trong Cần để dành tháng này':'')+'.','ok');
 }
 /* sửa tên, tổng cần, hạn, hạng mục và mức góp tháng đang chạy (Vy duyệt 14/12/2026). Mức góp sửa thẳng vào kế hoạch
@@ -5785,10 +5821,10 @@ function suaMT(id,i){
   if(!a||isNaN(a))return quyLoi('ms-loi-'+i,'Tổng cần chưa hợp lệ.');
   let gop=null; if(suaGopDuoc()){gop=v('g')?parseAmt(v('g')):0; if(isNaN(gop)||gop<0)return quyLoi('ms-loi-'+i,'Mức góp chưa hợp lệ.');}
   g.name=n.slice(0,40); g.target=a; g.due=/^\d{4}-\d{2}$/.test(v('h'))?v('h'):''; g.c=v('c');
-  if(gop!==null){const p=DB.nsChot[ym(new Date())].gop; p.mt[id]=gop; p.tong=Object.values(p.mt).reduce((x,y)=>x+(y||0),0);}
+  if(gop!==null&&gop!==(DB.nsChot[ym(new Date())].gop.mt[id]||0))nsDoiMuc(id,gop,g.name);
   delete open['mts'+i]; save(); flash('Đã lưu mục tiêu "'+g.name+'".','ok');
 }
-function delGoal(id){DB.goals=(DB.goals||[]).filter(x=>x.id!==id);save();render();}
+function delGoal(id){const g0=(DB.goals||[]).find(x=>x.id===id); if(g0)nsBoMuc(id,g0.name,laMtQuy(g0));DB.goals=(DB.goals||[]).filter(x=>x.id!==id);save();render();}
 function moveGoal(id,dir){
   const gs=(DB.goals||[]).slice(), i2=gs.findIndex(x=>x.id===id);
   if(i2<0)return; const j2=i2+dir; if(j2<0||j2>=gs.length)return;
@@ -6107,6 +6143,7 @@ function vInfo(){
    ['Nhận lại cho nhiều khoản ứng','một lần nhận chọn được nhiều khoản ứng. Tiền trả cho khoản ứng CŨ TRƯỚC. Ví dụ: ứng A 200.000 (05/11), B 150.000 (08/11), nhận 300.000 → A đủ 200.000, B nhận 100.000, còn chờ 50.000. Nhận nhiều hơn tổng số còn chờ thì Vy bấm "Thu khác", phần dư thành một dòng Thu khác riêng.'],
    ['Không nhận lại khoản ứng','bấm lời nhắc → "Không nhận lại nữa" → chọn nhóm. Phần còn chờ thành chi phí của tháng Vy bấm xác nhận: (4) giảm, (3) Thực chi tăng đúng số đó, số dư không đổi (không có đồng tiền thật nào đi). Tháng đã chốt sổ giữ nguyên số. "Vẫn chờ nhận" thì tắt nhắc 3 ngày.'],
    ['Học quy tắc','chỉ học từ giao dịch có mã đối tác rõ ràng. Quét QR và nạp ví không bao giờ được học. Quy tắc chỉ dùng khi A.I để trống mã nhóm. Vy đổi một giao dịch sang nhóm khác cùng loại chi / thu với quy tắc đang có thì app gỡ quy tắc đó và đưa tài khoản vào "Dùng nhiều việc": từ đó không tự xếp nhóm nữa, Vy bấm "Cho học lại" trong Cài đặt nếu muốn. Chỉ đổi mục con trong cùng nhóm thì app học đè như cũ.'],
+   ['Mục tiêu đổi sau khi chốt ngân sách','khung đã chốt giữ nguyên mức góp lúc chốt, phần đổi nằm ở Phát sinh sau khi chốt. Xóa mục tiêu: cộng lại phần chưa góp. Thêm mục tiêu có hạn trong tháng: trừ mức góp tháng này. Sửa mức góp: trừ phần tăng, cộng phần giảm. Ví dụ: xóa mục tiêu 1.000.000 đã góp 300.000 → +700.000; thêm mục tiêu 200.000 → −200.000. Mục tiêu cũ để dành chuyển quỹ phòng thì phần tiền giữ hộ không cộng lại, vì vẫn phải chuyển.'],
    ['Phần Vy góp quỹ phòng','tiền Vy tự góp cho quỹ thì lập thành mục tiêu tên "Góp quỹ phòng". Phần này nằm trong Cần để dành như mọi mục tiêu, không cộng vào Chuyển quỹ phòng (chỉ là tiền giữ hộ người khác). Lúc chuyển sang ZaloPay thì chuyển chung: phần giữ hộ là chuyển chỗ, phần Vy góp tính vào Thực chi, không trừ hạn mức nhóm. Ví dụ: giữ hộ 1.000.000, Vy góp 300.000 → chuyển 1.300.000, Thực chi thêm 300.000.'],
    ['Chuyển quỹ phòng trong khung ngân sách','tiền quỹ giữ hộ từ trước tháng này, phải chuyển trong tháng, được trừ trước khi ra Khả dụng để chia. = đang giữ chưa chuyển − nhận trong tháng + đã trả lại hoặc chi từ quỹ trong tháng + đã chuyển sang ZaloPay trong tháng. Tiền nhận trong tháng không trừ vì nó cũng không nằm trong Thu nhập. Ví dụ: 1.000.000 − 600.000 + 100.000 + 0 = 500.000. Hẹn chuyển tháng sau thì không trừ.'],
    ['Ngày hẹn chuyển quỹ phòng','Vy đặt ngày phải chuyển tiền quỹ sang ZaloPay ở dải quỹ phòng đầu Tổng quan. Hẹn trong tháng này, hoặc chưa hẹn ngày, thì toàn bộ tiền quỹ chưa chuyển được trừ khỏi tiền thật còn tiêu được, thành mục Chuyển quỹ phòng trong Xem chi tiết. Hẹn tháng sau thì tháng này chưa trừ. Chuyển hết thì ngày hẹn tự bỏ.'],
@@ -6200,7 +6237,7 @@ function vSet(){
     <span style="font-size:12.5px;color:var(--ink-3)">Phiên bản ${VERSION} · lưu tại ${window.storage?'kho của Claude':'trình duyệt máy này'}</span></div>
     <div class="sp"></div>`;
   const nOK=Object.keys(DB.chainOK||{}).length;
-  if(nOK)h+=`<div class="stack-note"><span>Đã xác nhận ${nOK} mốc số dư lệch, app không báo lại nữa.
+  if(nOK)h+=`<div class="stack-note"><span>Đã xác nhận ${nOK} mốc số dư lệch, bỏ qua.
     <button style="background:none;border:0;padding:0;color:var(--jade);font-weight:600;font-size:12.5px;text-decoration:underline" onclick="chainReset()">Bỏ xác nhận</button></span></div>
     <div class="sp"></div>`;
   h+=`<button class="btn danger" onclick="wipe()">Xóa toàn bộ dữ liệu</button>`;

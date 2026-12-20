@@ -70,7 +70,7 @@ ok(h.includes('SPayLater HĐ tháng 11<small>hạn 10/12 · tính trong hạn m�
   'dòng Nợ hiện hóa đơn, ghi "tính trong hạn mức nhóm" và phần chưa có nhóm còn trừ ở đây');
 ok(h.includes('ns-spl-so">'+M(380000)),'số hóa đơn hiện màu tím 380.000');
 ok(h.includes('− Nợ đến hạn<small>1 khoản</small></span><span class="ns-phai"><b>'+M(50000)),'dòng Nợ đến hạn trừ 50.000');
-ok(h.includes('gồm SPayLater '+M(330000)),'dòng Tiêu được theo nhóm ghi "gồm SPayLater 330.000"');
+ok(h.includes('gồm SPayLater '+M(330000))||h.includes('gồm '+M(330000)+' trả SPayLater'),'dòng Tiêu được theo nhóm ghi phần trả SPayLater 330.000');
 
 console.log('\n4 · Hộp lập hạn mức');
 E("nsHop='hm'"); h=E('nsHopHM()');

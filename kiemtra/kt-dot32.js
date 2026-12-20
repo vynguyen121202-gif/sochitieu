@@ -51,8 +51,8 @@ ok(/Khoản chi biết trước 600\.000/.test(de('gd'))&&/Hạn mức linh ho�
 E('for(let i=0;i<6;i++)DB.txns.push({id:100+i,d:"2026-12-1"+i,t:"chi",a:10000,c:i%2?"an_sang":"an_cafe",s:"bidv",n:"Món "+i});save()'); const an=E('hmDetail(groupOf("an"))'); ok((an.match(/data-k="hmdanm/g)||[]).length===3&&/Ăn sáng 3 khoản 30\.000/.test(chu(an)),'trên 5 giao dịch: gom theo mục rồi mới ra giao dịch',chu(an));
 console.log('5 · Xóa mục tiêu đang có trong bản ngân sách đã chốt');
 nap({goals:[{id:'g1',name:'Học đàn',target:3000000,due:'',c:''},{id:'g2',name:'Du lịch',target:900000,due:'',c:''}]},{gop:{mt:{g1:1000000,g2:400000},tong:1400000}}); const m0=tien(); eq(E('gopConGiu('+D+')'),1400000,'còn đủ hai mục tiêu: giữ 1.400.000');
-E('delGoal("g2")'); eq([E('gopConGiu('+D+')'),tien()-m0],[1000000,400000],'xóa Du lịch: thôi giữ 400.000'); eq(E('gopNhacDs('+D+').reduce((s,x)=>s+x.con,0)'),E('gopConGiu('+D+')'),'kiểm chéo: các dòng hiện ra cộng bằng số đang giữ');
-ok(/Mục tiêu đã xóa 400\.000/.test(khung()),'khung đã chốt vẫn ghi số cũ, gọi đúng tên'); E('lapLaiNS()'); eq(E('NS.gop'),{g1:1000000},'lập lại: không mang theo mục tiêu đã xóa'); E('NS=null');
+E('delGoal("g2")'); eq([E('gopConGiu('+D+')'),E('nsMucDoi(DB.nsChot["2026-12"]).map(x=>[x.ten,x.a])')],[1000000,[['Xóa "Du lịch"',400000]]],'xóa Du lịch: thôi giữ 400.000, thành phát sinh +400.000'); eq(E('gopNhacDs('+D+').reduce((s,x)=>s+x.con,0)'),E('gopConGiu('+D+')'),'kiểm chéo: các dòng hiện ra cộng bằng số đang giữ');
+ok(/Du lịch \(đã xóa\) 400\.000/.test(khung()),'khung đã chốt vẫn ghi số cũ, gọi đúng tên'); E('lapLaiNS()'); eq(E('NS.gop'),{g1:1000000},'lập lại: không mang theo mục tiêu đã xóa'); E('NS=null');
 console.log('6 · Chia vượt: hẹn thu bù và bớt khoản góp (phác thảo 43)');
 const vuot=()=>{nap({goals:[{id:'g1',name:'Học đàn',target:6000000,due:'2027-02',c:''}]},{gop:{mt:{g1:2000000},tong:2000000}},[t(1,'2026-12-19','chi',500000,'ht_khoa','Đợt 1',{mt:'g1'})]);
   E('NS=nsKhoiTao('+D+',DB.nsChot["2026-12"]);delete DB.nsChot["2026-12"];NS.gx=NS.tx=NS.hx=1;NS.ht=[];NS.dc=[{id:"d9",ten:"Tiệc",ma:"gt",a:300000}];save()');};

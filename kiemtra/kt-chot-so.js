@@ -565,7 +565,7 @@ console.log('\nP · Sang tháng mới: chốt sổ xong thì bắt buộc lập 
   ok(l.includes('ns-chot" disabled'),'chưa xong các bước → nút chốt khóa');
   ctx.__E('nsKhongGop()'); ctx.__E('NS.ky.an=1'); ctx.__E('nsLuuTV()'); ctx.__E('nsLuuHM()'); ctx.__render(); const l2=appEl.innerHTML;
   ok(l2.includes('Khấu trừ hạn mức bị vượt')&&l2.includes(M(70000)),'khấu trừ Ăn uống 70.000 (1 kỳ)');
-  ok(l2.replace(/\u00a0/g,' ').includes('Tiêu được theo nhóm<small>hạn mức 2 nhóm '+M(500000)+' − khấu trừ '+M(70000)),'tiêu được = hạn mức 500.000 − khấu trừ 70.000');
+  ok(l2.replace(/\u00a0/g,' ').replace(/<[^>]+>/g,'').includes('Tổng hạn mức 2 nhóm'+M(500000)+'− Giữ lại bù phần đã tiêu vượt'+M(70000)+'= Được tiêu'+M(430000)),'tiêu được = hạn mức 500.000 − khấu trừ 70.000');
   ok(l2.includes('= Còn lại → Tiết kiệm tháng 10')&&l2.includes(M(9500000)),'còn lại 10.000.000 − 500.000 = 9.500.000 → Tiết kiệm tháng 10 (khấu trừ KHÔNG thành tiền chưa chia)');
   F.chotNS(); const d2=ctx.__db();
   ok(d2.nsChot['2026-10']&&d2.nsChot['2026-10'].lh===430000&&d2.nsChot['2026-10'].tk===9500000,'chốt ngân sách: tiêu được 430.000, Tiết kiệm 9.500.000');

@@ -1535,7 +1535,7 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 @media(max-width:400px){.thr-dau .fc-so{font-size:13.5px}}
 /* chữ không rớt một từ xuống dòng cuối (Vy 20/12/2026): đoạn dài dàn lại dòng cuối, tên và ghi chú ngắn chia đều, nhãn ngắn luôn một hàng */
 body{text-wrap:pretty}
-.sm-wrap,.ns-rc small,.ns-rc>span,.mtg-goi,.ho-ghi,.ns-gtong>span,.ns-tom span,.ps-qh>span,.al-tx,.cat-meta span{text-wrap:balance}
+.sm-wrap,.mtg-ph span,.ns-rc small,.ns-rc>span,.mtg-goi,.ho-ghi,.ns-gtong>span,.ns-tom span,.ps-qh>span,.al-tx,.cat-meta span{text-wrap:balance}
 .ns-r>span:first-child{text-wrap:wrap}
 .cdx-c{font-size:12.5px}.cdx-c span,.c2-t{text-wrap:balance}
 .kx-1,.chk-btn,.c2-t i,.nsx-d>b,.ns-tam,.ns-tag,.ns-buoc span,.ns-tv>span:last-child,.ls2-bt span:last-child,.fc-l{white-space:nowrap}

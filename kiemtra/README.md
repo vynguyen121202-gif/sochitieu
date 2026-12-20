@@ -38,7 +38,7 @@ node kiemtra/chay-tat-ca.js
 | `kt-dot30.js` | v=69 (phác thảo 21): mục tiêu góp đủ tự ghi ★ Thành tựu, ngày đạt, bốn chỗ hiện, Đã xem |
 | `kt-dot31.js` | v=69: phát sinh sau khi chốt ngân sách vào Tiết kiệm (`nsPS`, `thuGoc`); tiền quỹ phòng luôn giữ đủ, không trừ hai lần (`quyCon`, `laMtQuy`) |
 | `kt-dot32.js` | v=70: phân bổ khoản phát sinh rồi chốt lại (`psLuu`), vay và trả trong tháng ghi hai chiều, ngày hẹn chuyển quỹ phòng (`quyHen`), thẻ Đã chốt, chi tiết nhóm xổ theo cấp |
-| `kt-dot33.js` | v=73: mục tiêu Góp quỹ phòng (phần Vy góp) nằm trong Cần để dành, tách khỏi tiền giữ hộ; chuyển chung một lần; dòng Chuyển quỹ phòng trong khung ngân sách (`quyNS`) |
+| `kt-dot33.js` | v=73: mục tiêu Góp quỹ phòng (phần Vy góp) nằm trong Cần để dành, tách khỏi tiền giữ hộ; chuyển chung một lần; dòng Chuyển quỹ phòng trong khung ngân sách (`quyNS`); v=76: phải bù tiền quỹ phòng (`quyBuCan`) |
 | `kt-dot34.js` | v=75: một nút Thêm mục tiêu / khoản chi, tự nhận diện theo tháng cần đủ tiền (`loaiThem`, `themDc`, `mtVeDc`), phần Vy góp quỹ phòng là khoản chi biết trước |
 | `kt-dot13.js` | Tab Ngân sách › Lập ngân sách dùng chung khung bốn bước (đang lập / đã chốt chỉ đọc / tháng trước chưa chốt sổ), học quy tắc "dùng nhiều việc", tháng đã chốt sổ chỉ xem |
 | `kt-ung-nhieu.js` | Chọn nhiều khoản ứng ở tab Giao dịch (gắn sau khi lưu) và Ghi tay, dư thành Thu khác |

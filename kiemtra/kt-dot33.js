@@ -7,12 +7,13 @@ const eq=(a,b,t)=>ok(JSON.stringify(a)===JSON.stringify(b),t,'được '+JSON.st
 const D='new Date(2026,11,1)', L=Date.parse('2026-12-17T21:00:00'), chu=s=>s.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 let n=0; const t=(d,k,a,c,ten,o)=>Object.assign({id:L-9e5+(++n),d,t:k,a,c,s:'bidv',n:ten},o||{});
 /* giữ hộ 1.000.000 = Lan 500.000 từ trước + Cường 600.000 trong tháng − 100.000 đã trả lại Lan */
+let sanBu=true;   /* ngân sách lúc chốt đã tính 500.000 phải bù quỹ (dòng Chuyển quỹ phòng) */
 const nap=(goals,mt,them,o,chot)=>{const c=t('2026-12-10','thu',600000,'divay','Cường nộp',{quy:1,qn:'Cường'});
   dat(Object.assign({v:16,batDau:'2026-12-01',opens:{bidv:3000000},budgets:{},rules:{},opts:{},offsets:[],draws:[],
   txns:[t('2026-12-07','thu',5000000,'luong','Lương'),c,t('2026-12-11','chi',100000,'trano_cn','Trả lại quỹ',{quy:2,qn:'Lan',debt:'q1'})].concat(them||[]),
   debts:[{id:'q1',name:'Lan',nguoi:'Lan',kind:'no',mode:'quy',principal:500000,start:''},{id:'q2',name:'Cường',nguoi:'Cường',kind:'no',mode:'quy',principal:600000,start:'2026-12-10',gd:String(c.id)}],
   fixedItems:[],goals:goals||[],bm:{'2026-12':{an:2000000,gd:300000,tk:700000}},quyHen:'2026-12-30',
-  nsChot:chot===false?{}:{'2026-12':{luc:L,lh:2300000,gop:{mt:mt||{},tong:0},tk:700000,uoc:{},ht:[],dc:[]}}},o||{}),new Date(2026,11,1));};
+  nsChot:chot===false?{}:{'2026-12':{luc:L,lh:2300000,gop:{mt:mt||{},tong:0},tk:700000,uoc:{},ht:[],dc:[],...(sanBu?{quy:{a:500000}}:{})}}},o||{}),new Date(2026,11,1));};
 const G={id:'g1',name:'Góp quỹ phòng',target:300000,due:'2026-12',c:'gd'}, q=()=>E('(q=>[q.quy,q.B-q.quy,q.conTien])(thanhKhoan('+D+'))'), nguon=()=>E('[balances().bidv,balances().zp||0]');
 const o=(id,v)=>E('document.getElementById('+JSON.stringify(id)+').value='+JSON.stringify(v)), chi=()=>E('monthTx('+D+').filter(t=>t.t==="chi"&&t.mt).map(t=>[t.a,t.s,t.mt])');
 console.log('1 · Mục tiêu Góp quỹ phòng giữ chỗ trong Cần để dành');
@@ -43,7 +44,8 @@ nap(0,0,0,{quyHen:'2027-01-05'},false); eq(kd(),[0,k0[1]+500000],'phủ định:
 nap(0,0,0,{debts:[],txns:[t('2026-12-07','thu',5000000,'luong','Lương')]},false); eq(kd()[0],0,'phủ định: không giữ quỹ thì không có dòng này');
 nap([G],{g1:300000},0,0,false); ck('1.000.000'); eq(kd(),k0,'đã chuyển sang ZaloPay trong tháng: vẫn trừ 500.000');
 nap([G],{g1:300000}); ck('1.300.000'); E('delete DB.nsChot["2026-12"];memoClear()'); eq(kd(),k0,'chuyển chung phần Vy góp: khung không đổi');
-nap(); ok(!/Chuyển quỹ phòng/.test(chu(E('khungNS('+D+',nsDocNhap('+D+'),"doc")'))),'bản đã chốt từ trước: giữ nguyên, không thêm dòng');
+sanBu=false; nap(); ok(!/Chuyển quỹ phòng/.test(chu(E('khungNS('+D+',nsDocNhap('+D+'),"doc")'))),'bản đã chốt từ trước: giữ nguyên, không thêm dòng');
+sanBu=true;
 console.log('4 · Mục tiêu đổi sau khi chốt là Phát sinh');
 const PS=()=>E('psDs('+D+').map(x=>[x.ten,x.a])'), H={id:'g2',name:'Học đàn',target:5000000,due:'2027-05',c:'ht'}, gop=(a)=>t('2026-12-12','chi',a,'ht_khoa','Đợt 1',{mt:'g2'}), kt=()=>E('(s=>[s.gop,s.tk])(nsSo('+D+',nsDocNhap('+D+')))');
 nap([H],{g2:1000000},[gop(300000)]); const c0=kt(), t0=q()[2]; E('delGoal("g2")'); eq(PS(),[['Xóa "Học đàn"',700000]],'xóa: 1.000.000 đã góp 300.000 → +700.000');
@@ -52,10 +54,26 @@ E('psV={};psLuu()'); eq([PS(),E('DB.nsChot["2026-12"].gop'),E('budGoc("tk",'+D+'
 const M2='document.getElementById("ms-n-0").value="Học đàn";document.getElementById("ms-t-0").value="5.000.000";document.getElementById("ms-h-0").value="2027-05";document.getElementById("ms-c-0").value="ht";document.getElementById("ms-g-0").value=';
 nap([H],{g2:500000}); E(M2+'"600.000";suaMT("g2",0)'); eq([PS(),E('bud("tk",'+D+')')],[[['Đổi mức góp "Học đàn"',-100000]],600000],'sửa 500.000 → 600.000: −100.000, trừ vào Tiết kiệm');
 E(M2+'"500.000";suaMT("g2",0)'); eq(PS(),[],'sửa về như cũ: hết phát sinh'); nap([H],{g2:500000}); E(M2+'"500.000";suaMT("g2",0)'); eq([PS(),E('DB.nsChot["2026-12"].gop.mt0===undefined')],[[],true],'phủ định: lưu mà không đổi mức góp');
-nap([],{g9:800000}); eq(PS(),[],'sổ cũ: mục tiêu quỹ đã xóa trước bản này'); E('save()'); eq(PS(),[['Xóa mục tiêu',300000]],'800.000 − 500.000 giữ hộ đã nằm trong Chuyển quỹ phòng = +300.000');
-E('save();save()'); eq(PS().length,1,'lưu nhiều lần không cộng thêm'); o('gn','Góp quỹ phòng');o('ga','300.000');o('gd','2026-12');o('gc','gd'); E('addGoal()'); eq([E('psTong('+D+')'),E('bud("tk",'+D+')'),q().slice(0,2)],[0,700000,[1000000,700000]],'thêm Góp quỹ phòng 300.000: cộng 0, Tiết kiệm giữ nguyên');
-nap([],{g9:800000},0,{quyHen:'2027-01-05'}); E('save()'); eq(PS(),[['Xóa mục tiêu',800000]],'phủ định: quỹ hẹn chuyển tháng sau thì cộng lại đủ 800.000');
-nap([],{g9:800000},0,{debts:[],txns:[t('2026-12-07','thu',5000000,'luong','Lương')]}); E('save()'); eq(PS(),[['Xóa mục tiêu',800000]],'phủ định: không giữ quỹ thì cộng lại đủ');
-nap([],{g9:800000}); E('save();psV={};psLuu()'); eq([PS(),E('DB.nsChot["2026-12"].quy.a'),(x=>x[1]===E('budGoc("tk",'+D+')')||x)(kt().map((v,i)=>i?v:0))!==undefined],[[],500000,true],'chốt lại: khung có dòng Chuyển quỹ phòng 500.000');
+console.log('5 · Phải bù tiền quỹ phòng'); sanBu=false;
+const bu=()=>E('quyBuCan('+D+')'), nhac=()=>E('alerts().filter(x=>x.k==="quyBu").length'), tongGiu=()=>E('(q=>q.quy+q.dcCon)(thanhKhoan('+D+'))');
+nap([],{g9:800000}); E('save()'); eq([PS(),bu()],[[['Xóa mục tiêu',800000]],500000],'xóa mục tiêu 800.000: Phát sinh ghi đủ +800.000; phải bù 1.000.000 − 500.000 nhận trong tháng = 500.000');
+eq([nhac(),E('psCho('+D+')'),E('bud("tk",'+D+')')],[1,300000,700000],'có nhắc xác nhận; chỉ 300.000 là tiền dư thật, Tiết kiệm không bị cộng nhầm'); const s0=q()[2];
+E('psV={};psLuu()'); eq(PS(),[['Xóa mục tiêu',800000]],'phủ định: chưa xác nhận bù thì chưa phân bổ được');
+E('save();save()'); eq(PS().length,1,'lưu nhiều lần không cộng thêm');
+E('quyBuLuu()'); eq([PS(),bu(),nhac(),E('psCho('+D+')')],[[['Bù tiền quỹ phòng',-500000],['Xóa mục tiêu',800000]],0,0,300000],'xác nhận: thành khoản chi biết trước −500.000, hết nhắc');
+eq([q()[0],E('thanhKhoan('+D+').dcCon'),tongGiu(),q()[2]],[500000,500000,1000000,s0],'tiền quỹ chỉ trừ một lần: 500.000 nhận trong tháng + 500.000 bù = 1.000.000, số được chi không đổi');
+E('quyBuLuu()'); eq(PS().length,2,'phủ định: bấm lần nữa không ghi thêm'); const gd0=E('spentOf("gd",'+D+')-avail("gd",'+D+')');
+o('gn','Góp quỹ phòng');o('ga','300.000');o('gd','2026-12');o('gc',''); E('addGoal()'); eq([E('psTong('+D+')'),E('bud("tk",'+D+')'),q()[2]],[0,700000,s0],'thêm phần Vy góp 300.000: 800.000 − 500.000 − 300.000 = 0');
+const kq=chu(E('khoiQuy()')); ok(/Phải chuyển khi đến hẹn 1\.300\.000.*chuyển qua 500\.000.*Phải bù, giữ từ trước tháng 12 500\.000.*Phần Vy góp 300\.000/.test(kq),'mục tiền quỹ ghi đủ ba phần',kq);
+const luu=JSON.stringify(E('DB')); ck('1.300.000'); eq([E('quyChua()'),tongGiu(),q()[2],E('spentOf("gd",'+D+')-avail("gd",'+D+')')],[0,0,s0,gd0],'chuyển 1.300.000: số được chi và hạn mức nhóm không đổi');
+dat(JSON.parse(luu),new Date(2026,11,1)); ck('600.000'); eq([tongGiu()-300000,q()[2]],[400000,s0],'chuyển trước 600.000: còn giữ đúng 400.000');
+dat(JSON.parse(luu),new Date(2026,11,1)); E('NS=nsKhoiTao('+D+',DB.nsChot["2026-12"]);delete DB.nsChot["2026-12"];memoClear()'); eq(E('(s=>[s.quy,s.dc])(nsSo('+D+'))'),[0,800000],'lập lại: phần bù nằm ở khoản chi biết trước, dòng Chuyển quỹ phòng không trừ lần nữa');
+E('NS.dc=NS.dc.filter(x=>!x.bu)'); eq(E('nsSo('+D+').quy'),500000,'phủ định: bỏ khoản bù thì dòng Chuyển quỹ phòng trừ lại 500.000'); E('NS=null');
+nap([],{g9:800000}); E('save();quyBuLuu();psV={};psLuu()'); eq([PS(),E('budGoc("tk",'+D+')'),q()[2]],[[],1000000,s0],'phân bổ 300.000: chốt lại, Tiết kiệm 700.000 → 1.000.000');
+nap([],{g9:800000}); E('save()'); ck('1.000.000'); eq([PS().length,bu(),q()[2]],[2,0,s0],'chuyển đủ mà chưa bấm xác nhận: app tự ghi phần bù');
+nap([],{g9:800000},0,{quyHen:'2027-01-05'}); E('save()'); eq([PS(),bu()],[[['Xóa mục tiêu',800000]],0],'phủ định: quỹ hẹn chuyển tháng sau thì tháng này chưa phải bù');
+nap([],{g9:800000},0,{debts:[],txns:[t('2026-12-07','thu',5000000,'luong','Lương')]}); E('save()'); eq([bu(),E('psCho('+D+')')],[0,800000],'phủ định: không giữ quỹ thì không phải bù');
+nap([{id:'g5',name:'Chuyển tiền quỹ',target:800000,due:'2027-05',c:''}],{g5:800000}); eq(bu(),0,'phủ định: mục tiêu chuyển quỹ chưa xóa thì chưa phải xác nhận'); E('xoaMT("g5")'); eq([PS(),bu()],[[['Xóa "Chuyển tiền quỹ"',800000]],500000],'xóa rồi thì báo phải bù 500.000');
+sanBu=true; nap(); eq([bu(),nhac()],[0,0],'phủ định: ngân sách đã có dòng Chuyển quỹ phòng thì không báo');
 nap([H],{g2:1000000},0,{chot:{'2026-12':{}}}); E('delGoal("g2")'); eq(PS(),[],'phủ định: tháng đã chốt sổ thì không đổi');
 process.exit(loi?1:0);

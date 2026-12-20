@@ -1480,3 +1480,43 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 .mtx-t .daygroup{padding-left:0;padding-right:0;background:none}
 .mtx-t .daygroup+.mtg-dong{border-top:0}
 .mtx-t .mtg-dong small{color:var(--ink-3);font-size:11px;font-weight:400}
+/* ---- phát sinh sau khi chốt, ngày chuyển quỹ, thẻ đã chốt (phác thảo 42, v=70) ---- */
+.ps-chot{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--jade);color:var(--onacc)}
+.ps-chot+.ps-chot{margin-left:6px}.ps-chot.cu{background:none;border:1px solid var(--line);color:var(--ink-3);font-weight:500}
+.ps-k{background:var(--tint);border-left:4px solid var(--jade)}
+.ps-k .ns-r,.ps-k .ns-r>span:first-child,.ps-k .ns-r b{color:var(--tinttx);font-weight:600}
+.ps-k .ns-r small{color:var(--tinttx);opacity:.8;font-weight:400}
+.ps-k.ps-am{background:var(--errbg);border-left-color:var(--brick)}
+.ps-k.ps-am .ns-r,.ps-k.ps-am .ns-r>span:first-child,.ps-k.ps-am .ns-r small,.ps-k.ps-am .ns-r b{color:var(--errtx)}
+.ps-ct{background:var(--card);padding:4px 14px 10px 12px;border-bottom:1px solid var(--line-2)}
+.ps-ct .c2-in{padding-bottom:4px}
+.ps-ct .c3-r small,.hmd .c3-r small{display:block;font-size:11px;color:var(--ink-3);margin-top:1px}
+.ps-ct .c3-r b.duong{color:var(--pos)}.ps-ct .c3-r b.am{color:var(--brick)}
+.ps-nut{padding:10px 14px 12px 10px}.ps-nut .ns-luu{margin:0}
+.ps-vuot{color:var(--brick)!important}
+.ps-o{display:flex;gap:6px;align-items:center}.ps-o input{width:112px!important}
+.ps-du{flex:none;min-height:40px;padding:4px 11px;border-radius:99px;border:1px solid var(--tintbd);background:var(--tint);color:var(--tinttx);font:inherit;font-size:12px;font-weight:600}
+.al.psx{border-left-color:var(--jade);background:var(--tint);color:var(--tinttx)}.al.psx .ic{background:var(--jade);color:var(--onacc)}
+.qh-dong{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:6px 14px;border:0;border-top:1px solid color-mix(in srgb,var(--amber) 30%,transparent);background:none;font:inherit;font-size:12px;line-height:1.4;color:var(--warntx);text-align:left}
+.qh-dong>i{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:700;background:var(--amber);color:var(--card)}
+.qh-dong.qh-qua{color:var(--errtx);background:var(--errbg)}.qh-dong.qh-qua>i{background:var(--brick)}.qh-dong.qh-co>i{background:var(--pos)}
+.ps-qh{margin:8px 0 2px 22px;padding:9px 11px;border-radius:12px;background:var(--vibg)}
+.ps-qh>span{display:block;font-size:12px;font-weight:600;color:var(--vitx);margin-bottom:6px}
+.ps-qh>div:not(.err){display:flex;gap:8px;align-items:flex-start}.ps-qd{flex:1;min-width:0}
+.ps-qh .btn{width:auto;flex:none;padding:0 16px;min-height:44px;margin:0}
+.ps-qh small{display:block;font-size:11.5px;color:var(--vitx);margin-top:6px;line-height:1.4}
+.nsx-the{margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--okbg);color:var(--ink)}
+.ns-k1+.nsx-the{margin-top:10px}.nsx-the+.panel{margin-top:10px}
+.nsx-d{display:flex;align-items:center;gap:8px;font-size:13px}.nsx-d>b{flex:1;min-width:0;font-weight:700}
+.nsx-d>i{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;background:var(--pos);color:var(--card)}
+.nsx-d time{flex:none;font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.nsx-s{display:flex;margin-top:8px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--pos) 22%,transparent)}
+.nsx-s>span{flex:1;min-width:0}.nsx-s>span+span{padding-left:14px;border-left:1px solid color-mix(in srgb,var(--pos) 22%,transparent)}
+.nsx-s small{display:block;font-size:11px;color:var(--ink-2)}.nsx-s b{font-size:15px;font-weight:700;color:var(--pos);font-variant-numeric:tabular-nums}
+/* Tình hình thực hiện: tên và số một dòng, trạng thái và nút bù dòng dưới; chi tiết xổ theo cấp */
+.thr-ten{min-height:38px;padding:8px 0 2px;width:100%}
+.thr-ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 0 8px 17px;min-height:24px}.thr-ph small{min-width:0}
+.thr-ph .thr-bu{min-height:34px;padding:3px 11px;font-size:11.5px}
+.hmd{padding:0 0 4px 6px}.hmd>.ct-in{padding:0 0 4px}.hmd>.chk-btn{min-height:40px;padding:0 0 0 22px}
+.hmd .c3-r .hmd-go{flex:none;min-height:32px;padding:0 2px 0 6px;color:var(--ink-3)}
+#app .panel>.xow>.hmd{padding:0 14px 8px 12px}

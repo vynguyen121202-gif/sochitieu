@@ -7,7 +7,8 @@ const D='new Date(2026,11,1)', K="'2026-12'";
 const nap=(chi,o)=>dat(Object.assign({v:16,batDau:'2026-12-01',txns:[{id:1,d:'2026-12-05',t:'thu',a:9000000,c:'luong',s:'bidv',n:'Lương'}].concat(chi?[{id:2,d:'2026-12-19',t:'chi',a:chi,c:'gd_cuoi',s:'bidv',n:'Mừng cưới Mai'}]:[]),
   debts:[],budgets:{},bm:{'2026-12':{tk:200000,gd:500000,an:1000000}},goals:[],fixedItems:[],rules:{},opens:{bidv:1000000},opts:{},lichThu:{},
   nsChot:{'2026-12':{luc:1,lh:1500000,gop:{mt:{},tong:0},tk:200000,uoc:{},ht:[],dc:[{id:'d1',ten:'Đám cưới Mai',ma:'gd_cuoi',a:1000000}]}}},o),new Date(2026,11,1));
-const so=()=>E('(()=>{const q=thanhKhoan('+D+'),b=budgetPlan('+D+');return {giu:dcPhan('+D+').con,tk:bud("tk",'+D+'),thua:b.thua,duoc:q.conTien,tien:q.tien,gd:avail("gd",'+D+')-spentOf("gd",'+D+')}})()');
+const so=()=>E('(()=>{const q=thanhKhoan('+D+'),b=budgetPlan('+D+');return {giu:dcPhan('+D+').con,tk:bud("tk",'+D+')+psCho('+D+'),thua:b.thua-psCho('+D+'),duoc:q.conTien,tien:q.tien,gd:avail("gd",'+D+')-spentOf("gd",'+D+')}})()');
+/* tk = Tiết kiệm + phần phát sinh chờ phân bổ (v=70: phần dư chờ Vy phân bổ, chưa vào thẳng Tiết kiệm) */
 const bao=()=>E("alerts().filter(a=>a.k==='dcNhac').length"), sua=v=>E("document.getElementById('dcs-gd1').value='"+v+"';dcSuaLuu("+K+",'d1','g')");
 console.log('1 · Chốt khoản chi biết trước');
 nap(600000); const t0=so();
@@ -18,10 +19,10 @@ eq([t1.giu,t1.tk],[0,600000],'chốt: hết giữ, Tiết kiệm 200.000 → 600
 eq([t1.thua,t1.duoc,t1.tien,t1.gd],[t0.thua,t0.duoc,t0.tien,t0.gd],'phủ định: tổng ngân sách, tiền được dùng, số dư, hạn mức Gia đình không đổi');
 eq(bao(),0,'chốt rồi thì thôi hỏi');
 const mt=E('khoiDcMT()'); ok(/Đã xong/.test(mt)&&!/class="track"/.test(mt),'tab Mục tiêu: Đã xong, không còn thanh tiến độ');
-ok(/dư 400\.000 → Tiết kiệm/.test(mt),'ghi phần dư đi đâu'); ok(!/Sửa số tiền/.test(mt)&&/Mở lại/.test(mt),'đã xong chỉ còn nút Mở lại');
-const g=E('vGoal()'); ok(/Kế hoạch gồm phần dư từ khoản chi biết trước: Đám cưới Mai \(đã xong\)/.test(g),'Tiết kiệm & Đầu tư có ghi chú nguồn phần dư');
+ok(/dư 400\.000/.test(mt)&&/Dư, ghi vào Phát sinh/.test(mt)&&E('bud("tk",'+D+')')===200000,'ghi phần dư đi đâu'); ok(!/Sửa số tiền/.test(mt)&&/Mở lại/.test(mt),'đã xong chỉ còn nút Mở lại');
+const g=E('vGoal()'); ok(/Phát sinh chưa phân bổ, chưa tính vào số này<\/span><span>400\.000/.test(g),'Tiết kiệm & Đầu tư có ghi chú nguồn phần dư');
 const ns=E("khungNS("+D+",nsDocNhap("+D+"),'doc')");
-ok(/Phát sinh sau khi chốt[\s\S]*Đám cưới Mai<small>dành 1\.000\.000 · đã xong 600\.000<\/small>[\s\S]*\+400\.000/.test(ns)&&/dư 400\.000 ghi ở Phát sinh sau khi chốt/.test(ns),'Ngân sách ghi phần dư ở Phát sinh sau khi chốt và dòng Góp trước');
+ok(/Phát sinh sau khi chốt[\s\S]*Đám cưới Mai<small>Thực chi 600\.000 \/ 1\.000\.000<\/small>[\s\S]*\+400\.000/.test(ns)&&/dư 400\.000 ghi ở Phát sinh sau khi chốt/.test(ns),'Ngân sách ghi phần dư ở Phát sinh sau khi chốt và dòng Góp trước');
 E("DB.txns.push({id:3,d:'2026-12-20',t:'chi',a:50000,c:'gd_cuoi',s:'bidv',n:'Phong bì'});save()");
 eq([so().giu,bao(),t1.gd-so().gd],[0,0,50000],'chi thêm sau khi chốt: ăn hạn mức nhóm, không giữ lại tiền'); E("DB.txns.pop();save()");
 E("dcMoLai("+K+",'d1')"); eq(so(),t0,'mở lại: mọi số về như trước khi chốt');

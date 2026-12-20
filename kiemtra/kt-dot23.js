@@ -116,7 +116,7 @@ h=E("(bTab='run',vBudRun(0))");
 const hm=E('hmLinhHoat(pace(cursor))');
 ok(h.includes('<div class="thr-dau"><span>Hạn mức linh hoạt')&&h.includes('<b>'+M(hm.sV)+'</b> <span>/ '+M(hm.sB)+'</span>'),'tổng dùng đúng số của Tổng quan ('+M(hm.sV)+' / '+M(hm.sB)+')');
 eq([hm.sB,hm.sV],[21000000,8700000],'linh hoạt: hạn mức 1.000.000 + 20.000.000 (Tiết kiệm không thuộc linh hoạt) · đã chi 1.200.000 + 7.500.000 (KHÔNG có 3.000.000 cố định)');
-ok(/Ăn uống\s*<small class="am">vượt 200.000<\/small><\/span>\s*<span class="fc-so"><b>1.200.000<\/b> <span>\/ 1.000.000<\/span>/.test(h),'Ăn uống 1.200.000 / 1.000.000 · vượt 200.000 (không 4.200.000 / 4.000.000)');
+ok(/Ăn uống<\/span>\s*<span class="fc-so"><b>1.200.000<\/b> <span>\/ 1.000.000<\/span><\/span><\/button>\s*<\/div>\s*<div class="thr-ph"><small class="am">vượt 200.000<\/small>/.test(h),'Ăn uống 1.200.000 / 1.000.000 · vượt 200.000 (không 4.200.000 / 4.000.000)');
 ok(!h.includes('/ 4.000.000</span></span></button>'),'phủ định: không dòng nhóm nào cộng phần cố định');
 eq((h.match(/class="thr-bu"/g)||[]).length,1,'đúng 1 nút "Bù phần vượt" — chỉ ở nhóm vượt');
 ok(/thr_an'\)"[^]*?class="thr-bu" onclick="toggle\('thrb_an'\)/.test(h)||h.includes("toggle('thrb_an')"),'nút Bù nằm ở Ăn uống');

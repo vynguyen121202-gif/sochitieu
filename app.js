@@ -2238,7 +2238,7 @@ function mtKq(i){
   const t=pending&&pending[i]; if(!t||!t.mt)return '';
   const x=u=>u.t==='mv'?deDong(u):u.a, d=thangK(t.d.slice(0,7));
   const tr=new Date(d.getFullYear(),d.getMonth()-1,1);
-  if(t.t==='mv'&&tkHen(tr)){   /* tính thử đúng như sau khi lưu: phần trả hẹn lúc chốt sổ không tính là góp tháng này */
+  if(tkHen(tr)){   /* tính thử đúng như sau khi lưu: phần trả hẹn lúc chốt sổ không tính là góp tháng này */
     const goc=DB.txns, m0=_memo, thu=n=>{DB.txns=goc.concat(pending.slice(0,n).filter((u,j)=>(j===i||u.keep)&&(!u.mt||mtDs(u).length)).map((u,j)=>Object.assign({},u,{id:'thu'+j}))); _memo={}; return [gopTx(t.mt,d),traHenCT(d).mt[t.mt]||0];};
     let a,b; try{a=thu(i); b=thu(i+1);}finally{DB.txns=goc; _memo=m0;}
     const kh=((gopKeHoach(d)||{})[t.mt])||0, tra=b[1]-a[1];
@@ -2280,18 +2280,19 @@ const quyCon=()=>Math.max(0,quyChua());
 /* một giao dịch góp cho mục tiêu g bao nhiêu (rút ra: số âm, không liên quan: 0) */
 const gopCuaTx=(t,g)=>t.t==='chi'?(t.mt===g.id?t.a:0):t.t==='mv'?(mvGoal(t)===g.id?deDong(t):0)||(laMtQuy(g)?dNguon(t,'zp'):0):0;
 function gopTx(id,d){const g=goalList().find(x=>x.id===id)||{id}; return monthTx(d).reduce((x,t)=>x+gopCuaTx(t,g),0)-(traHenCT(d).mt[id]||0);}
-/* ---- Chuyển sang MB trả cho lời hẹn lúc chốt sổ tháng trước (Vy duyệt 20/12/2026) ----
+/* ---- Chuyển sang MB hoặc trả thẳng cho mục tiêu: trả cho lời hẹn lúc chốt sổ tháng trước (Vy duyệt 20/12/2026) ----
    Khoản chuyển có tick mục tiêu trả phần của chính mục tiêu đó trong lời hẹn (henChia), khoản không tick trả phần nào cũng được; theo thứ tự
    ngày, không quá số hẹn. Phần đã trả hẹn thuộc tháng được chốt nên KHÔNG tính là góp của tháng này; phần dư mới là góp mới.
    Rút ra từ MB thì bớt vào khoản chuyển gần nhất cùng loại. Trả về {tk: khoản không tick trả, mt:{mục tiêu: số trả}, tx:{mã giao dịch: số trả}}.
-   Ví dụ (số giả): hẹn 900.000 = góp 800.000 + Tiết kiệm 100.000; tháng sau chuyển 1.000.000 có tick → trả hẹn 800.000, góp mới 200.000. */
+   Ví dụ (số giả): hẹn 900.000 = góp 800.000 + Tiết kiệm 100.000; tháng sau chuyển 1.000.000 có tick → trả hẹn 800.000, góp mới 200.000.
+   Khoản CHI có tick mục tiêu (trả thẳng học phí) cũng trả hẹn như vậy, vì tiền đã tới đúng mục tiêu (Vy duyệt 20/12/2026). */
 function traHenCT(d){
   const mk='thct'+ym(d); if(mk in _memo)return _memo[mk];
   const r={tk:0,mt:{},tx:{}}, tr=new Date(d.getFullYear(),d.getMonth()-1,1); let con=tkHen(tr);
   if(!con)return _memo[mk]=r;
   const phan=henChia(ym(tr)).mt, no={}, ds=[];
-  monthTx(d).filter(t=>t.t==='mv'?deDong(t):t.t==='chi'&&groupOf(t.c).id==='tk')
-    .map(t=>({id:t.id,g:t.t==='mv'?mvGoal(t):'',a:t.t==='mv'?deDong(t):t.a,k:t.d+' '+(t.tm||'')})).sort((x,y)=>x.k<y.k?-1:x.k>y.k?1:0)
+  monthTx(d).filter(t=>t.t==='mv'?deDong(t):t.t==='chi'&&(t.mt||groupOf(t.c).id==='tk'))
+    .map(t=>({id:t.id,g:mvGoal(t),a:t.t==='mv'?deDong(t):t.a,k:t.d+' '+(t.tm||'')})).sort((x,y)=>x.k<y.k?-1:x.k>y.k?1:0)
     .forEach(x=>{
       if(x.a<0){let rut=-x.a; for(let i=ds.length-1;i>=0&&rut>0;i--)if(ds[i].g===x.g){const b=Math.min(rut,ds[i].a); ds[i].a-=b; rut-=b;} no[x.g]=(no[x.g]||0)+rut; return;}
       const b=Math.min(no[x.g]||0,x.a); no[x.g]=(no[x.g]||0)-b; ds.push(Object.assign(x,{a:x.a-b}));});
@@ -6206,7 +6207,7 @@ function vInfo(){
    ['Thực thu','tiền đã vào trong tháng: lương từng kỳ, thưởng, thu khác, và dòng điều chỉnh CỘNG khi đối chiếu (sổ thiếu so với ngân hàng). KHÔNG tính thu nợ và tiền đi vay — đó không phải tiền Vy kiếm được, để vào làm Thực thu phồng lên. Trong đó lương + thưởng + thu khác là Thu nhập, app ghi riêng ngay dưới tiêu đề.'],
    ['Thực chi','tiền đã ra trong tháng: chi linh hoạt · chi phí cố định · trả góp · chuyển vào Tiết kiệm & Đầu tư · dòng điều chỉnh GIẢM khi đối chiếu hoặc chốt sổ (sổ dư hơn tiền thật, tức có khoản chi chưa ghi). KHÔNG tính cho mượn và trả nợ cá nhân — hai khoản đó sang hai dòng riêng. Trả góp vẫn ở đây vì đó là tiền đi hẳn mỗi tháng.'],
    ['Tỷ lệ chi tiêu / thu nhập','chỉ hiện ở tháng đã chốt: Thực chi chia cho Thu nhập. Dưới 70% xanh, 70–100% cam, trên 100% đỏ.'],
-   ['Chuyển tiết kiệm lúc chốt sổ','trước khi chốt, Vy nhập số sẽ chuyển vào Tiết kiệm & Đầu tư (một hoặc nhiều nguồn, không quá số dư từng nguồn). Đây là phần để dành của tháng được chốt. Tiền thật đi ngày nào Vy ghi ngày đó; khoản chuyển tiết kiệm của tháng sau trả cho lời hẹn này trước, phần còn lại mới tính cho tháng sau. Khoản chuyển sang MB có tick mục tiêu cũng vậy: trả phần của mục tiêu đó trong lời hẹn trước, phần dư mới là góp của tháng sau. Ví dụ: hẹn 900.000 gồm góp 800.000 và Tiết kiệm 100.000, tháng sau chuyển 1.000.000 có tick → trả hẹn 800.000, góp mới 200.000. Chưa thấy đủ khoản chuyển thì Tổng quan nhắc.'],
+   ['Chuyển tiết kiệm lúc chốt sổ','trước khi chốt, Vy nhập số sẽ chuyển vào Tiết kiệm & Đầu tư (một hoặc nhiều nguồn, không quá số dư từng nguồn). Đây là phần để dành của tháng được chốt. Tiền thật đi ngày nào Vy ghi ngày đó; khoản chuyển tiết kiệm của tháng sau trả cho lời hẹn này trước, phần còn lại mới tính cho tháng sau. Khoản chuyển sang MB, hoặc khoản chi trả thẳng, có tick mục tiêu cũng vậy: trả phần của mục tiêu đó trong lời hẹn trước, phần dư mới là góp của tháng sau. Ví dụ: hẹn 900.000 gồm góp 800.000 và Tiết kiệm 100.000, tháng sau chuyển 1.000.000 có tick → trả hẹn 800.000, góp mới 200.000. Chưa thấy đủ khoản chuyển thì Tổng quan nhắc.'],
    ['Còn lại (tháng đã chốt)','Thu nhập trừ Thực chi. KHÔNG phải số dư cuối tháng: tiền cho mượn, thu nợ, đi vay và trả nợ cá nhân không nằm trong phép trừ này. Số dư cuối tháng xem ở bảng Tổng kết.'],
    ['Tiền cho vay ròng','cho mượn trong tháng trừ thu nợ đã về. Dương là tiền còn nằm ở người khác, trừ vào số dư. Tháng nào thu về nhiều hơn cho mượn thì dòng này mang dấu âm, nghĩa là tiền về túi nhiều hơn tiền ra.'],
    ['Tiền vay mượn','trả nợ cá nhân trong tháng trừ tiền đi vay, tô màu tím vì đây là tiền vay mượn, không phải tiền của Vy. Dương là nợ giảm được, trừ vào số dư. Tháng nào vay nhiều hơn trả thì dòng này mang dấu âm, nghĩa là tiền vay về nhiều hơn tiền trả đi. Trả góp không nằm ở đây mà ở Thực chi.'],

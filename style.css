@@ -1472,3 +1472,11 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 .qn-net{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 4px;padding:6px 10px;border-radius:8px;background:var(--vibg);color:var(--vitx);font-weight:700;font-size:13px}
 .qn-net b{font-size:15px;font-weight:700;color:var(--vitx)}
 .dc-v{flex:none;align-self:flex-start;width:18px;height:18px;margin:2px 8px 0 -4px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--pos);color:var(--card)}
+/* ★ mục tiêu góp đủ (phác thảo 21, v=69) */
+.mtx>span:nth-child(2){flex:1;min-width:0}
+.mtx small{display:block;margin-top:2px;font-size:12px;color:var(--ink-2)}
+.mtx .chk-btn{flex:none;min-height:44px}
+.mtx-t{padding:2px 12px 6px;margin:10px 0;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.mtx-t .daygroup{padding-left:0;padding-right:0;background:none}
+.mtx-t .daygroup+.mtg-dong{border-top:0}
+.mtx-t .mtg-dong small{color:var(--ink-3);font-size:11px;font-weight:400}

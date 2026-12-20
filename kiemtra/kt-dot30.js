@@ -1,0 +1,32 @@
+/* Đợt 30 (phác thảo 21, v=69): mục tiêu góp đủ thì tự ghi ★ Thành tựu. Tên và số đều GIẢ. */
+const {E,dat}=require('./nap-app.js')({hom:'2026-12-20'});
+let loi=0;
+const ok=(dk,t,them)=>{if(dk)console.log('  ✓ '+t);else{loi++;console.log('  ✗ '+t+(them?'\n      → '+them:''));}};
+const eq=(a,b,t)=>ok(JSON.stringify(a)===JSON.stringify(b),t,'được '+JSON.stringify(a)+', cần '+JSON.stringify(b));
+const D='new Date(2026,11,1)';
+const chi=(id,d,a)=>({id,d,t:'chi',a,c:'ht_khoa',s:'bidv',n:'Học phí',mt:'g1'}), mv=(id,d,a,s,s2)=>({id,d,t:'mv',a,s,s2,n:'Chuyển',mt:'g1'});
+const nap=(ds,g)=>dat({v:16,batDau:'2026-12-01',txns:[{id:1,d:'2026-12-02',t:'thu',a:9000000,c:'luong',s:'bidv',n:'Lương'}].concat(ds),debts:[],budgets:{},bm:{'2026-12':{ht:500000}},
+  goals:[Object.assign({id:'g1',name:'Học đàn',target:3000000,due:'2026-12',c:'ht'},g)],fixedItems:[],rules:{},opens:{bidv:1000000},opts:{},efTarget:50000000},new Date(2026,11,1));
+const dat1=()=>E('mtDatDs().map(x=>[x.g.name,x.d,x.a])');
+console.log('1 · Khi nào thì đủ');
+nap([chi(2,'2026-12-05',2000000)]); eq(dat1(),[],'phủ định: góp 2.000.000 / 3.000.000 chưa có ★');
+ok(!/Hoàn thành mục tiêu/.test(E('vHome()')+E('vGoal()')),'phủ định: không báo ở đâu cả');
+nap([chi(2,'2026-12-05',2000000),chi(3,'2026-12-20',1000000)]); eq(dat1(),[['Học đàn','2026-12-20',3000000]],'đủ 3.000.000 → ★ ngày 20/12');
+nap([chi(2,'2026-12-05',2500000),chi(3,'2026-12-10',1000000),chi(4,'2026-12-15',500000)]); eq(dat1(),[['Học đàn','2026-12-10',3000000]],'góp dư: lấy ngày chạm mốc, không lấy khoản sau');
+nap([mv(2,'2026-12-05',3000000,'bidv','mb'),mv(3,'2026-12-12',1000000,'mb','bidv')]); eq(dat1(),[],'phủ định: rút ra làm thiếu lại thì mất ★');
+nap([mv(2,'2026-12-05',3000000,'bidv','mb'),mv(3,'2026-12-12',3000000,'mb','bidv'),chi(4,'2026-12-12',3000000)]); eq(dat1(),[['Học đàn','2026-12-05',3000000]],'rút từ MB rồi đóng học phí cùng ngày: vẫn đủ, giữ ngày đầu');
+nap([],{target:0}); eq(dat1(),[],'phủ định: mục tiêu chưa có số tiền thì không tự ★');
+console.log('2 · Hiện ở bốn chỗ, không đụng số');
+const ba=[chi(2,'2026-12-05',2000000),chi(3,'2026-12-20',1000000)], so=()=>E('[bangTien('+D+').tongRa,spentOf("ht",'+D+'),thanhKhoan('+D+').tien,DB.txns.length]');
+nap(ba,{target:9000000}); const s0=so(); nap(ba); eq(so(),s0,'phủ định: Thực chi, hạn mức, số dư, số giao dịch không đổi');
+ok(/Hoàn thành mục tiêu "Học đàn"<\/b> · đủ 3\.000\.000<small>Học tập · 20\/12\/2026 · đúng hạn 12\/2026/.test(E('vHome()')),'Tổng quan báo đủ, đúng hạn');
+const g=E('vGoal()'); ok(/★ hoàn thành/.test(g)&&/Hoàn thành mục tiêu: Học đàn/.test(g),'tab Mục tiêu: nhãn hoàn thành và dòng Thành tựu');
+E("listF='tt'"); ok(/Mục tiêu hoàn thành[\s\S]*Học đàn/.test(E('vList()')),'Giao dịch › ★: có Mục tiêu hoàn thành');
+E("listF='all'"); ok(!/Mục tiêu hoàn thành/.test(E('vList()')),'phủ định: danh sách Tất cả không có dấu mốc');
+E('cursor=new Date(2026,10,1);listF="tt"'); ok(!/Mục tiêu hoàn thành/.test(E('vList()')),'phủ định: tháng 11 không có'); E('listF="all";cursor='+D);
+ok(/Mục tiêu hoàn thành/.test(E('vTongKet(1)')),'Tổng kết tháng có dấu mốc');
+E("DB.goals[0].xem=1;save()"); ok(!/Hoàn thành mục tiêu/.test(E('vHome()')),'bấm Đã xem: Tổng quan thôi báo'); ok(/Hoàn thành mục tiêu: Học đàn/.test(E('vGoal()')),'đã xem rồi vẫn còn trong Thành tựu');
+eq(E('soTu(JSON.parse(JSON.stringify(DB))).goals[0].xem'),1,'khôi phục / đồng bộ giữ dấu Đã xem');
+nap(ba,{due:'2026-11'}); ok(/sau hạn 11\/2026/.test(E('vHome()')),'đủ sau hạn thì ghi sau hạn');
+nap(ba,{name:'<b>x'}); ok(!/"<b>x/.test(E('khoiMtDat()')),'tên mục tiêu được thoát ký tự');
+process.exit(loi?1:0);

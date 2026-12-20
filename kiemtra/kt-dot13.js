@@ -85,9 +85,10 @@ ok(h.includes('Đã chốt ngân sách tháng 12')&&h.includes('Tiết kiệm '+
 ok(h.includes("toggle('nsxgop')")&&h.includes("toggle('nsxtv')")&&h.includes("toggle('nsxhm')"),'đã chốt: mọi dòng xổ được để xem chi tiết');
 ok(!h.includes('nsMo(')&&!h.includes('ns-buoc')&&!h.includes('onclick="chotNS()"'),'đã chốt: KHÔNG nút sửa góp / kỳ / hạn mức, không dải bước, không nút Chốt');
 ok(h.includes('= Còn lại → Tiết kiệm tháng 12')&&h.includes(M(2200000))&&h.includes('onclick="lapLaiNS()">Lập lại ngân sách tháng 12'),'đã chốt: dòng cuối 2.200.000 + nút "Lập lại ngân sách tháng 12"');
-ok(!h.includes('tính lại thì còn'),'số không đổi sau khi chốt thì KHÔNG có dòng báo lệch');
+ok(!h.includes('tính lại thì'),'số không đổi sau khi chốt thì KHÔNG có dòng báo lệch');
 db.income=5500000; E('memoClear()'); h=E('vBudget()');
-ok(h.includes('tính lại thì còn '+M(2700000))&&h.includes('đang dùng '+M(2200000)),'đổi thu nhập sau khi chốt: báo "tính lại thì còn 2.700.000 … đang dùng 2.200.000"');
+ok(!h.includes('tính lại thì')&&E("bud('tk',cursor)")===2200000,'đổi số ước thu nhập sau khi chốt: khung giữ số lúc chốt, Tiết kiệm vẫn 2.200.000 (v=69)');
+{const cu=db.fixedItems; db.fixedItems=cu.concat([{id:'fx9',name:'Gửi xe',a:100000,code:'di',day:1}]); E('memoClear()'); const h2=E('vBudget()'); ok(h2.includes('tính lại thì Tiết kiệm lúc chốt là '+M(2100000))&&h2.includes('đang dùng '+M(2200000)),'thêm khoản cố định 100.000 sau khi chốt: báo lệch 2.100.000 / 2.200.000'); db.fixedItems=cu; E('memoClear()');}
 db.income=5000000; E('memoClear()');
 E('lapLaiNS()');
 ok(E('tab')==='budget'&&!E('open.lns'),'Lập lại ở tab Ngân sách: ở yên trong tab, không mở màn phủ Tổng quan');

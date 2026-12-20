@@ -181,6 +181,20 @@ const store={
   async set(v){ if(window.storage){try{await window.storage.set(KEY,v);return true;}catch(e){}}
     try{localStorage.setItem(KEY,v);return true;}catch(e){return false;} }
 };
+/* Mã giao dịch: mili giây + số lẻ ngẫu nhiên. Số thực cỡ này chỉ còn khoảng 4.096 giá trị lẻ trong mỗi mili giây, nên lưu
+   nhiều khoản cùng lúc có thể trùng mã — xóa một khoản là mất cả hai (gặp thật 20/12/2026). Trùng thì nhích tới mã trống. */
+const _idDa=new Set();
+function idMoi(){let x=Date.now()+Math.random(); while(_idDa.has(x)||DB.txns.some(t=>t.id===x))x+=1/1024; _idDa.add(x); return x;}
+/* Sổ cũ đã có mã trùng: giữ mã cho khoản đang được hóa đơn SPayLater trỏ tới, không có thì khoản ghi sau cùng (txById vốn lấy
+   khoản này); khoản còn lại nhận mã kế bên. Không ngẫu nhiên: máy nào mở cùng một sổ cũng ra cùng kết quả. */
+function tachMaTrung(txns,spl){
+  const m=new Map(); txns.forEach(t=>{if(typeof t.id!=='number')return; m.has(t.id)?m.get(t.id).push(t):m.set(t.id,[t]);});
+  const co=new Set(m.keys()); let n=0;
+  m.forEach(ds=>{ if(ds.length<2)return;
+    const giu=ds.find(t=>t.spl&&(spl||[]).some(h=>h.k===t.spl&&h.tra&&String(h.tra.id)===String(t.id)))||ds[ds.length-1];
+    ds.forEach(t=>{if(t===giu)return; let x=t.id; do x+=1/1024; while(co.has(x)); co.add(x); t.id=x; n++;}); });
+  return n;
+}
 function migrate(d){
   const v=d.v||1;
   if(v<2)(d.txns||[]).forEach(t=>{
@@ -224,7 +238,7 @@ async function load(){try{const raw=await store.get();if(raw){let d=JSON.parse(r
     opts:Object.assign({ab:'off'},d.opts||{}),chainOK:d.chainOK||{},ngayOK:d.ngayOK||{},
     efTarget:d.efTarget||0,efGop:d.efGop||0,goalPlan:Object.assign({mode:'auto',a:0},d.goalPlan||{}),
     payDays:Object.assign({k1:[5,10],k2:[15,25]},d.payDays||{}),
-    chot:d.chot||{},chotLS:Array.isArray(d.chotLS)?d.chotLS:[],nsChot:d.nsChot||{},lichThu:d.lichThu||{},batDau:d.batDau||'',lastBackup:d.lastBackup||0,v:16});}}catch(e){}}
+    chot:d.chot||{},chotLS:Array.isArray(d.chotLS)?d.chotLS:[],nsChot:d.nsChot||{},lichThu:d.lichThu||{},batDau:d.batDau||'',lastBackup:d.lastBackup||0,v:16});tachMaTrung(DB.txns,DB.spl);}}catch(e){}}
 /* ==================== nhớ tạm trong một lượt vẽ ====================
    render() dựng lại cả trang, nên cùng một phép tính bị gọi lại hàng chục lần:
    pace() hai lượt, balances() hai lượt, fixedPaid() ba lượt cho mỗi khoản cố định.
@@ -233,7 +247,7 @@ async function load(){try{const raw=await store.get();if(raw){let d=JSON.parse(r
 let _memo={};
 function memoClear(){_memo={};_dl=null;_first=null;}
 let saveT=null;
-function save(){memoClear();clearTimeout(saveT);saveT=setTimeout(ghiNgay,200);}
+function save(){quyDon();memoClear();clearTimeout(saveT);saveT=setTimeout(ghiNgay,200);}
 /* Ghi phần còn chờ. Gọi cả khi trang sắp đóng / tải lại / chuyển sang app khác: trước đây lưu xong mà kéo tải lại trong
    0,2 giây thì mất khoản vừa nhập (19/12/2026) */
 function ghiNgay(){if(saveT===null)return; clearTimeout(saveT); saveT=null; store.set(JSON.stringify(DB)); ggSau();}
@@ -595,7 +609,7 @@ function reconcile(sid){
   DB.checks=DB.checks||{};
   if(isNaN(n)||n===cur){ DB.checks[sid]=Date.now(); save(); flash('Đã ghi nhận '+srcOf(sid).n+' khớp.','ok'); return; }
   const diff=n-cur;
-  DB.txns.push({id:Date.now()+Math.random(),d:iso(new Date()),t:'dc',s:sid,
+  DB.txns.push({id:idMoi(),d:iso(new Date()),t:'dc',s:sid,
     a:Math.abs(diff),dir:diff>0?'+':'-',n:'Điều chỉnh số dư '+srcOf(sid).n});
   DB.checks[sid]=Date.now(); save();
   flash('Đã ghi chênh lệch '+(diff>0?'+':'-')+money(Math.abs(diff))+'. Nếu nhớ ra khoản nào thiếu, xóa dòng điều chỉnh rồi nhập lại cho đúng.','ok');
@@ -848,6 +862,7 @@ function layNhap(){try{
 }catch(e){}}
 function boNhap(){pending=null; splCho=[]; nhapLuc=0; render();}
 function doPaste(){
+  Object.keys(open).concat(Object.keys(quyChon)).forEach(k=>{if(/^q?p\d+$/.test(k)){delete open[k];delete quyChon[k];}});
   const raw=document.getElementById('paste').value; nhapLuc=0;
   splTuDan=[];
   const rows=parsePaste(raw);
@@ -864,6 +879,8 @@ function doPaste(){
   pending=[];
   rows.forEach(t=>{
     t.w=walletOf(t); t.q=isQR(t);
+    /* A.I ghi "Thu khác" chung chung là chưa biết nhóm: để trống cho Vy chọn, kẻo tiền quỹ lẫn vào Thu nhập (Vy 20/12/2026) */
+    if(t.t==='thu'&&t.c==='tkhac')t.c='';
     if(t.t!=='mv'&&!t.c){
       if(t.p&&DB.rules['p:'+t.p]) t.c=DB.rules['p:'+t.p];
       else if(!t.q){
@@ -922,20 +939,21 @@ function commit(){
     /* nhận lại tiền ứng nhiều hơn số còn chờ, Vy chọn "Thu khác" → 2 dòng (Vy 30/11/2026) */
     const ds=pu&&pu.du>0&&t.ungDu==='khac'?tachUngDu(t):du>0&&(t.duC==='doi'||t.duC==='khac')?tachDu(t,du,t.duC):[t];
     return ds.map(x=>[t,x]);}).map(([t0,t])=>{
-    const o={id:Date.now()+Math.random(),d:t.d,a:t.a,t:t.t,n:t.n,s:t.s||'bidv'};
+    const o={id:idMoi(),d:t.d,a:t.a,t:t.t,n:t.n,s:t.s||'bidv'};
     if(!goc.has(t0))goc.set(t0,o.id);
     if(t===t0&&laHoan(t)&&t.hoanP&&t.hoanP!=='khong')o._hp=t.hoanP;
     if(laNhanUng(t)&&phanU.get(t0))o._ups=phanU.get(t0).ds.filter(p=>p.a>0);
     if(t.t==='mv')o.s2=t.s2||'vi'; else o.c=t.c;
     if(t.mt&&t===t0&&mtDs(t).some(g=>g.id===t.mt))o.mt=t.mt;
     if(t.tm)o.tm=t.tm; if(t.b)o.b=t.b; if(t.p)o.p=t.p;
+    if(t.qn){o.quy=t.quy; o.qn=t.qn; o.c1=t.c1||''; if(t.debt)o.debt=t.debt;}
     if(t.han)o._han=t.han; if(t.ng)o._ng=t.ng; if(t.doi)o.doi=1;
     if(t.w)o.w=t.w; if(t.q)o.q=1; if(t.sg)o.sg=t.sg; if(t.n0&&t.n0!==t.n)o.n0=t.n0; if(t.ai&&o.c==='gd_sn')o.ai=t.ai;
     /* khoản thanh toán SPayLater: tách luôn theo món của hóa đơn, như splTach (Vy 28/11/2026) */
     const hd=t===t0&&t.t==='chi'?splCuaP(t):null;
     if(hd){
       const sg=maSg('s');
-      const parts=hd.mon.map(m=>{const x=Object.assign(splitDong(o,{code:m.c||'',a:m.a},sg),{id:Date.now()+Math.random(),n:m.n,spl:hd.k});
+      const parts=hd.mon.map(m=>{const x=Object.assign(splitDong(o,{code:m.c||'',a:m.a},sg),{id:idMoi(),n:m.n,spl:hd.k});
         if(!m.c)delete x.c; if(m.gop)x.gop=m.gop; return x;});
       goc.set(t0,parts[0].id); splTra[hd.k]={d:o.d,id:String(parts[0].id)};
       return parts;
@@ -949,7 +967,7 @@ function commit(){
   hoiChot({bo:DB.txns.filter(x=>drop.has(String(x.id))),them:add},()=>{
     if(drop.size)DB.txns=DB.txns.filter(x=>!drop.has(String(x.id)));
     DB.txns=DB.txns.concat(add);
-    add.forEach(t=>{noTuGD(t,t._han,t._ng); ganNg(t,t._ng);}); add.forEach(t=>{delete t._han; delete t._ng;});
+    add.forEach(t=>{if(t.qn){if(t.quy===1)quyThem(t); return;} noTuGD(t,t._han,t._ng); ganNg(t,t._ng);}); add.forEach(t=>{delete t._han; delete t._ng;});
     /* hóa đơn SPayLater dán cùng lần: giờ mới vào sổ; hóa đơn có khoản trả trong lần này thì ghi đã trả */
     const hdMoi=splSeGhi();
     DB.spl=splDS().filter(x=>!hdMoi.some(y=>y.k===x.k))
@@ -1143,7 +1161,7 @@ let splitting=null;
    · dòng thu: "Đổi tiền mặt" (SP_DOI) → phần đó là tiền Vy đã đưa tiền mặt trước, nay nhận vào ngân hàng.
    Ví dụ: Trà sữa 56.000 = Cà phê 28.000 + Ứng trước 28.000 (Vy nhận lại tiền mặt trong ngày). */
 const SP_UNG='__ung', SP_DOI='__doi';
-const coTach=t=>(t.t==='chi'||t.t==='thu')&&!t.debt&&!t.xoa;
+const coTach=t=>(t.t==='chi'||t.t==='thu')&&!t.debt&&!t.xoa&&!t.qn;
 /* mã nhóm tách: thêm đuôi ngẫu nhiên — hai lần tách trong cùng một mili-giây từng trùng mã,
    làm chuỗi đối chiếu BIDV gộp hai giao dịch khác nhau thành một */
 const maSg=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -1183,7 +1201,7 @@ function splitSave(){
   }
   const t=DB.txns.find(x=>String(x.id)===splitting.ref); if(!t){splitting=null;render();return;}
   const sg=t.sg||maSg('s');
-  const parts=rows.map(r=>Object.assign(splitDong(t,r,sg),{id:Date.now()+Math.random()}));
+  const parts=rows.map(r=>Object.assign(splitDong(t,r,sg),{id:idMoi()}));
   hoiChot({bo:[t],them:parts},()=>{
     /* khoản hoàn đang gắn vào dòng gốc → gắn sang mục chi đầu tiên */
     const p0=parts.find(p=>p.t==='chi');
@@ -3173,6 +3191,7 @@ function vPicker(){
 }
 /* nút mở bảng chọn, thay cho thẻ select cũ */
 function catBtn(val,kind,mode,ref){
+  const q=quyNut(val,kind,mode,ref); if(q)return q;
   const lab=val?labelOf(val):'chọn nhóm';
   return `<button class="pill ${val?'':'need'}" style="max-width:100%;text-align:left" onclick="openPicker('${mode}','${ref}','${kind}')">${esc(lab)} ▾</button>`;
 }
@@ -3266,7 +3285,7 @@ function chotDieuChinh(s){
   const c=chotCan(); if(!c)return;
   const a=parseAmt(chotThat[s]||''); if(isNaN(a)){flash('Chưa gõ số tiền thật.','err');return;}
   const k=a-(c.bs[s]||0); if(!k){chotKhop(s,'y');return;}
-  DB.txns.push({id:Date.now()+Math.random(),d:c.cuoi,t:'dc',s,a:Math.abs(k),dir:k<0?'-':'+',
+  DB.txns.push({id:idMoi(),d:c.cuoi,t:'dc',s,a:Math.abs(k),dir:k<0?'-':'+',
     n:'Điều chỉnh khi chốt sổ '+MONTH(c.thang.getMonth()).toLowerCase()});
   chotXN[s]='y'; chotXNB[s]=a; delete chotThat[s]; save(); flash('Đã ghi điều chỉnh '+(k<0?'−':'+')+money(Math.abs(k))+'.','ok');
 }
@@ -3560,7 +3579,7 @@ function chotCapNhat(e){
       /* bản gốc phải có trước khi ghi đè, nếu không lần 1 sẽ trôi theo số mới */
       DB.chot[k]=Object.assign({},c,nay[k],{goc:c.goc||{luc:c.luc,bidv:c.bidv||0,vi:c.vi||0,tm:c.tm||0,tong:c.tong||0}});}});
   const ks=Object.keys(th).sort();
-  if(ks.length)DB.chotLS=(DB.chotLS||[]).concat([Object.assign({id:Date.now()+Math.random(),luc:Date.now(),th},e)]);
+  if(ks.length)DB.chotLS=(DB.chotLS||[]).concat([Object.assign({id:idMoi(),luc:Date.now(),th},e)]);
   return ks;
 }
 /* Bản chốt lệch với sổ mà không qua hộp xác nhận (sửa trước bản v=15). Vy bấm nút thì ghi nhận.
@@ -4486,9 +4505,11 @@ function khoiQuy(){
   const ng=quyNguoi(); if(!ng.length)return '';
   const tong=ng.reduce((s,p)=>s+p.tong,0), giu=quyGiu(), zp=balances().zp||0, chua=giu-zp;
   const dg=(d,n,v)=>'<div class="c3-r">'+(d?'<span class="c3-d">'+d+'</span>':'')+'<span class="c3-n sm-wrap">'+esc(n)+'</span><b>'+soAm(v)+'</b></div>';
-  const chi=[].concat(...(DB.debts||[]).filter(laQuy).map(d=>debtTxns(d.id))).sort((p,q)=>p.d<q.d?-1:1);
+  const raQ=[].concat(...(DB.debts||[]).filter(laQuy).map(d=>debtTxns(d.id))).sort((p,q)=>p.d<q.d?-1:1);
+  const chi=raQ.filter(t=>t.quy!==2), tra=raQ.filter(t=>t.quy===2);
   const ck=DB.txns.filter(t=>dNguon(t,'zp')).sort((p,q)=>p.d<q.d?-1:1);
-  let h='<div class="xo-in ct-in">'+ct2('qngop','Đã góp',tong,ng.map((p,i)=>ct2('qnng'+i,esc(p.ten),p.tong,p.ds.map(d=>dg('',quyTen(d),d.principal||0)).join(''),p.ds.length+' lần')).join(''),ng.length+' người');
+  let h='<div class="xo-in ct-in">'+ct2('qngop','Đã góp',tong,ng.map((p,i)=>ct2('qnng'+i,esc(quyTenGon(p.ten)),p.tong,p.ds.map(d=>dg('',quyTen(d),d.principal||0)).join(''),p.ds.length+' lần')).join(''),ng.length+' người');
+  if(tra.length)h+=ct2('qntra','Đã trả lại',-sum(tra),tra.map(t=>dg(ddmm(t.d),quyTenGon(t.qn),t.a)).join(''),tra.length+' khoản');
   if(chi.length)h+=ct2('qnchi','Đã chi từ quỹ',-sum(chi),chi.map(t=>dg(ddmm(t.d),t.n,t.a)).join(''),chi.length+' khoản');
   h+=ct2('qnzp','Đang ở ZaloPay',zp,ck.map(t=>dg(ddmm(t.d),t.n,dNguon(t,'zp'))).join(''),ck.length+' khoản')+ctS('Chưa chuyển sang ZaloPay',chua);
   const nguon=(id,mac)=>'<select id="'+id+'">'+SRC.filter(s=>s.id!=='mb').map(s=>'<option value="'+s.id+'"'+(s.id===mac?' selected':'')+'>'+s.n+'</option>').join('')+'</select>';
@@ -4523,7 +4544,7 @@ function quyCkLuu(){
   if(!a)return quyLoi('qc-loi','Chưa có số tiền.');
   if(a>chua)return quyLoi('qc-loi','Nhiều hơn số chưa chuyển '+money(chua)+'.');
   if(!d)return quyLoi('qc-loi','Ngày chưa đúng — gõ dạng dd/mm/yy.');
-  const t={id:Date.now()+Math.random(),d,t:'mv',a,s,s2:'zp',n:'Chuyển tiền quỹ phòng'};
+  const t={id:idMoi(),d,t:'mv',a,s,s2:'zp',n:'Chuyển tiền quỹ phòng'};
   hoiChot({them:[t]},()=>{DB.txns.push(t); delete open.quyCk; save(); flash('Đã ghi chuyển '+money(a)+' sang ZaloPay.','ok');});
 }
 function quyLoi(id,t){const e=document.getElementById(id); if(e){e.textContent=t; e.hidden=false;}}
@@ -4535,7 +4556,7 @@ function quyGopLuu(){
   if(truoc){DB.debts.push({id:'d'+Date.now()+Math.random().toString(36).slice(2,6),name:ten,nguoi:ten,kind:'no',mode:'quy',principal:a,start:''});
     delete open.quyGop; save(); flash('Đã ghi '+ten+' góp '+money(a)+' (trước khi theo dõi).','ok'); return;}
   const d=dtRead((document.getElementById('qg-d')||{}).value||'','qua'); if(!d)return quyLoi('qg-loi','Ngày chưa đúng — gõ dạng dd/mm/yy.');
-  const t={id:Date.now()+Math.random(),d,t:'thu',c:'divay',a,s:(document.getElementById('qg-s')||{}).value||'bidv',n:'Tiền quỹ PCN · '+ten};
+  const t={id:idMoi(),d,t:'thu',c:'divay',a,s:(document.getElementById('qg-s')||{}).value||'bidv',n:'Tiền quỹ PCN · '+ten};
   hoiChot({them:[t]},()=>{DB.txns.push(t); const dn=noTuGD(t); if(dn){dn.mode='quy'; dn.nguoi=ten; dn.name=ten;}
     delete open.quyGop; save(); flash('Đã ghi '+ten+' góp '+money(a)+' vào quỹ.','ok');});
 }
@@ -4550,9 +4571,82 @@ function quyBoLuu(){
   let con=a; const sg=maSg('q'), ds=[];
   (DB.debts||[]).filter(laQuy).sort((x,y)=>(x.start||'').localeCompare(y.start||'')).forEach(dt=>{
     const l=debtInfo(dt).left, x=Math.min(con,l); if(x<=0)return; con-=x;
-    ds.push({id:Date.now()+Math.random()+ds.length,d,t:'chi',c:'trano',a:x,s,n:mua||'Chi tiền quỹ PCN · '+ngOf(dt),debt:dt.id,quy:1});});
+    ds.push({id:idMoi(),d,t:'chi',c:'trano',a:x,s,n:mua||'Chi tiền quỹ PCN · '+ngOf(dt),debt:dt.id,quy:1});});
   if(ds.length>1)ds.forEach(t=>{t.sg=sg;});
   hoiChot({them:ds},()=>{DB.txns=DB.txns.concat(ds); delete open.quyBo; save(); flash('Đã ghi phòng chi '+money(a)+' từ quỹ.','ok');});
+}
+/* ---- Khoản đã nhập / đang nhập thật ra là tiền quỹ phòng (Vy duyệt phác thảo 40, 20/12/2026) ----
+   Tiền vào (t.quy=1): thành một khoản góp quỹ của t.qn — khoản quỹ sinh ra nhớ d.gd = id giao dịch, quyDon() giữ hai bên khớp nhau.
+   Tiền ra  (t.quy=2): trả lại tiền quỹ cho t.qn. c1 / d1 / d0 = nhóm, khoản nợ, cờ "không phải nợ" cũ, để đổi lại được.
+   Số dư các nguồn không đổi. Ví dụ (số giả): đang giữ 1.200.000; thu hộ 400.000 đang ghi Thu khác → giữ 1.600.000, Thu nhập −400.000;
+   trả lại 200.000 → giữ 1.400.000. */
+const quyChon={};   /* người đang chọn cho từng khoản */
+const quyTenGon=s=>String(s).replace(/^nhận tiền từ\s+/i,'').trim()||String(s);
+const quyTenCk=t=>quyTenGon(cleanName(String(t.n).replace(/\s*(chuyển tiền|chuyển khoản|nộp tiền|nộp quỹ|góp quỹ).*$/i,'')));
+const laGdQuy=t=>!!t.qn||!!t.quy||!!(t.debt&&(DB.debts||[]).some(d=>d.id===t.debt&&laQuy(d)));
+function coQuy(t,cho){
+  if((t.t!=='thu'&&t.t!=='chi')||t.sg||t.spl||t.splK||t.hoan||t.hoanP||t.ungDs||t.xoa||laUng(t)||laGdQuy(t))return false;
+  const g=t.c?groupOf(t.c).id:'';
+  /* khoản Đi vay ĐÃ LƯU có khoản nợ riêng rồi: đổi ở tab Nợ ("Đây là tiền quỹ PCN"), ở đây sẽ đếm hai lần */
+  if(t.t==='thu')return !g||g==='tkhac'||(!!cho&&g==='divay');
+  return t.c!=='trano_gop'&&quyNguoi().some(p=>p.left>=t.a)&&(!g||g==='trano'||/\bquy\b/.test(noAccent(t.n)));
+}
+const quyGd=ma=>ma[0]==='p'?pending[+ma.slice(1)]:DB.txns.find(x=>String(x.id)===ma);
+function quyKhung(t,ma){
+  const thu=t.t==='thu', ng=quyNguoi().filter(p=>thu||p.left>=t.a), moi=quyTenCk(t), gon=s=>noAccent(quyTenGon(s));
+  const cu=ng.find(p=>gon(p.ten)===gon(moi));
+  if(quyChon[ma]===undefined)quyChon[ma]=thu?(cu?cu.ten:moi):'';
+  const nut=(ten,phu)=>`<button class="${quyChon[ma]===ten?'on':''}" data-ten="${esc(ten)}" onclick="quyChonNg('${ma}',this.dataset.ten)">${esc(quyTenGon(ten))} <small>${phu}</small></button>`;
+  return `<div class="dt-hop"><b>${thu?'Ai góp quỹ?':'Trả lại cho ai?'}</b><div class="dt-chon">${thu&&!cu?nut(moi,'người mới'):''}${
+    ng.map(p=>nut(p.ten,'đang giữ '+money(p.left))).join('')}</div></div>${
+    quyChon[ma]?`<button class="btn" style="margin-top:10px" onclick="quyGhi('${ma}')">${thu?'Ghi là tiền góp quỹ':'Ghi là trả lại tiền quỹ'}</button>`:''}`;
+}
+function quyChonNg(ma,ten){quyChon[ma]=ten; const e=document.getElementById('kq-'+ma), t=quyGd(ma); if(e&&t)e.innerHTML=quyKhung(t,ma);}
+/* giao dịch t sau khi ghi là tiền quỹ của ten */
+function quyDat(t,ten){
+  const m=Object.assign({},t,{quy:t.t==='thu'?1:2,qn:ten,c1:t.c||'',c:t.t==='thu'?'divay':'trano_cn'});
+  if(t.debt)m.d1=t.debt; if(t.nodebt)m.d0=1; ['debt','nodebt','mt','nhm','ng','han'].forEach(k=>delete m[k]);
+  if(t.t==='chi'){const p=quyNguoi().find(x=>x.ten===ten); if(p)m.debt=p.ds[0].id;}
+  return m;
+}
+function quyVe(t){
+  const m=Object.assign({},t,{c:t.c1||''}); delete m.debt; if(t.d1)m.debt=t.d1; if(t.d0)m.nodebt=1;
+  ['quy','qn','c1','d1','d0'].forEach(k=>delete m[k]); return m;
+}
+/* tiền góp quỹ → khoản Vy giữ hộ người đó */
+function quyThem(t){DB.debts.push({id:'d'+Date.now()+Math.random().toString(36).slice(2,6),name:t.qn,nguoi:t.qn,kind:'no',mode:'quy',principal:t.a,start:t.d,gd:String(t.id)});}
+/* gọi trong save(): giao dịch góp đã xóa / đổi lại thì khoản quỹ của nó mất theo; lần trả lại đang gắn vào đó chuyển sang khoản khác của người ấy */
+function quyDon(){
+  const co=(DB.debts||[]).filter(d=>d.gd); if(!co.length)return;
+  const m={}; DB.txns.forEach(t=>{if(t.quy===1&&t.qn)m[String(t.id)]=t;});
+  co.forEach(d=>{const t=m[d.gd]; if(t){d.start=t.d; d.principal=t.a; return;}
+    DB.debts=DB.debts.filter(x=>x!==d); const kh=DB.debts.find(x=>ngKhoa(x)===ngKhoa(d));
+    DB.txns.forEach(x=>{if(x.debt===d.id){if(kh)x.debt=kh.id; else delete x.debt;}});});
+}
+function quyGhi(ma){
+  const t=quyGd(ma), ten=quyChon[ma]; if(!t||!ten)return;
+  const moi=quyDat(t,ten), xong=()=>{delete open['q'+ma]; delete quyChon[ma];};
+  if(ma[0]==='p'){pending[+ma.slice(1)]=moi; xong(); render(); return;}
+  hoiChot({bo:[t],them:[moi]},()=>{
+    /* quy tắc nhóm học nhầm từ khoản này thì bỏ, để lần sau app hỏi lại */
+    ['p:'+t.p,'k:'+merchantKey(t.n0||t.n)].forEach(k=>{if(t.c&&DB.rules[k]===t.c)delete DB.rules[k];});
+    DB.txns=DB.txns.map(x=>x===t?moi:x); if(moi.quy===1)quyThem(moi); xong(); save();
+    flash(moi.quy===1?'Đã ghi '+quyTenGon(ten)+' góp quỹ '+money(t.a)+', không tính vào Thu nhập.':'Đã ghi trả lại '+quyTenGon(ten)+' '+money(t.a)+' tiền quỹ.','ok');});
+}
+function quyThoi(ma){
+  const t=quyGd(ma); if(!t||!t.qn)return; const cu=quyVe(t);
+  if(ma[0]==='p'){pending[+ma.slice(1)]=cu; render(); return;}
+  hoiChot({bo:[t],them:[cu]},()=>{DB.txns=DB.txns.map(x=>x===t?cu:x); save(); flash('Đã đổi lại như cũ, không phải tiền quỹ.','ok');});
+}
+const quyNhan=t=>(t.quy===1?'Góp quỹ: ':'Trả lại quỹ: ')+quyTenGon(t.qn);
+/* hai lựa chọn ngang hàng ở ô nhóm: chọn nhóm | tiền quỹ phòng. '' = khoản này không liên quan quỹ */
+function quyNut(val,kind,mode,ref){
+  const cho=mode==='pending', ma=cho?'p'+ref:String(ref), t=mode==='txn'||cho?quyGd(ma):null, k='q'+ma; if(!t)return '';
+  if(t.qn)return `<div class="qp-hang" onclick="event.stopPropagation()"><span class="pill quy">${esc(quyNhan(t))}</span><button class="chk-btn" onclick="quyThoi('${ma}')">không phải tiền quỹ</button></div>`;
+  if(!coQuy(t,cho))return '';
+  const chua=!val||(!cho&&val==='tkhac');
+  return `<div onclick="event.stopPropagation()"><div class="qp-hang"><button class="pill ${chua?'need':''}" onclick="openPicker('${mode}','${ref}','${kind}')">${chua?'chọn nhóm':esc(labelOf(val))} ▾</button><button class="pill quy${open[k]?' on':''}" onclick="this.classList.toggle('on');toggle('${k}')">tiền quỹ phòng ▾</button></div>
+    <div class="xow" data-xo="${k}" data-open="${open[k]?1:0}"><div id="kq-${ma}">${quyKhung(t,ma)}</div></div></div>`;
 }
 /* tab Nợ: khoản vay của một người thật ra là tiền góp quỹ → chuyển sang Quỹ phòng PCN */
 function quyHoa(i){const p=NGK[i]; if(!p)return;
@@ -4884,7 +4978,7 @@ function vImport(){
                ${catBtn(t.c,t.t,'pending',i)}
                ${coTach(t)?`<button class="chk-btn" style="margin-left:8px" onclick="splitStart('pending',${i})">chia nhiều mục</button>`:''}
                ${t.c==='gd_sn'?`<input class="rename" value="${esc(t.ai||'')}" placeholder="Sinh nhật của ai?" onchange="setAiP(${i},this.value)" aria-label="Sinh nhật của ai">`:''}
-               ${t.s!=='tm'&&t.t==='thu'?`<button class="chk-btn" style="margin-left:8px" onclick="doiTMP(${i})">đổi tiền mặt</button>`:''}
+               ${t.s!=='tm'&&t.t==='thu'&&!t.qn?`<button class="chk-btn" style="margin-left:8px" onclick="doiTMP(${i})">đổi tiền mặt</button>`:''}
                ${/* Ứng trước: chỉ đánh dấu "chờ nhận lại" — lúc ghi chưa cần biết người ta trả bằng gì (Vy duyệt 30/11/2026) */''}
                ${t.t==='chi'&&!laUng(t)&&!['muon','trano','tk'].includes(groupOf(t.c).id)?`<button class="chk-btn" style="margin-left:8px" onclick="ungTMP(${i})">Ứng trước</button>`:''}
                ${laUng(t)?`<div class="tag" style="margin-top:7px">Ứng trước · chờ nhận lại ${money(t.a)}</div><button class="chk-btn" onclick="boUngTMP(${i})">không phải ứng trước</button>`:''}
@@ -4892,7 +4986,7 @@ function vImport(){
                ${khoiChonNg(t,i)}
                ${mtTick(i,t,t.mt)}
                ${khoiHoanP(t,i)}
-               ${(()=>{const g=t.c?groupOf(t.c).id:'';const cho=g==='muon'&&t.t==='chi'&&!laUng(t), vay=g==='divay'&&t.t==='thu';
+               ${(()=>{const g=t.c?groupOf(t.c).id:'';const cho=g==='muon'&&t.t==='chi'&&!laUng(t), vay=g==='divay'&&t.t==='thu'&&!t.qn;
                  return cho||vay?`<div class="rev-han"><div class="cat-meta" style="margin:8px 0 5px"><span>${cho?'Dự kiến thu lại ngày':'Dự kiến trả ngày'}</span></div>
                    ${dtInput('phan-'+i,t.han||'','toi','placeholder="dd/mm/yy · để trống nếu chưa biết" onchange="setHanP('+i+',this.value)"')}</div>`:'';})()}`}
           ${(()=>{const sf=suggestFixed(t);return sf?`<div class="ask" style="margin-top:8px">
@@ -5148,7 +5242,7 @@ function vList(){
         ? `<button class="chk ${picked?'on':''}" style="flex:none;margin-right:10px" aria-label="Chọn" onclick="event.stopPropagation();toggleSel('${t.id}')">${picked?'✓':''}</button>`
         : `<span class="spine" style="background:${gcA(col)}"></span>`}
       <div class="tx-body"><div class="tx-n">${esc(t.n)}</div>
-        <div class="tx-m">${meta}${(t.t==='chi'||t.t==='thu')?' · <span style="color:var(--ink-2)">'+esc(labelOf(t.c))+(t.c==='gd_sn'&&t.ai?' '+esc(t.ai):'')+'</span>':''}${nhanTT(t)}${tagDc(t)}${tagSpl(t)}${laUng(t)?tagUng(t):''}</div>
+        <div class="tx-m">${meta}${(t.t==='chi'||t.t==='thu')?' · <span style="color:var(--ink-2)">'+esc(t.qn?quyNhan(t):labelOf(t.c))+(t.c==='gd_sn'&&t.ai?' '+esc(t.ai):'')+'</span>':''}${nhanTT(t)}${tagDc(t)}${tagSpl(t)}${laUng(t)?tagUng(t):''}</div>
         ${laNhanUng(t)?tagUng(t):''}
         ${t.xoa&&t.xoaTu?`<div class="ho-ghi" style="color:var(--ink-3)">không nhận lại khoản ứng ${txById()[t.xoaTu]?ddmm(txById()[t.xoaTu].d):''} · số dư không đổi</div>`:''}
         ${hoanGoc(t)?`<div class="ho-ghi">hoàn cho "${esc(hoanGoc(t).n)}" · ${ddmm(hoanGoc(t).d)}</div>`:''}
@@ -5227,7 +5321,8 @@ function datMT(id,v){const t=DB.txns.find(x=>String(x.id)===id); if(!t)return;
    Chỉ cho dòng Thu khác. Gợi ý: khoản chi trong 60 ngày trước, số tiền không nhỏ hơn khoản hoàn,
    bỏ cho mượn / trả nợ / tiết kiệm. Gõ chữ vào ô tìm thì tìm theo nội dung trong cả sổ. */
 let hoanQ='';
-const coHoan=t=>t.t==='thu'&&groupOf(t.c).id==='tkhac';
+/* chỉ khoản đúng nhóm Hoàn tiền, hoặc đã gắn khoản hoàn từ trước — Thu khác nói chung thì không hỏi (Vy 20/12/2026) */
+const coHoan=t=>t.t==='thu'&&groupOf(t.c).id==='tkhac'&&(t.c==='tkhac_hoan'||!!t.hoan);
 /* ---- Gắn khoản Hoàn tiền NGAY LÚC NHẬP — bắt buộc (Vy duyệt 27/11/2026) ----
    Dòng Thu khác › Hoàn tiền phải chọn khoản chi gốc trước khi lưu: khoản chi CÙNG LẦN NHẬP (hoàn trong
    ngày, khoản gốc chưa vào sổ) đứng trước, rồi khoản đã có trong sổ 60 ngày gần đây, hoặc "Không thuộc
@@ -5674,6 +5769,7 @@ function vInfo(){
    ['Tiết kiệm tự bù trừ','mỗi tháng đã chốt sổ: Tiết kiệm đạt = số nhỏ hơn của (đã chuyển, kế hoạch tháng đó). Lúc chốt, số chuyển trả trước phần góp mục tiêu còn phải giữ, phần còn lại mới là Tiết kiệm. Chuyển nhiều hơn kế hoạch thì phần dư bù tháng thiếu CŨ NHẤT trước. Ví dụ: kế hoạch 1.000.000 / 1.000.000 / 500.000, chuyển 0 / 300.000 / 2.000.000 → tháng thứ ba đủ 500.000, dư 1.500.000 bù tháng đầu 1.000.000 rồi tháng thứ hai 500.000 → đạt 1.000.000 / 800.000 / 500.000, còn thiếu 200.000.'],
    ['Tiết kiệm khả dụng','số dư tiết kiệm trừ phần hạn mức tồn các nhóm đang giữ chỗ.'],
    ['Chống trùng khi nhập','trùng nếu cùng ngày, cùng số tiền và cùng mã đối tác hoặc cùng nội dung gốc, VÀ không khác giờ, không khác số dư sau giao dịch. Hai lần chuyển cùng người, cùng số tiền nhưng khác giờ là hai khoản, ghi đủ cả hai. Cùng ngày, cùng số tiền, cùng nguồn và cùng số dư thì là một khoản dù mã đối tác khác. Đổi tên sau đó vẫn nhận ra vì app giữ nội dung gốc từ ngân hàng.'],
+   ['Tiền quỹ phòng lúc nhập','khoản tiền vào là tiền thu hộ quỹ thì Vy bấm "tiền quỹ phòng" rồi chọn người góp: tiền quỹ đang giữ tăng lên, không tính vào Thu nhập. Khoản tiền ra là trả lại tiền quỹ thì chọn người nhận: tiền quỹ đang giữ giảm đi, không tính vào Thực chi. Ví dụ: đang giữ 1.200.000, thu hộ 400.000 rồi trả lại 200.000 → còn giữ 1.400.000. Số dư từng nguồn không đổi vì tiền đã vào, ra đúng như ngân hàng báo.'],
    ['Tiền quỹ PCN','tiền góp quỹ Vy đang giữ hộ được ghi như một khoản phải trả cho quỹ: nhận góp là tiền vào nhưng không phải của Vy. Tiền quỹ để ở ZaloPay. Dải cảnh báo đầu Tổng quan: Số dư hiện tại − Quỹ chưa chuyển = Số dư thực tế, trong đó quỹ chưa chuyển = đang giữ hộ − số dư ZaloPay. Ví dụ: 500.000 − 1.200.000 = −700.000; chuyển 200.000 sang ZaloPay thì còn 300.000 − 1.000.000 = −700.000. Chuyển sang ZaloPay không phải chi. Phòng tiêu tiền quỹ (Ghi chi từ quỹ) thì tiền quỹ và nguồn trả cùng giảm, không vào Thực chi hay hạn mức của Vy. Số tiền còn lại được dùng để chi KHÔNG trừ phần quỹ chưa chuyển, Vy tự cân đối. Góp trước ngày bắt đầu theo dõi ghi không cần ngày.'],
    ['★ Thành tựu','chỉ để ghi nhận: khoản Vy đánh ★ hiện ở thẻ Thành tựu trong tab Mục tiêu và VẪN tính vào hạn mức nhóm như thường.'],
    ['★ Không tính vào hạn mức nhóm','ô riêng, chỉ có ở khoản ★, dành cho khoản lớn bất thường: không làm nhóm vượt, không bị khấu trừ sang tháng sau, không ăn vào nhịp tiêu hay số còn được chi. Tiền vẫn ra thật nên vẫn ở (3) Thực chi (dòng "★ Ngoài hạn mức"), Cơ cấu chi tiêu và số dư. Ví dụ: Gia đình hạn mức 500.000, chi thường 800.000 cộng 2.000.000 ★ tích ô này → nhóm vượt 300.000, không phải 2.300.000. Không áp cho Tiết kiệm, Cho mượn, Trả nợ. Khoản ★ ghi trước bản này đã được tích sẵn để số không đổi.'],
@@ -5927,7 +6023,7 @@ function duDaLuu(t){
 function tachDu(t,du,cach){
   const sg=t.sg||maSg('du'), a=Object.assign({},t,{a:t.a-du,sg});
   const b={d:t.d,a:du,n:t.n+(cach==='doi'?' · nhờ rút tiền mặt':' · phần dư'),sg};
-  if(t.id)b.id=Date.now()+Math.random();
+  if(t.id)b.id=idMoi();
   if(t.tm)b.tm=t.tm; if(t.b)b.b=t.b; if(t.n0)b.n0=t.n0;
   if(cach==='doi'){b.t='mv';b.s='tm';b.s2=t.s||'bidv';b.doi=1;}
   else{b.t='thu';b.s=t.s||'bidv';b.c='tkhac';}
@@ -5959,7 +6055,7 @@ function duTachL(){
 }
 /* các nút chọn người cho một dòng đang xem lại ở tab Nhập (Vy duyệt phác thảo 17/10/2026) */
 function khoiChonNg(t,i){
-  const l=loaiNg(t); if(!l)return '';
+  const l=t.qn?null:loaiNg(t); if(!l)return '';
   if(t.ng===undefined)t.ng=doanNguoi(t,l.kind);
   const ds=nguoiNo().filter(p=>p.kind===l.kind&&(!p.done||p.khoa===t.ng));
   if(!ds.length&&!l.moi)return '';
@@ -6071,7 +6167,7 @@ function payDebt(){
   const s=(document.getElementById('nf-src')||{dataset:{}}).dataset.v||'bidv';
   const ngay=dtRead(nfv('nf-d'),'qua');
   if(!ngay){nfLoi('Ngày chưa đúng — gõ dạng dd/mm/yy.');return;}
-  const o={id:Date.now()+Math.random(),d:ngay,a,
+  const o={id:idMoi(),d:ngay,a,
     t:d.kind==='cho'?'thu':'chi', c:d.kind==='cho'?'thuno':(d.mode==='gop'?'trano_gop':'trano_cn'),
     s, n:(d.kind==='cho'?'Thu về từ ':'Trả nợ ')+d.name, debt:d.id};
   hoiChot({them:[o]},()=>{nF=null; DB.txns.push(o); save(); flash('Đã ghi '+money(a)+'.','ok');});
@@ -6294,7 +6390,7 @@ function addManual(){
   if(!ngay){flash(ngay===''?'Chưa gõ ngày.':'Ngày chưa đúng — gõ dạng dd/mm/yy.','err');return;}
   const hEl=document.getElementById('mhan'), han=hEl?dtRead(hEl.value,'toi'):'';
   if(han===null){flash('Ngày hẹn chưa đúng — gõ dạng dd/mm/yy.','err');return;}
-  const o={id:Date.now()+Math.random(),d:ngay,
+  const o={id:idMoi(),d:ngay,
     a,t:type,n:n||(type==='mv'?'Chuyển tiền':type==='doi'?'Đổi tiền mặt':'Giao dịch'),s:document.getElementById('msrc').value};
   let themDu=null;   /* dòng Thu khác cho phần nhận dư tiền ứng */
   if(type==='doi'){
@@ -6316,7 +6412,7 @@ function addManual(){
       if(c.du>0&&mNhap.ungDu!=='khac'){flash('Nhận '+money(a)+' nhiều hơn số còn chờ '+money(c.dung)+' — chọn "Thu khác" cho phần dư.','err');return;}
       o.ungDs=ds;
       if(c.du>0){o.a=c.dung; o.sg=maSg('s');
-        themDu={id:Date.now()+Math.random()+1,d:o.d,a:c.du,t:'thu',c:'tkhac',n:o.n,s:o.s,sg:o.sg};}}}
+        themDu={id:idMoi(),d:o.d,a:c.du,t:'thu',c:'tkhac',n:o.n,s:o.s,sg:o.sg};}}}
   if(mNhap.mt&&mtDs(o).some(g=>g.id===mNhap.mt))o.mt=mNhap.mt;
   const ngEl=document.getElementById('mng'), ng=ngEl?ngEl.value:'';
   const them=themDu?[o,themDu]:[o];
@@ -6328,6 +6424,7 @@ function addManual(){
 /* dựng sổ từ một bản sao lưu: dùng chung cho khôi phục và đồng bộ Google */
 function soTu(d){
   if((d.v||1)<16)d=migrate(d);
+  tachMaTrung(d.txns,d.spl);
   return Object.assign({},d,{txns:d.txns,debts:Array.isArray(d.debts)?d.debts:[],budgets:d.budgets||{},
     fixedItems:Array.isArray(d.fixedItems)?d.fixedItems:[],roll:d.roll||{},offsets:Array.isArray(d.offsets)?d.offsets:[],draws:Array.isArray(d.draws)?d.draws:[],income:d.income||0,rules:d.rules||{},
     opens:Object.assign({bidv:0,vi:0,tm:0,mb:0,zp:0},d.opens||{}),checks:d.checks||{},
@@ -6538,7 +6635,7 @@ function ungGanLuu(id){
   if(!c.du){t.ungDs=ds; delete t.ung; delete ungGan[id]; save(); flash('Đã gắn vào '+ds.length+' khoản ứng.','ok'); return;}
   /* dư → tách dòng đã lưu thành 2 dòng: nhận lại tiền ứng + Thu khác (giữ id dòng đầu) */
   const sg=t.sg||maSg('s');
-  const p1=Object.assign(splitDong(t,{code:'thuno_ung',a:c.dung},sg),{id:t.id,ungDs:ds}), p2=Object.assign(splitDong(t,{code:'tkhac',a:c.du},sg),{id:Date.now()+Math.random()});
+  const p1=Object.assign(splitDong(t,{code:'thuno_ung',a:c.dung},sg),{id:t.id,ungDs:ds}), p2=Object.assign(splitDong(t,{code:'tkhac',a:c.du},sg),{id:idMoi()});
   delete p1.ung; delete p2.ung; delete p2.ungDs;
   hoiChot({bo:[t],them:[p1,p2]},()=>{DB.txns=DB.txns.filter(x=>x!==t).concat([p1,p2]); delete ungGan[id]; save();
     flash('Đã gắn '+money(c.dung)+' vào '+ds.length+' khoản ứng, '+money(c.du)+' ghi là Thu khác.','ok');});
@@ -6591,8 +6688,8 @@ function ungCho(id){const x=txById()[id]; if(!x)return; const h=new Date(); h.se
 function ungBoLuu(id){
   const x=txById()[id], c=ungBoC[id]; if(!x||!c)return; const con=ungCon(x); if(con<=0)return;
   const d=iso(new Date()), sg=maSg('u'), n='Không nhận lại · '+x.n;
-  const r1={id:Date.now()+Math.random(),d,t:'thu',c:'thuno_ung',a:con,s:'tm',n,ungDs:[{id,a:con}],xoa:1,sg};
-  const r2={id:Date.now()+Math.random()+1,d,t:'chi',c,a:con,s:'tm',n,xoa:1,sg,xoaTu:id};
+  const r1={id:idMoi(),d,t:'thu',c:'thuno_ung',a:con,s:'tm',n,ungDs:[{id,a:con}],xoa:1,sg};
+  const r2={id:idMoi(),d,t:'chi',c,a:con,s:'tm',n,xoa:1,sg,xoaTu:id};
   hoiChot({bo:[],them:[r1,r2]},()=>{DB.txns=DB.txns.concat([r1,r2]); delete ungBoC[id]; delete open['ubo'+id];
     save(); flash('Đã ghi '+money(con)+' thành chi phí '+labelOf(c)+'. Số dư không đổi.','ok');});
 }
@@ -6623,7 +6720,7 @@ function ungTMLuu(id){
   const d=dtRead((document.getElementById('utm-d-'+id)||{}).value||'','qua');
   if(!a||a>con){flash('Số tiền phải lớn hơn 0 và không quá '+money(con)+'.','err');return;}
   if(!d){flash('Ngày chưa đúng — gõ dạng dd/mm/yy.','err');return;}
-  const r={id:Date.now()+Math.random(),d,t:'thu',c:'thuno_ung',a,s:'tm',n:'Nhận lại tiền mặt · '+x.n,ungDs:[{id,a}]};
+  const r={id:idMoi(),d,t:'thu',c:'thuno_ung',a,s:'tm',n:'Nhận lại tiền mặt · '+x.n,ungDs:[{id,a}]};
   hoiChot({bo:[],them:[r]},()=>{DB.txns=DB.txns.concat([r]); save();
     flash('Đã ghi nhận lại '+money(a)+' tiền mặt'+(con-a?', còn chờ '+money(con-a)+'.':' — khoản ứng đã nhận đủ.'),'ok');});
 }
@@ -6680,7 +6777,7 @@ function splTach(id,k){
   const t=DB.txns.find(x=>String(x.id)===id), hd=splDS().find(x=>x.k===k);
   if(!t||!hd||hd.tra||hd.tong!==t.a)return;
   const sg=maSg('s');
-  const parts=hd.mon.map(m=>{const o=Object.assign(splitDong(t,{code:m.c||'',a:m.a},sg),{id:Date.now()+Math.random(),n:m.n,spl:hd.k});
+  const parts=hd.mon.map(m=>{const o=Object.assign(splitDong(t,{code:m.c||'',a:m.a},sg),{id:idMoi(),n:m.n,spl:hd.k});
     if(!m.c)delete o.c; if(m.gop)o.gop=m.gop; return o;});
   hoiChot({bo:[t],them:parts},()=>{
     DB.txns=DB.txns.filter(x=>x!==t).concat(parts);

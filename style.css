@@ -1452,3 +1452,10 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 .gg-ban{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border-top:1px solid var(--line-2);font-size:13px}
 .gg-ban small{display:block;font-size:11.5px;color:var(--ink-3)}
 .gg-ban .chk-btn{min-height:44px;padding:0 4px}
+
+/* Tiền quỹ phòng (phác thảo 40): cùng kiểu chữ với nút "chọn nhóm", màu tím = tiền không phải của Vy */
+.qp-hang{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.qp-hang .pill{min-height:36px;padding:7px 12px;text-align:left;font-family:inherit;transition:box-shadow .25s ease}
+.qp-hang span.pill{display:inline-flex;align-items:center}
+.pill.quy{background:var(--vibg);color:var(--vitx)}
+.pill.quy.on{box-shadow:inset 0 0 0 1.5px var(--vitx)}

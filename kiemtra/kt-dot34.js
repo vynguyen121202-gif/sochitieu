@@ -1,0 +1,44 @@
+/* Đợt 34 (v=75): một nút Thêm mục tiêu / khoản chi. Cần đủ trong tháng này → khoản chi biết trước, tháng sau trở đi → mục tiêu. Tên và số đều GIẢ. */
+const {E,dat}=require('./nap-app.js')({hom:'2026-12-20'});
+let loi=0;
+const ok=(dk,t,them)=>{if(dk)console.log('  ✓ '+t);else{loi++;console.log('  ✗ '+t+(them?'\n      → '+them:''));}};
+const eq=(a,b,t)=>ok(JSON.stringify(a)===JSON.stringify(b),t,'được '+JSON.stringify(a)+', cần '+JSON.stringify(b));
+const D='new Date(2026,11,1)', L=Date.parse('2026-12-17T21:00:00'), NAY=Date.parse('2026-12-20T10:00:00'), chu=s=>s.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+let n=0; const t=(d,k,a,c,ten,o)=>Object.assign({id:L-9e5+(++n),d,t:k,a,c,s:'bidv',n:ten},o||{}), sau=(a,c,ten,o)=>t('2026-12-20','chi',a,c,ten,Object.assign({id:NAY+60000+(++n)},o||{}));
+const nap=(o,c)=>dat(Object.assign({v:16,batDau:'2026-12-01',opens:{bidv:3000000},budgets:{},rules:{},opts:{},offsets:[],draws:[],
+  txns:[t('2026-12-07','thu',5000000,'luong','Lương'),t('2026-12-11','chi',250000,'gd_cuoi','Mừng cưới Lan')],debts:[],fixedItems:[],goals:[],bm:{'2026-12':{an:2000000,gd:300000,tk:700000}},
+  nsChot:{'2026-12':Object.assign({luc:L,lh:2300000,gop:{mt:{},tong:0},tk:700000,uoc:{},ht:[],dc:[]},c||{})}},o||{}),new Date(2026,11,1));
+const go=(ten,a,han,c)=>{[['gn',ten],['ga',a],['gd',han],['gc',c||'']].forEach(([i,v])=>E('document.getElementById("'+i+'").value='+JSON.stringify(v)));E('msg="";addGoal()');};
+const tk=()=>E('(q=>[q.dcCon,q.B,q.conTien])(thanhKhoan('+D+'))'), dem=()=>E('[DB.goals.length,DB.nsChot["2026-12"].dc.length]'), khung=()=>chu(E('khungNS('+D+',nsDocNhap('+D+'),"doc")'));
+console.log('1 · Tự nhận diện');
+eq(E('["2026-12","2027-01","2028-03",""].map(h=>loaiThem(h,"2026-12"))'),['dc','mt','mt','mt'],'tháng này: chi biết trước · tháng sau, năm sau, không ghi: mục tiêu');
+ok(/giữ riêng 300\.000 trong tháng 12/.test(chu(E('themTxt(300000,"2026-12","2026-12")')))&&/góp trong 3 tháng, mỗi tháng khoảng 300\.000/.test(chu(E('themTxt(900000,"2027-02","2026-12")'))),'câu nhận diện ghi đúng loại và số');
+nap(); const a=tk(); go('Cưới Mai','400.000','2026-12','gd_cuoi'); const b=tk();
+eq([dem(),b],[[0,1],[400000,300000,a[2]]],'thêm 400.000 trong tháng: giữ riêng 400.000, Tiết kiệm 700.000 → 300.000, số được chi không đổi');
+eq(E('psDs('+D+').map(x=>[x.nhom,x.ten,x.a])'),[['Khoản chi biết trước','Thêm "Cưới Mai"',-400000]],'nằm ở Phát sinh sau khi chốt'); let k=khung(); ok(!/Cưới Mai.*Còn lại sau khoản góp/.test(k)&&/lúc chốt là 2\.700\.000, đang dùng 700\.000/.test(k),'khung đã chốt giữ nguyên (số lúc chốt và số tính lại đều như trước khi thêm)',k);
+E('cursor='+D); ok(/Cưới Mai/.test(E('khoiDcMT()')),'hiện ở tab Mục tiêu, mục Khoản chi biết trước');
+go('Máy ảnh','900.000','2027-02'); eq([dem(),tk()],[[1,1],b],'hạn tháng 2: vào mục tiêu, tháng này chưa trừ');
+nap(); go('Cưới Mai','400.000','2026-12'); eq(dem(),[0,0],'phủ định: khoản trong tháng mà chưa chọn hạng mục thì không lưu'); go('Cưới Mai','400.000','2026-11','gd_cuoi'); eq(dem(),[0,0],'phủ định: tháng đã qua thì không lưu');
+nap({chot:{'2026-12':{}}}); go('Cưới Mai','400.000','2026-12','gd_cuoi'); eq(dem(),[0,0],'phủ định: tháng đã chốt sổ thì không thêm được');
+console.log('2 · Giao dịch khớp khoản thêm giữa tháng');
+nap(); go('Cưới Mai','400.000','2026-12','gd_cuoi'); eq(E('dcPhan('+D+').dung'),[0],'Mừng cưới 250.000 ghi trước đó không bị tính vào');
+const v0=E('spentOf("gd",'+D+')-avail("gd",'+D+')'), tx=sau(400000,'gd_cuoi','Mừng cưới Mai'); E('DB.txns.push('+JSON.stringify(tx)+');save()');
+eq([E('dcPhan('+D+').dung'),E('spentOf("gd",'+D+')-avail("gd",'+D+')'),tk()[2]],[[400000],v0,a[2]],'khoản ghi sau đó tính vào: không ăn hạn mức, số được chi không đổi');
+nap(); go('Cưới Mai','400.000','2026-12','gd_cuoi'); E('dcXong("2026-12",DB.nsChot["2026-12"].dc[0].id)'); eq([E('psTong('+D+')'),tk()[0],tk()[2],/là 2\.700\.000, đang dùng 700\.000/.test(khung())],[0,0,a[2],true],'không chi nữa: phát sinh về 0');
+nap(); go('Cưới Mai','400.000','2026-12','gd_cuoi'); E('lapLaiNS()'); eq(E('[NS.dc.length,NS.dc[0].a,NS.dc[0].sau===undefined,nsSo('+D+').dc]'),[1,400000,true,400000],'lập lại ngân sách: khoản này vào Góp trước'); E('NS=null');
+console.log('3 · Phần Vy góp quỹ phòng');
+const Q={debts:[{id:'q1',name:'Lan',nguoi:'Lan',kind:'no',mode:'quy',principal:500000,start:''}],quyHen:'2026-12-30'}, g={id:'g'+(NAY-3600000),name:'Góp quỹ phòng',target:300000,due:'2026-12',c:''};
+nap(Object.assign({goals:[g]},Q)); const q0=tk(); E('save()'); eq([dem(),tk()[0],E('DB.nsChot["2026-12"].dc[0].ma')],[[0,1],300000,'gd'],'mục tiêu đã thêm từ bản cũ, hạn trong tháng: tự chuyển sang chi biết trước');
+E('save();save()'); eq(dem(),[0,1],'lưu nhiều lần không nhân đôi'); const q1=tk();
+E('DB.txns.push('+JSON.stringify(sau(120000,'gd_qua','Quà'))+');save()'); eq(E('dcPhan('+D+').dung'),[0],'phủ định: khoản Gia đình khác không ăn vào phần góp quỹ'); E('DB.txns.pop();save()');
+E('document.getElementById("qc-a").value="800.000";document.getElementById("qc-d").value="20/12/26";document.getElementById("qc-s").value="bidv";quyCkLuu()');
+eq([E('quyChua()'),tk()[0],tk()[2],E('quyGiu()')],[0,0,q1[2],800000],'chuyển 800.000 = 500.000 giữ hộ + 300.000 Vy góp: số được chi không đổi');
+nap(Object.assign({goals:[g]},Q)); E('DB.txns.push('+JSON.stringify(Object.assign(sau(800000,'','CK quy',{s2:'zp'}),{t:'mv'}))+');save()'); eq(tk()[2],q1[2],'nhập từ ảnh một khoản 800.000: không trừ hai lần'); ok(E('alerts().some(x=>x.k==="quyDu")'),'có nhắc ghi phần Vy góp'); E('quyVyLuu()'); eq([E('quyChua()'),tk()[2],E('alerts().some(x=>x.k==="quyDu")')],[0,q1[2],false],'bấm ghi: đủ, hết nhắc');
+const giu=(o,c,ten)=>{nap(Object.assign({},Q,o),c); E('save()'); eq(dem(),[1,0],ten);};
+giu({goals:[Object.assign({},g,{due:'2027-02'})]},0,'phủ định: hạn nhiều tháng thì vẫn là mục tiêu'); giu({goals:[Object.assign({},g,{name:'Máy ảnh'})]},0,'phủ định: chưa có hạng mục thì để nguyên mục tiêu');
+giu({goals:[Object.assign({},g,{id:'g'+Date.parse('2026-10-05T10:00:00')})]},0,'phủ định: mục tiêu tạo từ tháng trước, góp nhiều tháng thì để nguyên'); giu({goals:[g]},{gop:{mt:{[g.id]:300000},tong:300000}},'phủ định: đã nằm trong bản chốt thì để nguyên');
+console.log('4 · Hộp Góp trước: một nút');
+nap({nsChot:{}}); E("NS=nsKhoiTao("+D+");nsMo('gop');nsThem('moi');nsThem('moi')"); E('Object.assign(nsG.moi[0],{ten:"Cưới Mai",tg:400000,han:"2026-12",c:"gd_cuoi"});Object.assign(nsG.moi[1],{ten:"Máy ảnh",tg:900000,han:"2027-02",a:300000})');
+eq(E('(s=>[s.mt,s.dc,s.nMT,s.nDC,s.sai])(nsGopSo())'),[300000,400000,1,1,0],'tổng: mục tiêu 300.000, chi biết trước 400.000'); E('nsG.moi[0].c=""'); eq(E('nsGopSo().sai'),1,'phủ định: khoản trong tháng chưa chọn hạng mục thì báo lỗi'); E('nsG.moi[0].c="gd_cuoi";nsGopLuu()');
+eq(E('[DB.goals.map(g=>[g.name,g.target]),NS.dc.map(x=>[x.ten,x.ma,x.a]),Object.values(NS.gop)]'),[[['Máy ảnh',900000]],[['Cưới Mai','gd_cuoi',400000]],[300000]],'bấm Xong: mỗi khoản vào đúng loại');
+process.exit(loi?1:0);

@@ -98,7 +98,7 @@ ok(['Quỹ dự phòng','Học tiếng','Mua máy ảnh'].every(t=>h.includes(t)
 ok(!h.includes('ns-loai')&&!h.includes('Chọn mục tiêu'),'KHÔNG còn hai tab "Mục tiêu / Khoản chi biết trước", không còn "Chọn mục tiêu"');
 ok(h.includes('Chia đều tới hạn '+M(1000000))&&h.includes('Góp đủ '+M(2000000)),'Học tiếng (hạn 01/2027): Chia đều tới hạn 2.000.000 ÷ 2 tháng = 1.000.000 · Góp đủ 2.000.000 — thấy ngay, không cần chọn');
 eq((h.match(/Chia đều tới hạn/g)||[]).length,1,'mục tiêu không ghi hạn (Quỹ dự phòng, Mua máy ảnh) KHÔNG có nút chia đều');
-ok(h.includes('+ Thêm mục tiêu')&&h.includes('+ Thêm khoản chi biết trước'),'có nút "+ Thêm mục tiêu" và "+ Thêm khoản chi biết trước"');
+ok((h.match(/class="ns-them"/g)||[]).length===1&&h.includes('+ Thêm mục tiêu / khoản chi'),'một nút chung "+ Thêm mục tiêu / khoản chi"');
 eq((h.match(/Thuộc hạng mục/g)||[]).length,2,'hai mục tiêu chưa có hạng mục có ô "Thuộc hạng mục"; Quỹ dự phòng thì không');
 ok(h.includes('Xong · tháng này không góp'),'chưa gõ gì: nút "Xong · tháng này không góp"');
 

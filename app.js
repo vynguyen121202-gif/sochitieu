@@ -4594,9 +4594,6 @@ function alerts(){
   const out=[], d=cursor;
   if(ym(d)===ym(new Date())){const t=psTong(d)-psGiu(d); if(t)out.push({cls:t>0?'psx':'red',t:'Phát sinh sau khi chốt <b>'+soDau(t)+'</b>'+(t>0?' · chưa phân bổ':''),k:'ps'});}
   {const g=gopNhac(d); if(g)out.push(Object.assign(g,{xo:'gopNhac',nd:khoiGopNhac(d)}));}
-  {const a=quyBuCan(d); if(a)out.push({cls:'amber',k:'quyBu',xo:'quyBu',t:'Xác nhận bù <b>'+money(a)+'</b> tiền quỹ phòng',nd:khoiQuyBu()});}
-  {const a=ym(d)===ym(new Date())?quyDu():0; if(a)out.push({cls:'amber',k:'quyDu',xo:'quyDu',t:'ZaloPay có <b>'+money(a)+'</b> phần Vy góp quỹ phòng chưa ghi',
-    nd:'<div class="sp"></div><div class="panel"><div class="tk-bang">'+ctS('Vy góp quỹ phòng',a)+'</div><div class="gn-cuoi"><button class="chk-btn" onclick="quyVyLuu()">Ghi phần Vy góp</button></div></div>'});}
   /* Tiết kiệm, Trả nợ, Cho mượn trả một lần đầu tháng nên không đo theo nhịp */
   const KHONGNHIP={tk:1,trano:1,muon:1};
   FLEX().forEach(g=>{
@@ -4812,9 +4809,9 @@ function quyBuThem(){
 function quyBuLuu(){const a=quyBuThem(); if(!a)return; save(); flash('Đã xác nhận bù '+money(a)+' tiền quỹ phòng · thành khoản chi biết trước.','ok');}
 function khoiQuyBu(){
   const d=new Date(), a=quyBuCan(d), q=quyNS(d), th='tháng '+(d.getMonth()+1);
-  return '<div class="sp"></div><div class="panel"><div class="tk-bang">'+ctS('Đang giữ, chưa chuyển',q.giu)+ctS('− Nhận trong '+th+(q.ra?' <small class="sm-c">đã trừ phần trả lại</small>':''),q.vao-q.ra)
+  return '<div class="tk-bang">'+ctS('Đang giữ, chưa chuyển',q.giu)+ctS('− Nhận trong '+th+(q.ra?' <small class="sm-c">đã trừ phần trả lại</small>':''),q.vao-q.ra)
     +(q.ck?ctS('+ Đã chuyển sang ZaloPay',q.ck):'')+ctS('<b>= Phải bù</b>',q.a)+(q.a!==a?ctS('Còn chưa xác nhận',a):'')
-    +'</div><div class="gn-cuoi"><button class="chk-btn" onclick="quyBuLuu()">Xác nhận bù '+money(a)+'</button></div></div>';
+    +'</div><div class="gn-cuoi"><button class="chk-btn" onclick="quyBuLuu()">Xác nhận bù '+money(a)+'</button></div>';
 }
 const quyHenTT=()=>!DB.quyHen?'chua':DB.quyHen<iso(new Date())?'qua':'co';
 function quyHenDong(){
@@ -4832,12 +4829,22 @@ function quyHenLuu(){
   const v=dtRead((document.getElementById('qh-d')||{}).value||'','toi'); if(v===null||(v&&v<iso(new Date())))return quyLoi('qh-loi','Ngày phải từ hôm nay trở đi, gõ dạng dd/mm/yy.');
   DB.quyHen=v||''; save(); flash(v?'Đã hẹn chuyển quỹ ngày '+ddmm(v)+'.':'Đã bỏ ngày hẹn chuyển quỹ.','ok');
 }
+/* Các dòng nhắc của quỹ phòng nằm ngay trong khối quỹ ở đầu Tổng quan (Vy 20/12/2026), không ở khung cảnh báo chung:
+   cần xác nhận bù · phần Vy góp chưa ghi (bấm thì xổ ra nút) · đã giữ riêng bao nhiêu cho quỹ. */
+function quyNhac(){
+  const d=new Date(), bu=quyBuCan(d), du=quyDu(), vy=quyVy().con-du, giu=dcBuCon(d);
+  const xo=(k,t,nd)=>'<button class="qh-dong qh-chua" data-tg="'+k+'" aria-expanded="'+!!open[k]+'" onclick="toggle(\''+k+'\')"><i>!</i><span>'+t+'</span><span class="xomui qh-mui" data-mui="'+k+'" data-a="▾" data-b="›">'+(open[k]?'▾':'›')+'</span></button>'
+    +'<div class="xow" data-xo="'+k+'" data-open="'+(open[k]?1:0)+'"><div class="qh-nd">'+nd+'</div></div>';
+  return (bu?xo('quyBu','Cần bù <b>'+money(bu)+'</b> · bấm để xác nhận',khoiQuyBu()):'')
+    +(du?xo('quyDu','Chưa ghi <b>'+money(du)+'</b> Vy góp quỹ · bấm để ghi','<div class="tk-bang">'+ctS('Vy góp, đã ở ZaloPay',du)+'</div><div class="gn-cuoi"><button class="chk-btn" onclick="quyVyLuu()">Ghi phần Vy góp</button></div>'):'')
+    +(giu||vy?'<button class="qh-dong qh-co" onclick="toggle(\'quy\')"><i>✓</i><span>Đã giữ: '+[giu?'bù <b>'+money(giu)+'</b>':'',vy?'Vy góp <b>'+money(vy)+'</b>':''].filter(Boolean).join(' · ')+'</span></button>':'');
+}
 function khoiQuyBao(soDu){
-  const g=quyChua(); if(g<=0)return '';
+  const g=quyChua(), nh=quyNhac(); if(g<=0)return nh?'<div class="qn-dai">'+nh+'</div>':'';
   const cua=soDu-g, o=(t,v,c)=>'<span class="o"><small>'+t+'</small><b class="'+(c||'')+'">'+soAm(v)+'</b></span>';
   return '<div class="qn-dai"><button class="qn-bt" data-tg="quy" aria-expanded="'+(open.quy?'true':'false')+'" onclick="toggle(\'quy\')">'
     +o('Số dư hiện tại',soDu)+'<i>−</i>'+o('Quỹ chưa chuyển',g)+'<i>=</i>'+o('Số dư thực tế',cua,cua<0?'am':'duong')
-    +'<span class="xomui" data-mui="quy" data-a="▾" data-b="›">'+(open.quy?'▾':'›')+'</span></button>'+quyHenDong()
+    +'<span class="xomui" data-mui="quy" data-a="▾" data-b="›">'+(open.quy?'▾':'›')+'</span></button>'+quyHenDong()+nh
     +'<div class="xow" data-xo="quy" data-open="'+(open.quy?1:0)+'"><div class="qn-ct tk-bang">'+khoiQuy()+'</div></div></div>';
 }
 /* chi tiết quỹ phòng, theo chuẩn xổ nhiều cấp: Đã góp → người → từng lần · Đã chi từ quỹ · Đang ở ZaloPay · Chưa chuyển */
@@ -4855,7 +4862,7 @@ function khoiQuy(){
   const nguon=(id,mac)=>'<select id="'+id+'">'+SRC.filter(s=>s.id!=='mb').map(s=>'<option value="'+s.id+'"'+(s.id===mac?' selected':'')+'>'+s.n+'</option>').join('')+'</select>';
   /* phải chuyển khi đến hẹn gồm gì: nhận trong tháng chuyển thẳng · phải bù · phần Vy góp */
   {const nay=new Date(), th='tháng '+(nay.getMonth()+1), bu=Math.min(Math.max(0,chua),quyNS(nay).a), can=quyBuCan(nay);
-    if(ckTong>0&&quyTinh())h+=ct2('qnph','Phải chuyển khi đến hẹn',ckTong,ctS('Nhận '+th+', chuyển qua',Math.max(0,chua)-bu)+(bu?ctS('Phải bù, giữ từ trước '+th,bu):'')+(vy?ctS('Phần Vy góp',vy):''))
+    if(ckTong>0&&quyTinh())h+=ct2('qnph','Phải chuyển khi đến hẹn',ckTong,ctS('Nhận '+th+', chuyển qua',Math.max(0,chua)-bu)+(bu?ctS('Phải bù, giữ từ trước '+th+(!can?' <small class="sm-c">chi biết trước</small>':''),bu):'')+(vy?ctS('Phần Vy góp'+(quyVy().dc?' <small class="sm-c">chi biết trước</small>':''),vy):''))
       +(can?'<div class="gn-cuoi"><button class="chk-btn" onclick="quyBuLuu()">Xác nhận bù '+money(can)+'</button></div>':'');}
   if(chua>0)h+=khoiQuyHen(chua);
   h+=`<div class="qn-nut"><button class="chk-btn" onclick="toggle('quyGop')">+ Ghi tiền góp</button>${ckTong>0?`<button class="chk-btn" onclick="toggle('quyCk')">Chuyển vào ZaloPay</button>`:''}${giu>0?`<button class="chk-btn" onclick="toggle('quyBo')">Ghi chi từ quỹ</button>`:''}</div></div>

@@ -40,4 +40,8 @@ console.log('3 · Chữ hiện ra');
 mo(); ok(nhac(),'chưa chuyển: Tổng quan có nhắc'); mo([mv('2027-01-02',800000,'ga'),mv('2027-01-02',100000)]); ok(!nhac(),'trả đủ lời hẹn: hết nhắc');
 mo([mv('2027-01-02',800000,'ga')]); ok(/trả phần hẹn lúc chốt tháng 12/.test(chu(E('tab="goal";vGoal()'))),'tab Mục tiêu ghi khoản này trả phần hẹn lúc chốt tháng 12');
 mo(); E('pending=['+JSON.stringify(Object.assign(mv('2027-01-02',1000000,'ga'),{keep:true}))+']'); const truoc=E('DB.txns.length'), kq=chu(E('mtKq(0)')); ok(/Trả phần hẹn lúc chốt tháng 12: 800\.000 T1: 0 → 200\.000/.test(kq),'lúc nhập: xem trước đúng số sau khi lưu',kq); eq(E('DB.txns.length'),truoc,'xem trước không ghi gì vào sổ');
+console.log('4 · Quỹ dự phòng tự tính (v=82)');
+const ef=(them,o)=>{A.dat(Object.assign({v:16,batDau:'2026-12-01',opens:{},budgets:{},rules:{},opts:{},offsets:[],draws:[],debts:[],fixedItems:[],goals:[],bm:{},nsChot:{},chot:{},txns:[t('2026-12-03','chi',6500000,{c:'an_ngoai'}),t('2026-12-04','chi',1000000,{c:'trano_gop'})].concat(them||[])},o||{}),new Date(2027,0,1)); return E('[efAuto(),efTarget()]');};
+eq(ef([t('2026-12-05','chi',2000000,{c:'muon_ung'}),t('2026-12-06','chi',500000,{c:'trano_cn'}),t('2026-12-07','chi',300000,{c:'tk'})]),[22500000,22500000],'bỏ cho mượn, trả nợ cá nhân, tiết kiệm; giữ trả góp: 7.500.000 × 3');
+eq(ef(),[22500000,22500000],'phủ định: không có các khoản đó thì cùng một số'); eq(ef([],{efTarget:30000000})[1],30000000,'phủ định: Vy đặt tay thì giữ số đặt tay');
 process.exit(loi?1:0);

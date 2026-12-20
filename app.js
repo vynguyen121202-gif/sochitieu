@@ -1795,7 +1795,9 @@ function metrics(d){
 function emergencyFund(){
   if('ef' in _memo)return _memo.ef;
   const q=sum(DB.txns.filter(t=>t.t==='chi'&&groupOf(t.c).id==='tk'));
-  const chiCua=l=>sumChi(l)-sum(l.filter(t=>t.t==='chi'&&groupOf(t.c).id==='tk'));
+  /* chi phí sống: bỏ chuyển tiết kiệm, cho mượn và trả nợ cá nhân (Vy duyệt 20/12/2026); trả góp vẫn tính vì tháng nào cũng phải trả.
+     Ví dụ (số giả): chi 10.000.000, trong đó cho mượn 2.000.000, trả nợ bạn 500.000, trả góp 1.000.000 → chi phí sống 7.500.000. */
+  const chiCua=l=>sum(l.filter(t=>t.t==='chi'&&!['tk','muon'].includes(groupOf(t.c).id)&&(groupOf(t.c).id!=='trano'||t.c==='trano_gop')));
   const now=new Date(), months=[];
   for(let i=1;i<=6&&months.length<3;i++){
     const d=new Date(now.getFullYear(),now.getMonth()-i,1);
@@ -6250,7 +6252,7 @@ function vInfo(){
    ['Mục tiêu chạy song song','mỗi mục tiêu có mức cần mỗi tháng riêng: mục tiêu ghi hạn thì lấy phần còn thiếu chia số tháng còn lại, mục tiêu không ghi hạn thì lấy mốc 12 tháng. Tiền góp mỗi tháng chia cho các mục tiêu theo tỷ lệ mức cần, nên mục tiêu nào cũng nhích chứ không phải đợi mục tiêu trước đầy. Góp đến là tháng đạt đủ nếu giữ mức góp đang có; góp đến muộn hơn hạn mong muốn thì báo màu vàng.'],
    ['Khoản trả góp','tổng phải trả = số kỳ nhân tiền mỗi kỳ. Phí thu hộ = tổng phải trả − gốc. Kỳ kế tiếp = ngày kỳ đầu cộng số kỳ đã thanh toán.'],
    ['Tỷ lệ tiết kiệm','chi nhóm Tiết kiệm chia thu nhập. Mục tiêu từ 25% trở lên.'],
-   ['Quỹ dự phòng','cộng dồn mọi khoản đã ghi vào nhóm Tiết kiệm. Mục tiêu mặc định bằng 3 lần chi phí trung bình, lấy tối đa 3 tháng có ghi chép trong 6 tháng gần nhất và đã trừ phần tiết kiệm; chưa có tháng cũ nào thì tạm quy đổi tháng đang chạy theo số ngày đã qua. Vy đặt tay thì lấy số đặt tay.'],
+   ['Quỹ dự phòng','cộng dồn mọi khoản đã ghi vào nhóm Tiết kiệm. Mục tiêu mặc định bằng 3 lần chi phí trung bình, lấy tối đa 3 tháng có ghi chép trong 6 tháng gần nhất và không tính tiền chuyển tiết kiệm, tiền cho mượn, tiền trả nợ cá nhân (trả góp vẫn tính). Ví dụ một tháng: chi 10.000.000, trong đó cho mượn 2.000.000, trả nợ bạn 500.000 → chi phí sống 7.500.000; chưa có tháng cũ nào thì tạm quy đổi tháng đang chạy theo số ngày đã qua. Vy đặt tay thì lấy số đặt tay.'],
    ['Góp chưa đủ thì dồn sang tháng sau','tháng này góp được bao nhiêu thì ghi bấy nhiêu, phần còn lại tự cộng vào số còn thiếu ở bước Góp trước của tháng sau. Còn thiếu = số tiền mục tiêu − đã góp ở các tháng trước. Ví dụ: cần 6.000.000, hạn tháng 1, tháng 12 định góp 2.000.000 mà mới góp 1.500.000 → tháng 1 còn thiếu 4.500.000.'],
    ['Góp mục tiêu mỗi tháng','ba cách. Để trống thì app cộng phần còn thiếu của từng mục tiêu có ghi hạn chia cho số tháng còn lại; đặt tay một số chung thì lấy đúng số đó; đặt riêng cho từng mục tiêu thì tổng góp bằng tổng các mức riêng, và mức riêng đó cũng là mức cần mỗi tháng của mục tiêu. Khoản này trừ ngay sau chi phí cố định và nghĩa vụ nợ, trước khi chia hạn mức linh hoạt.'],
    ['Tiền nhàn rỗi','phần còn thừa sau khi trừ cố định, nợ, góp mục tiêu và chia hết hạn mức linh hoạt. Đây là hạn mức nhóm Tiết kiệm & đầu tư.'],

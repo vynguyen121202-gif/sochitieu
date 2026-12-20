@@ -53,4 +53,13 @@ console.log('5 · Xóa mục tiêu đang có trong bản ngân sách đã chốt
 nap({goals:[{id:'g1',name:'Học đàn',target:3000000,due:'',c:''},{id:'g2',name:'Du lịch',target:900000,due:'',c:''}]},{gop:{mt:{g1:1000000,g2:400000},tong:1400000}}); const m0=tien(); eq(E('gopConGiu('+D+')'),1400000,'còn đủ hai mục tiêu: giữ 1.400.000');
 E('delGoal("g2")'); eq([E('gopConGiu('+D+')'),tien()-m0],[1000000,400000],'xóa Du lịch: thôi giữ 400.000'); eq(E('gopNhacDs('+D+').reduce((s,x)=>s+x.con,0)'),E('gopConGiu('+D+')'),'kiểm chéo: các dòng hiện ra cộng bằng số đang giữ');
 ok(/Mục tiêu đã xóa 400\.000/.test(khung()),'khung đã chốt vẫn ghi số cũ, gọi đúng tên'); E('lapLaiNS()'); eq(E('NS.gop'),{g1:1000000},'lập lại: không mang theo mục tiêu đã xóa'); E('NS=null');
+console.log('6 · Chia vượt: hẹn thu bù và bớt khoản góp (phác thảo 43)');
+const vuot=()=>{nap({goals:[{id:'g1',name:'Học đàn',target:6000000,due:'2027-02',c:''}]},{gop:{mt:{g1:2000000},tong:2000000}},[t(1,'2026-12-19','chi',500000,'ht_khoa','Đợt 1',{mt:'g1'})]);
+  E('NS=nsKhoiTao('+D+',DB.nsChot["2026-12"]);delete DB.nsChot["2026-12"];NS.gx=NS.tx=NS.hx=1;NS.ht=[];NS.dc=[{id:"d9",ten:"Tiệc",ma:"gt",a:300000}];save()');};
+vuot(); const V=-E('nsSo('+D+').tk0'); ok(V>0,'đang chia vượt '+V); const kl=E('khungNS('+D+',NS,"lap")'); ok(kl.indexOf('Hẹn thu bù phần vượt')>0&&kl.indexOf('Hẹn thu bù phần vượt')<kl.indexOf('Bớt khoản góp'),'hai hàng: hẹn thu trước, bớt khoản góp sau');
+E("nsMo('ht',1)"); E('nsHopHT()'); eq(E('nsBot.map(r=>[r.ten,r.gop,r.da,r.max])'),[['Học đàn',2000000,500000,1500000],['Tiệc',300000,0,300000]],'không bớt được phần đã góp');
+E('nsBotGo(0,{value:"9.000.000"})'); eq(E('nsBot[0].a'),1500000,'gõ quá thì lấy tối đa'); E('nsBotGo(0,{value:"1.000.000"});nsBotGo(1,{value:"300.000"})'); eq(E('nsBuTong('+V+')'),1300000,'đã bù 1.300.000');
+E('nsHTGo(0,"a",{value:"100000"});nsHTGo(0,"d",{value:"28/12/26"});nsLuuHT()'); eq(E('[NS.gop.g1,NS.dc.length,NS.ht.length,nsSo('+D+').tk0]'),[1000000,0,0,-V+1300000],'lưu: Học đàn còn góp 1.000.000, bỏ Tiệc; bớt góp đã đủ nên không ghi hẹn thu thừa');
+vuot(); E("nsMo('ht')"); E('nsHopHT();nsBotGo(0,{value:"600.000"});nsHTGo(0,"a",{value:"400000"});nsHTGo(0,"d",{value:"28/12/26"});nsLuuHT()'); eq(E('[NS.gop.g1,NS.ht[0].a,nsSo('+D+').tk]'),[1400000,400000,-V+1000000],'dùng cả hai cách: bớt 600.000 + hẹn thu 400.000'); eq(E('DB.goals[0].target'),6000000,'phủ định: mục tiêu gốc không đổi'); E('NS=null');
+ok(!/Chi phí cố định/.test(E('hmDetail(groupOf("an"))')),'chi tiết nhóm không lặp lại Chi phí cố định');
 process.exit(loi?1:0);

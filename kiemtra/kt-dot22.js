@@ -95,7 +95,7 @@ E("nsHTGo(1,'d',{value:'10/12/26'})");
 ok(/Ngày hẹn phải từ hôm nay/.test(E('nsHTLoi(nsHT[1])')),'hẹn ngày đã qua (10/12) → báo');
 E("nsHTGo(1,'a',{value:'100000'})"); E("nsHTGo(1,'d',{value:'30/12/26'})");
 eq(E('nsHTTong()'),700000,'600.000 + 100.000 = 700.000 < 800.000');
-E('nsLuuHT()'); eq(E('NS.ht.length'),0,'chưa đủ bù → không lưu');
+E('nsLuuHT()'); ok(E('NS.ht.length')===2&&E('nsSo('+T12+').tk')===-100000,'v=72: chưa đủ bù vẫn lưu được, còn thiếu 100.000 nên chưa chốt được'); E('chotNS()'); ok(!!E('NS'),'phủ định: còn thiếu thì không chốt'); E("nsMo('ht')");
 E("nsHTGo(1,'a',{value:'300000'})");
 E('nsLuuHT()');
 eq(E('NS.ht.map(h=>[h.ten,h.a,h.d])'),[['Lan',600000,'2026-12-28'],['Minh',300000,'2026-12-30']],'lưu: Lan 600.000 hẹn 28/12 · Minh 300.000 hẹn 30/12');

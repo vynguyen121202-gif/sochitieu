@@ -1524,3 +1524,12 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 .c2-t i{display:inline-block}
 .kd-need,.ct-t,.ns-r small,.chn-o small,.chn-kq span,.kd-chip button,.kdt-bb small,.ps-qh small,.ct-r.sub>span{text-wrap:balance}
 .chn-kq span{min-width:0}
+/* ---- cân đối phần vượt (phác thảo 43, v=72) ---- */
+.cdv-tk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:4px 14px 6px}
+.cdv-tk>div{min-width:0;padding:7px 9px;border-radius:10px;background:var(--rowb)}
+.cdv-tk small{display:block;font-size:11px;color:var(--ink-3)}.cdv-tk b{font-size:14px;font-variant-numeric:tabular-nums}
+.cdv-tk .du{background:var(--okbg)}.cdv-tk .du b{color:var(--pos)}.cdv-tk .th{background:var(--warnbg)}.cdv-tk .th b{color:var(--warntx)}
+.cdv-g{margin-top:6px;font-size:11.5px;line-height:1.5;color:var(--ink-3)}.cdv-g:empty{display:none}.cdv-g b{color:var(--ink);font-weight:600}
+.ns-hma input:disabled{opacity:.45}
+.thr-dau>span:first-child,.thr-dau .fc-so{white-space:nowrap}
+@media(max-width:400px){.thr-dau .fc-so{font-size:13.5px}}

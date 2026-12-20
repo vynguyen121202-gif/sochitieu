@@ -472,7 +472,7 @@ console.log('\nL · Vượt hạn mức chưa bù thì trừ vào hạn mức th
   db.roll={an:1}; ctx.__set(db,T10);
   ok(ctx.__ci('an',new Date(2026,10,1))>=0,'nhóm bật cộng dồn: phần vượt KHÔNG bị trừ lần hai qua hạn mức tồn');
   ctx.__set(db,T9); const h=F.vHome();
-  ok(h.includes('Trừ vào hạn mức tháng 10')&&h.includes('Trừ vào tháng 10 tổng cộng')&&h.includes('−'+M(70000)),'Tổng kết tháng 9: dòng "Trừ vào hạn mức tháng 10" và tổng −70.000');
+  {const c=h.slice(h.indexOf("<b>Nhóm vượt hạn mức</b>")).replace(/<[^>]+>/g," ").replace(/\s+/g," "); ok(c.includes("Tổng phải trừ "+M(70000))&&c.includes("Trừ vào tháng 10 "),"Tổng kết tháng 9: khối Nhóm vượt ghi tổng phải trừ 70.000",c.slice(0,600));}
   ok(!/Chưa bù/.test(h)&&!/bị trừ tổng cộng/.test(h),'KHÔNG còn chữ "Chưa bù", KHÔNG còn "Tháng 10 bị trừ tổng cộng"');
   ctx.__set(db,T10); const h10=F.vHome();
   ok(!h10.includes('tr-bao')&&!/bị trừ vì tháng 9 vượt/.test(h10),'Tổng quan tháng 10 KHÔNG có khối báo trừ ở đầu trang');

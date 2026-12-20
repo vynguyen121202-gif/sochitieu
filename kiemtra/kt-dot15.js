@@ -45,7 +45,7 @@ let db=goc(); ctx.__set(db,T11);
 eq(E(`spentOf('gd',${D10})`),800000,'Gia đình tháng 10: đã chi của hạn mức = 800.000 (bỏ 2.000.000 ★)');
 eq(E(`noVuot('gd',${D11})`),300000,'vượt chuyển sang tháng 11 = 800.000 − 500.000 = 300.000');
 ok(E(`noVuot('gd',${D11})`)!==2300000,'KHÔNG phải 2.300.000');
-eq(E(`tongKet(${D10}).vuot`).map(x=>[x.g.id,x.chenh]),[['gd',300000]],'Tổng kết tháng 10: Gia đình vượt 300.000');
+eq(E(`nvDs(${D10})`).map(x=>[x.g.id,x.vuot]),[["gd",300000]],"Tổng kết tháng 10: Gia đình vượt 300.000");
 eq(E(`pace(${D10}).daChi`),800000,'nhịp tiêu: đã chi linh hoạt 800.000');
 eq(E(`pace(${D10}).bd.ttTong`),2000000,'rổ ★ Thành tựu 2.000.000');
 

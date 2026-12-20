@@ -2194,7 +2194,7 @@ function khoiCanhBao(al){
 function gopThang(d){
   const k=ym(d), n=(DB.nsChot||{})[k];
   if(n&&n.gop)return n.gop.tong||0;
-  if(k>=ym(new Date()))return goalMonthly();
+  if(k>=ym(new Date()))return goalMonthly(1);
   const mk='gopc'+k; if(mk in _memo)return _memo[mk];
   const het=new Date(d.getFullYear(),d.getMonth()+1,1).getTime(), goc=DB.goals, m0=_memo;
   DB.goals=(goc||[]).filter(g=>{const t=+String(g.id).replace(/\D/g,'').slice(0,13); return !(t>1e12)||t<het;});
@@ -2383,20 +2383,8 @@ function khoiDoiChieuLai(k){
 function vTongKet(sau){
   const s=tongKet(cursor);
   if(!s.thu&&!s.chi)return '';
-  const truoc=new Date(cursor.getFullYear(),cursor.getMonth()-1,1);
-  const t5=tongKet(truoc);
-  const thangTruoc=MONTH(truoc.getMonth()).toLowerCase();
-  const {gs,tongCan}=mucTieuThang(s.gop);
+  const {gs,tongCan}=mucTieuThang(s.gop,cursor);
   const no=noThang(cursor);
-  /* cờ so tháng trước — màu theo ý nghĩa: chi giảm là tốt, thu và để dành tăng là tốt */
-  const co=(a,b,tot,nho)=>{
-    if(!b)return `<div class="co" style="color:var(--ink-3)">${thangTruoc} chưa có số</div>`;
-    const p=Math.round((a-b)/b*100);
-    if(p===0)return `<div class="co" style="color:var(--ink-3)">bằng ${thangTruoc}</div>`;
-    const hay=tot?p>0:p<0;
-    return `<div class="co" style="color:${hay?'var(--pos)':'var(--amber)'}${nho?';font-size:11px':''}">${
-      p>0?'▲':'▼'} ${Math.abs(p)}% so ${thangTruoc}</div>`;
-  };
   const bao=(ten,duoc,ke)=>{
     if(!ke)return '';
     const du=duoc>=ke, k=duoc-ke;
@@ -2428,7 +2416,7 @@ function vTongKet(sau){
     <div class="panel">
     ${R('Đã chuyển trong '+MONTH(cursor.getMonth()).toLowerCase(),'<div class="src-m">'+(s.vaoTK?'phần còn dư cuối cùng':'chưa chuyển khoản nào')+'</div>',
       money(s.vaoTK),s.vaoTK<s.mucTieu?'var(--brick)':'var(--pos)')}
-    ${CON('1 · Góp mục tiêu tài chính<span style="font-size:11px;color:var(--ink-3)"> · trích trước · kế hoạch '+money(s.gopKH)+'</span>',money(s.gop))}`;
+    ${CON('1 · Góp mục tiêu tài chính<span style="font-size:11px;color:var(--ink-3)"> · trích trước · còn phải góp '+money(s.gopKH)+'</span>',money(s.gop))}`;
   gs.forEach(x=>{
     h+=`<div style="padding:11px 14px 11px 24px;border-bottom:1px solid var(--line-2);border-left:2px solid var(--tintbd)">
       <div class="cat-meta"><span style="color:var(--ink);font-size:13px;font-weight:500">${esc(x.g.name)}</span>
@@ -2440,7 +2428,7 @@ function vTongKet(sau){
         <span>${Math.round(x.pc)}%</span></div>
       <div class="cat-meta" style="margin-top:4px">
         <span>tháng này góp <b style="color:var(--ink)">${money(x.duoc)}</b> · cần ${money(x.can)}/tháng</span>
-        <span style="${x.tre?'color:var(--amber);font-weight:500':''}">${x.den?'góp đến '+x.den.slice(5)+'/'+x.den.slice(0,4):'chưa ước được'}</span></div>
+        <span style="${x.tre?'color:var(--amber);font-weight:500':''}">${x.den?'góp đến '+x.den.slice(5)+'/'+x.den.slice(0,4):x.thieu?'chưa ước được':'đã góp đủ'}</span></div>
       ${x.g.due?`<div class="cat-meta" style="margin-top:3px"><span>Vy mong đạt ${x.g.due.slice(5)}/${x.g.due.slice(0,4)}</span></div>`:''}
       <div style="margin-top:8px"><button class="chk-btn" onclick="suaMucGop('${x.g.id}')">Sửa mức góp</button>
         ${x.tre&&x.den&&!x.g.auto?`<button class="chk-btn" style="margin-left:16px" onclick="gianHan('${x.g.id}','${x.den}')">Giãn hạn đến ${x.den.slice(5)}/${x.den.slice(0,4)}</button>`:''}</div>
@@ -2448,36 +2436,41 @@ function vTongKet(sau){
   h+=CON('2 · Tiết kiệm riêng<span style="font-size:11px;color:var(--ink-3)"> · vàng, gửi tiết kiệm… — phần còn lại · hạn mức '+money(s.budTK)+'</span>',money(s.tkCon));
   s.subRows.forEach(r=>h+=CON('<span style="padding-left:12px">'+esc(r.n)+'</span><span style="font-size:11px;color:var(--ink-3)"> · tổng đã góp '+money(r.tong)+'</span>',money(r.phan)));
   h+=`</div>`;
-  if(tongCan>s.gopKH&&s.gopKH)h+=`<div class="sp"></div><div class="warn">${gs.length} mục tiêu cần tổng <b>${money(tongCan)}</b> mỗi tháng mới kịp hạn, đang góp ${money(s.gopKH)} — thiếu <b>${money(tongCan-s.gopKH)}</b>. Cần giãn hạn, hạ mục tiêu, hoặc tăng mức góp.</div>`;
+  if(!gopKeHoach(cursor)&&tongCan>s.gopKH&&s.gopKH)h+=`<div class="sp"></div><div class="warn">${gs.length} mục tiêu cần tổng <b>${money(tongCan)}</b> mỗi tháng mới kịp hạn, đang góp ${money(s.gopKH)} — thiếu <b>${money(tongCan-s.gopKH)}</b>. Cần giãn hạn, hạ mục tiêu, hoặc tăng mức góp.</div>`;
 
   }
 
   /* --- nợ (Vy 27/11/2026): hai ô bấm để xổ riêng, số tính tới hết tháng đang xem --- */
   h+=khoiNoTK(no);
 
-  /* --- nhóm vượt hạn mức --- */
-  if(s.vuot.length){
-    h+=`<h2 class="hl"><i style="background:${gcA('#C0766B')}"></i><b>Nhóm vượt hạn mức</b><em>${s.vuot.length} nhóm</em></h2>
-      <div class="panel">`;
-    /* vượt mà chưa bù thì trừ vào hạn mức tháng sau (Vy 11/10): mỗi nhóm một dòng, không ghi lại số */
-    const sau=new Date(cursor.getFullYear(),cursor.getMonth()+1,1), thSau=sau.getMonth()+1;
-    const truSau=FLEX().reduce((t,g)=>t+noVuot(g.id,sau),0);
-    s.vuot.forEach(x=>{const qpc=Math.round(x.pc*100), trong=100/x.pc;
-      h+=`<div style="padding:12px 14px;border-bottom:1px solid var(--line-2)">
-        <div class="cat-meta"><span style="color:var(--ink);font-size:13.5px;font-weight:500">${esc(x.g.sn||x.g.n)}</span>
-          <span style="font-size:10.5px;padding:2px 8px;border-radius:20px;font-weight:600;
-            background:var(--errbg);color:var(--errtx)">${qpc}% hạn mức</span></div>
-        <div class="track" style="height:7px;margin-top:8px;display:flex">
-          <i style="width:${trong}%;background:${gcA(x.g.c)};opacity:.55"></i>
-          <i style="width:${100-trong}%;background:var(--brick)"></i></div>
-        <div class="cat-meta" style="margin-top:6px"><span>${money(x.v)} / ${money(x.b)}</span>
-          <span style="color:var(--brick);font-weight:600">quá ${money(x.chenh)}</span></div>
-        ${co(x.v,x.v5,false,1)}
-        ${noVuot(x.g.id,sau)?`<div class="tr-dong">Trừ vào hạn mức tháng ${thSau}</div>`:''}</div>`;});
-    if(truSau)h+=`<div class="tr-tong"><span>Trừ vào tháng ${thSau} tổng cộng</span><b>−${money(truSau)}</b></div>`;
-    h+=`</div>`;
-  }
-  return h;
+  return h+khoiNhomVuot(cursor);
+}
+/* ---- Nhóm vượt hạn mức ở Tổng kết tháng (Vy duyệt phác thảo 44, 20/12/2026) ----
+   Mọi nhóm còn phải trừ sang tháng sau, kể cả nhóm hạn mức dùng được bằng 0 và nhóm không vượt mới mà còn dồn từ trước.
+   Phải trừ = vượt tháng này + còn dồn từ trước = noVuot(tháng sau). Tách: trừ vào tháng sau (truVuot) và dồn sang các tháng sau nữa.
+   Lịch: tháng sau đúng truVuot, các tháng sau nữa theo DB.traDan; chưa chọn số kỳ thì lấy mức của tháng sau, ghi "ước tính". */
+function nvDs(d){
+  const s1=new Date(d.getFullYear(),d.getMonth()+1,1), k1=ym(s1);
+  return nsNhom().map(g=>{
+    const phai=noVuot(g.id,s1), don=noVuot(g.id,d)-truVuot(g.id,d), tru=truVuot(g.id,s1), p=(DB.traDan||{})[g.id], ky=p&&p.ky&&k1>=p.tu?p.ky:tru;
+    return {g,phai,don,vuot:phai-don,chi:spentOf(g.id,d),hm:avail(g.id,d),tru,uoc:!(p&&p.ky&&k1>=p.tu),lich:!phai?[]:tru?[tru].concat(lichKy(phai-tru,ky)):[]};
+  }).filter(x=>x.phai>0).sort((a,b)=>b.phai-a.phai);
+}
+function khoiNhomVuot(d){
+  const ds=nvDs(d); if(!ds.length)return '';
+  const T=d.getMonth()+1, th=i=>'Tháng '+((d.getMonth()+1+i)%12+1), tong=f=>ds.reduce((s,x)=>s+f(x),0);
+  let h='<h2 class="hl"><i style="background:'+gcA('#C0766B')+'"></i><b>Nhóm vượt hạn mức</b><em>'+ds.length+' nhóm</em></h2><div class="panel"><div class="tk-bang">';
+  ds.forEach(x=>{const k='nv'+x.g.id;
+    h+=ctX(k,'',esc(x.g.sn||x.g.n),x.phai,x.vuot?'':'còn dồn từ trước',
+      (x.vuot?ct2(k+'v','Vượt tháng '+T,x.vuot,dongTen('Đã chi',x.chi)+dongTen('Hạn mức dùng được',x.hm)):'')
+      +(x.don?ctS('Còn dồn từ trước',x.don).replace('ct-r sub','ct-r sub nv-tr'):'')
+      +(x.lich.length?ct2(k+'l','Lịch trừ',x.phai,x.lich.map((a,i)=>dongTen(th(i),a)).join(''),(x.uoc?'ước tính · ':'')+x.lich.length+' tháng'):''));});
+  const gom=[]; ds.forEach(x=>x.lich.forEach((a,i)=>{gom[i]=(gom[i]||0)+a;}));
+  const don=tong(x=>x.phai-x.tru), treo=don-gom.slice(1).reduce((s,v)=>s+v,0);   /* tháng sau nhóm chưa có hạn mức thì chưa xếp được lịch */
+  h+='<div class="ct-r tot"><span class="ct-n"><span class="ct-t">Tổng phải trừ</span></span><b class="am">'+money(tong(x=>x.phai))+'</b></div>'
+    +ctR('','Trừ vào tháng '+(T%12+1),tong(x=>x.tru))
+    +(don?ctX('nvdon','','Dồn sang các tháng sau',don,'',gom.slice(1).map((a,i)=>dongTen(th(i+1),a)).join('')+(treo?dongTen('Chưa có hạn mức để trừ',treo):'')):'');
+  return h+'</div></div>';
 }
 /* giãn hạn một mục tiêu tới tháng mà đà góp hiện tại đạt được */
 function gianHan(id,den){
@@ -2510,41 +2503,42 @@ function tongKet(d){
   if(tkRut)sub['Rút ra từ tiền để dành']=(sub['Rút ra từ tiền để dành']||0)-tkRut;
   if(hen)sub['Hẹn chuyển lúc chốt sổ']=(sub['Hẹn chuyển lúc chốt sổ']||0)+hen;
   const vaoTK=Object.values(sub).reduce((s,v)=>s+v,0);
-  const gopKH=gopThang(d), budTK=bud('tk',d);
+  /* kế hoạch góp CÒN PHẢI CHUYỂN: đã trừ khoản Vy đánh dấu góp trong tháng, từng mục tiêu riêng (Vy duyệt 20/12/2026), cùng cách với chiaGop.
+     Ví dụ (số giả): kế hoạch 2.500.000, đã góp 1.500.000, Tiết kiệm 100.000 → còn phải chuyển 1.100.000. */
+  const gopKH=gopConGiu(d), budTK=bud('tk',d);
   const gop=Math.min(vaoTK,gopKH), tkCon=vaoTK-gop;
   /* chia tiểu mục theo đúng tỷ lệ phần còn lại, dòng cuối nhận phần dư cho khỏi lệch làm tròn */
   const ds=Object.entries(sub), ty=vaoTK?tkCon/vaoTK:0;
   let con=tkCon; const subRows=[];
   ds.forEach(([k,v],i)=>{const phan=i===ds.length-1?con:Math.round(v*ty);con-=phan;subRows.push({n:k,tong:v,phan});});
-  /* nhóm vượt hạn mức trong tháng đó, kèm số tháng trước để so */
-  const truoc=new Date(d.getFullYear(),d.getMonth()-1,1);
-  const vuot=FLEX().filter(g=>g.id!=='tk').map(g=>{
-    const b=avail(g.id,d), v=spentOf(g.id,d);
-    return {g,b,v,chenh:v-b,pc:b?v/b:0,v5:spentOf(g.id,truoc)};})
-    .filter(x=>x.b>0&&x.chenh>0).sort((a,b)=>b.chenh-a.chenh);
-  return _memo[mk]={thu,chi,vaoTK,sub,subRows,gopKH,budTK,gop,tkCon,vuot,
+  return _memo[mk]={thu,chi,vaoTK,sub,subRows,gopKH,budTK,gop,tkCon,
     mucTieu:budTK+gopKH,soGD:l.filter(t=>t.t==='chi').length};
 }
 /* Mục tiêu chạy song song: mỗi mục tiêu có mức cần mỗi tháng riêng, tiền góp chia theo
    tỷ lệ mức cần nên mục tiêu nào cũng nhích. Mục tiêu không ghi hạn (Quỹ dự phòng) thì
    lấy mốc 12 tháng để có mức cần mà so. */
-function mucTieuThang(gop){
+function mucTieuThang(gop,d){
+  /* tháng đã lập kế hoạch góp: đúng kế hoạch và đúng số đã góp của từng mục tiêu, như tab Mục tiêu (Vy duyệt 20/12/2026) */
+  const kh=d&&gopKeHoach(d), chia=kh?chiaGop(d).mt:null;
+  if(kh){const ds=goalList().filter(g=>kh[g.id]>0).map(g=>{const co=soMT(g).co;
+    return mtUoc({g,co,thieu:Math.max(0,(g.target||0)-co),can:kh[g.id],duoc:Math.max(0,gopTx(g.id,d))+(chia[g.id]||0)});});
+    return {gs:ds,tongCan:ds.reduce((s,x)=>s+x.can,0)};}
   const rieng=(DB.goalPlan||{}).mode==='each';
   const gs=goalProgress().filter(x=>x.thieu>0)
     /* Vy đặt mức riêng thì lấy đúng mức đó làm mức cần; không thì suy từ hạn mong muốn */
     .map(x=>({g:x.g,co:x.co,thieu:x.thieu,
       can:rieng?gopCua(x.g):(x.canMonth||Math.round(x.thieu/12))}));
   const tongCan=gs.reduce((s,x)=>s+x.can,0);
-  const hnay=iso(new Date());
-  gs.forEach(x=>{
-    x.duoc=tongCan?Math.round(gop*x.can/tongCan):0;
-    x.du=x.duoc>=x.can;
-    x.soThang=x.duoc>0?Math.ceil(x.thieu/x.duoc):null;
-    x.den=x.soThang?addMonths(hnay,x.soThang).slice(0,7):'';
-    x.tre=!!(x.g.due&&x.den&&x.den>x.g.due);
-    x.pc=x.g.target?Math.min(100,x.co/x.g.target*100):0;
-  });
+  gs.forEach(x=>{x.duoc=tongCan?Math.round(gop*x.can/tongCan):0; mtUoc(x);});
   return {gs,tongCan};
+}
+function mtUoc(x){
+  x.du=x.duoc>=x.can;
+  x.soThang=x.duoc>0?Math.ceil(x.thieu/x.duoc):null;
+  x.den=x.soThang?addMonths(iso(new Date()),x.soThang).slice(0,7):'';
+  x.tre=!!(x.g.due&&x.den&&x.den>x.g.due);
+  x.pc=x.g.target?Math.min(100,x.co/x.g.target*100):0;
+  return x;
 }
 /* thống kê khoản nợ và khoản đã cho vay của tháng */
 function noThang(d){
@@ -4171,7 +4165,7 @@ function nsHopVe(){
    Mục tiêu có hạng mục (g.c: mã nhóm hoặc mục; '' = Vy chọn "không thuộc"; chưa có khóa = chưa hỏi). */
 const nsThangToi=(han,d)=>han?Math.max(1,(+han.slice(0,4)-d.getFullYear())*12+(+han.slice(5,7)-1-d.getMonth())+1):0;
 function nsMTDs(){
-  const gp=goalProgress(), d=nsThang();
+  const gp=goalProgress().map(x=>Object.assign(x,{thieu:mtConThieu(x)})), d=nsThang();
   return gp.filter(x=>x.thieu>0).map(x=>({id:x.g.id,ten:x.g.name,con:x.thieu,han:x.g.due||'',thang:nsThangToi(x.g.due,d),
     c:x.g.c||'',hoi:!x.g.auto&&x.g.c===undefined}));
 }
@@ -5796,14 +5790,23 @@ function goalFill(){
 /* Góp mục tiêu mỗi tháng — MỘT con số duy nhất, hoặc Vy đặt tay hoặc app tự tính
    từ các mục tiêu có ghi hạn. Khoản này ưu tiên như chi phí cố định: trừ ngay từ
    đầu để biết còn được chi bao nhiêu, chứ không phải phần thừa cuối tháng. */
+/* Còn thiếu của một mục tiêu TÍNH TỪ ĐẦU tháng đang chạy (Vy 20/12/2026): số tiền mục tiêu − đã góp ở các tháng trước. Tháng trước góp
+   thiếu thì phần thiếu tự dồn sang tháng sau. Ví dụ (số giả): cần 6.000.000, hạn tháng 1; tháng 12 kế hoạch 2.000.000 mà mới góp 1.500.000
+   → tháng 1 còn thiếu 4.500.000. Quỹ dự phòng giữ cách tính cũ. */
+function mtConThieu(x){
+  if(x.g.auto)return x.thieu;
+  const nay=ym(new Date()), truoc=soMT(x.g).r.filter(m=>!m.sau&&m.k<nay).reduce((s,m)=>s+m.gop,0);
+  return Math.min(x.thieu,Math.max(0,(x.g.target||0)-truoc));
+}
 const gopCua=g=>Math.max(0,(g.auto?DB.efGop:g.gop)||0);   /* mức góp riêng của một mục tiêu */
-function goalMonthly(){
+/* nay=1: tháng đang chạy, phần còn thiếu đã trừ khoản góp các tháng trước */
+function goalMonthly(nay){
   const gp=DB.goalPlan||{};
   /* Vy đặt mức riêng cho từng mục tiêu thì tổng góp là tổng các mức đó */
   if(gp.mode==='each')return goalList().reduce((s,g)=>s+gopCua(g),0);
   if(gp.mode==='manual')return Math.max(0,gp.a||0);
   let t=0;
-  goalFill().forEach(x=>{ if(x.thieu&&x.g.due)t+=x.thieu/monthsTo(x.g.due); });
+  goalFill().forEach(x=>{ if(x.thieu&&x.g.due)t+=(nay?mtConThieu(x):x.thieu)/monthsTo(x.g.due); });
   return Math.round(t/1000)*1000;
 }
 /* đặt mức góp riêng cho một mục tiêu, tự chuyển sang chế độ góp riêng */
@@ -5940,12 +5943,13 @@ const kSau=(k,n)=>ym(new Date(+k.slice(0,4),+k.slice(5,7)-1+n,1));
 const daChotK=k=>!!(DB.chot||{})[k];
 /* tháng đã chốt sổ: số Vy hẹn / chuyển vào tiết kiệm (tongKet().vaoTK) trả trước cho phần góp mục tiêu còn
    phải giữ (Quỹ dự phòng… chưa có giao dịch), chia theo tỷ lệ phần còn giữ; phần còn lại là Tiết kiệm & Đầu tư. */
-function henChia(k){
-  const mk='hc'+k; if(mk in _memo)return _memo[mk];
-  const d=thangK(k), r={mt:{},tk:0};
-  if(!daChotK(k))return _memo[mk]=r;
+function henChia(k){return daChotK(k)?chiaGop(thangK(k)):{mt:{},tk:0};}
+/* cách chia dùng chung cho tab Mục tiêu và Tổng kết tháng; mục tiêu đã xóa và tiền quỹ phòng không nhận phần chia (như gopConGiu) */
+function chiaGop(d){
+  const mk='hc'+ym(d); if(mk in _memo)return _memo[mk];
+  const r={mt:{},tk:0}, nhan={}; goalList().forEach(g=>{if(!laMtQuy(g))nhan[g.id]=1;});
   const vao=tongKet(d).vaoTK, kh=gopKeHoach(d)||{};
-  const con={}; Object.keys(kh).forEach(id=>{const c=Math.max(0,(kh[id]||0)-gopTx(id,d)); if(c)con[id]=c;});
+  const con={}; Object.keys(kh).filter(id=>nhan[id]).forEach(id=>{const c=Math.max(0,(kh[id]||0)-gopTx(id,d)); if(c)con[id]=c;});
   const tongCon=Object.values(con).reduce((x,y)=>x+y,0), choMT=Math.min(vao,tongCon);
   let du=choMT; const ids=Object.keys(con);
   ids.forEach((id,i)=>{const p=i===ids.length-1?du:Math.round(choMT*con[id]/tongCon); r.mt[id]=p; du-=p;});
@@ -6204,7 +6208,7 @@ function vInfo(){
    ['Rút hạn mức tồn','không tự cộng vào hạn mức. Chỉ khi Vy bấm rút thì phần rút mới vào hạn mức khả dụng và vào mẫu số nhịp tiêu.'],
    ['Thu nhập trong dự trù','tách giao dịch nhóm Lương thành hai kỳ theo ngày, lấy ngày đầu của kỳ 2 làm ranh giới. Kỳ đã về thì lấy đúng số thật; kỳ chưa về thì ước bằng trung bình kỳ đó của tối đa 3 tháng có ghi chép, chưa có lịch sử mới lấy phần còn thiếu so với kế hoạch. Thưởng và thu khác cộng thêm, không giữ chỗ. Cả hai kỳ đã về thì thu nhập tháng chốt bằng số thực nhận, dù cao hay thấp hơn kế hoạch.'],
    ['Tổng kết tháng đã đóng','mở lại một tháng đã qua thì khối nhịp tiêu biến mất, thay bằng bản tổng kết: (1) số dư đầu tháng + (2) Thực thu − (3) Thực chi − (4) Tiền cho vay ròng − (5) Tiền vay mượn = Số dư cuối tháng. Số dư cuối tháng chính là phần Vy giữ lại được của tháng đó. Bấm vào nó để xem tiền nằm ở BIDV, Ví và Tiền mặt bao nhiêu; ba nguồn cộng lại phải đúng bằng số đầu dòng. Số này cộng lại từ đầu sổ tới hết tháng, không lấy số dư hôm nay, nên xem lại tháng cũ vẫn đúng.'],
-   ['Tiết kiệm & Đầu tư (tháng đã đóng)','tiền Vy chuyển vào nhóm Tiết kiệm & Đầu tư trong tháng — tức phần còn dư cuối cùng. Chia theo thứ tự: một là góp mục tiêu tài chính, trích trước, tối đa bằng mức góp kế hoạch; hai là tiết kiệm riêng như vàng, gửi tiết kiệm, nhận phần còn lại, chia theo đúng tỷ lệ số đã chuyển vào từng mục. Tiền này đã rời ba nguồn nên KHÔNG nằm trong Số dư cuối tháng, hai số không cộng với nhau.'],
+   ['Tiết kiệm & Đầu tư (tháng đã đóng)','tiền Vy chuyển vào nhóm Tiết kiệm & Đầu tư trong tháng — tức phần còn dư cuối cùng. Chia theo thứ tự: một là góp mục tiêu tài chính, trích trước, tối đa bằng phần còn phải góp (kế hoạch trừ khoản Vy đã đánh dấu góp trong tháng). Ví dụ: kế hoạch góp 2.500.000, đã góp 1.500.000, Tiết kiệm 100.000 thì còn phải chuyển 1.100.000, không phải 2.600.000; hai là tiết kiệm riêng như vàng, gửi tiết kiệm, nhận phần còn lại, chia theo đúng tỷ lệ số đã chuyển vào từng mục. Tiền này đã rời ba nguồn nên KHÔNG nằm trong Số dư cuối tháng, hai số không cộng với nhau.'],
    ['Chốt sổ tháng','từ ngày 1 tháng sau, đầu Tổng quan hiện khối chốt sổ tháng vừa qua và nằm đó tới khi Vy chốt. App tự kiểm ba điều: ngày nào trong tháng cũng có giao dịch hoặc Vy đã bấm Không tiêu; giao dịch nào cũng có nhóm; chuỗi số dư BIDV không còn chỗ đứt chưa xử lý. Đủ ba điều thì Vy so ba số dư cuối ngày cuối tháng với app ngân hàng, ví và tiền mặt. Lệch thì ghi khoản còn thiếu, hoặc ghi một dòng điều chỉnh có tên rõ ràng — không giấu chỗ lệch. Chỉ nhắc tháng liền trước.'],
    ['Cơ cấu chi tiêu','bằng (3) Thực chi cộng phần cho mượn chưa thu về của tháng. Nhóm Trả nợ chỉ gồm trả góp; trả nợ cá nhân nằm ở dòng (5) nên không tính ở đây. Nhóm Cho mượn = cho mượn trong tháng trừ thu nợ đã về trong tháng, đúng bằng dòng (4); tháng nào thu về nhiều hơn cho mượn thì nhóm này không hiện. Ví dụ: Thực chi 11.671.803 + cho mượn chưa thu về 2.500.000 = 14.171.803.'],
    ['Chi tiêu sáu tháng (Xu hướng)','mỗi cột là Cơ cấu chi tiêu của một tháng, tính cùng cách như trên. Trung bình = tổng chia cho số tháng có ghi chép chi tiêu, không chia cứng cho 6. Tháng đang chạy vẫn được đếm là một tháng dù chưa hết, nên đầu tháng trung bình sẽ hơi thấp.'],
@@ -6222,6 +6226,7 @@ function vInfo(){
    ['Khoản trả góp','tổng phải trả = số kỳ nhân tiền mỗi kỳ. Phí thu hộ = tổng phải trả − gốc. Kỳ kế tiếp = ngày kỳ đầu cộng số kỳ đã thanh toán.'],
    ['Tỷ lệ tiết kiệm','chi nhóm Tiết kiệm chia thu nhập. Mục tiêu từ 25% trở lên.'],
    ['Quỹ dự phòng','cộng dồn mọi khoản đã ghi vào nhóm Tiết kiệm. Mục tiêu mặc định bằng 3 lần chi phí trung bình, lấy tối đa 3 tháng có ghi chép trong 6 tháng gần nhất và đã trừ phần tiết kiệm; chưa có tháng cũ nào thì tạm quy đổi tháng đang chạy theo số ngày đã qua. Vy đặt tay thì lấy số đặt tay.'],
+   ['Góp chưa đủ thì dồn sang tháng sau','tháng này góp được bao nhiêu thì ghi bấy nhiêu, phần còn lại tự cộng vào số còn thiếu ở bước Góp trước của tháng sau. Còn thiếu = số tiền mục tiêu − đã góp ở các tháng trước. Ví dụ: cần 6.000.000, hạn tháng 1, tháng 12 định góp 2.000.000 mà mới góp 1.500.000 → tháng 1 còn thiếu 4.500.000.'],
    ['Góp mục tiêu mỗi tháng','ba cách. Để trống thì app cộng phần còn thiếu của từng mục tiêu có ghi hạn chia cho số tháng còn lại; đặt tay một số chung thì lấy đúng số đó; đặt riêng cho từng mục tiêu thì tổng góp bằng tổng các mức riêng, và mức riêng đó cũng là mức cần mỗi tháng của mục tiêu. Khoản này trừ ngay sau chi phí cố định và nghĩa vụ nợ, trước khi chia hạn mức linh hoạt.'],
    ['Tiền nhàn rỗi','phần còn thừa sau khi trừ cố định, nợ, góp mục tiêu và chia hết hạn mức linh hoạt. Đây là hạn mức nhóm Tiết kiệm & đầu tư.'],
    ['Đã tích lũy cho mục tiêu','ô số ở tab Mục tiêu = tổng đã góp của từng mục tiêu + phần Tiết kiệm & Đầu tư đã đạt các tháng đã chốt sổ (kể cả phần bù). Một mục tiêu góp theo tháng: khoản chi Vy đánh dấu "Góp cho mục tiêu", cộng phần giữ lại lúc chốt sổ cho mục tiêu chưa có giao dịch (như Quỹ dự phòng). Tháng đang chạy chưa chốt sổ thì ghi "Tạm tính", tính đến hôm nay. Mục tiêu có hạn thì các tháng sắp tới chia đều phần còn thiếu, làm tròn lên nghìn.'],
@@ -6238,6 +6243,7 @@ function vInfo(){
    ['★ Thành tựu','chỉ để ghi nhận: khoản Vy đánh ★ hiện ở thẻ Thành tựu trong tab Mục tiêu và VẪN tính vào hạn mức nhóm như thường.'],
    ['★ Mục tiêu góp đủ','khi tổng đã góp của một mục tiêu bằng hoặc hơn số tiền mục tiêu, app tự ghi ★ vào Thành tựu, lấy ngày của khoản góp làm đủ. Đây là dấu mốc, không phải giao dịch: hạn mức, Thực chi và số dư không đổi. Rút ra làm thiếu lại thì dấu ★ tự mất. Ví dụ: cần 3.000.000, góp 2.000.000 ngày 05/12 và 1.000.000 ngày 20/12 → ★ ngày 20/12.'],
    ['★ Không tính vào hạn mức nhóm','ô riêng, chỉ có ở khoản ★, dành cho khoản lớn bất thường: không làm nhóm vượt, không bị khấu trừ sang tháng sau, không ăn vào nhịp tiêu hay số còn được chi. Tiền vẫn ra thật nên vẫn ở (3) Thực chi (dòng "★ Ngoài hạn mức"), Cơ cấu chi tiêu và số dư. Ví dụ: Gia đình hạn mức 500.000, chi thường 800.000 cộng 2.000.000 ★ tích ô này → nhóm vượt 300.000, không phải 2.300.000. Không áp cho Tiết kiệm, Cho mượn, Trả nợ. Khoản ★ ghi trước bản này đã được tích sẵn để số không đổi.'],
+   ['Nhóm vượt hạn mức ở Tổng kết tháng','mọi nhóm còn phải trừ sang tháng sau. Phải trừ = vượt của tháng đó + phần còn dồn từ các tháng trước. Trừ vào tháng sau = số thật sự trừ được theo số kỳ Vy chọn; phần còn lại dồn sang các tháng sau nữa. Ví dụ: vượt 600.000, còn dồn 300.000 → phải trừ 900.000; chia 3 kỳ thì tháng sau trừ 300.000, dồn 600.000.'],
    ['Nhóm vượt hạn mức khi chốt sổ','bắt buộc chọn từng nhóm vượt: bù từ nhóm còn dư (gõ bao nhiêu từ nhóm nào cũng được, không quá phần dư) hoặc trừ hết vào hạn mức tháng sau. Phần chưa bù trừ vào phần linh hoạt của tháng sau; trừ không hết thì dồn tiếp sang tháng kế. Phần bù ghi thành khoản bù trừ của tháng chốt.'],
    ['Khoản cố định đã trả','tự nhận khi có giao dịch cùng mã tài khoản và cùng nhóm, hoặc đúng mục con của khoản cố định (vd Hóa đơn › A.I). Không tự nhận được thì Vy chọn giao dịch (khác nhóm thì app đổi sang nhóm của khoản cố định, để không đếm hai lần) hoặc chọn "tháng này không trả" — khi đó khoản đó không giữ chỗ trong hạn mức tháng.'],
    ['Đổi nguồn một khoản chuyển đã lưu','mở giao dịch ở tab Giao dịch, chọn lại Từ nguồn / Sang nguồn. Số dư hai nguồn tự tính lại; ngày, giờ, số tiền giữ nguyên. Ví dụ: 500.000 đang ghi Ví MoMo → BIDV, đổi Từ nguồn thành MB → Ví MoMo cộng lại 500.000, MB trừ 500.000, BIDV không đổi. Khoản chi hay thu thật ra là chuyển nguồn thì bấm vào nhóm, chọn mục "Chuyển giữa các nguồn". Đụng tháng đã chốt thì app hỏi lại.'],

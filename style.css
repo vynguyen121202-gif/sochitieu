@@ -584,9 +584,6 @@ input.dt{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius
 .chot-ghi{display:block;width:100%;min-height:44px;margin-top:8px;border-radius:12px;border:1px solid var(--warnbd);
   background:var(--card);color:var(--warntx);font-weight:600;font-size:13px}
 /* ---- vượt hạn mức trừ sang tháng sau (v=19) — tiền tố tr- ---- */
-.tr-dong{margin-top:7px;padding:7px 10px;border-radius:10px;background:var(--errbg);color:var(--errtx);font-size:12px}
-.tr-tong{display:flex;justify-content:space-between;gap:10px;padding:11px 14px;background:var(--rowb);font-size:13px;font-weight:600}
-.tr-tong b{color:var(--brick);font-weight:700;white-space:nowrap}
 /* ---- bộ lọc tab Giao dịch (v=19) — tiền tố lo- ---- */
 .lo-bt{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:6px 12px;border-radius:999px;border:0;
   background:var(--greybg);font-size:12px;font-weight:600;color:var(--ink)}
@@ -1307,7 +1304,7 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 .ngd .nde-nhom{padding:5px 14px 4px 38px;font-size:10.5px;font-weight:600;letter-spacing:0}
 .ngd .sd-tong{padding:9px 14px 9px 38px;font-size:12.5px;align-items:center}
 .ngd .sd-tong b{font-size:13.5px}
-.ngd .ct-in>.ct-r.sub,.qn-ct .ct-in>.ct-r.sub{background:none}
+.ngd .ct-in>.ct-r.sub,.qn-ct .ct-in>.ct-r.sub,.tk-bang .ct-in>.ct-r.sub.nv-tr{background:none}
 .ngd-dc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 0 0 22px;font-size:11.5px;color:var(--ink-3)}
 .ngd-dc .chk-btn{min-height:40px;padding:0 0 0 10px}
 .ngd-quy{border-top:1px solid var(--line-2);margin-top:4px;padding-top:4px}

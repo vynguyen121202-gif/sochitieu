@@ -40,6 +40,7 @@ node kiemtra/chay-tat-ca.js
 | `kt-dot32.js` | v=70: phân bổ khoản phát sinh rồi chốt lại (`psLuu`), vay và trả trong tháng ghi hai chiều, ngày hẹn chuyển quỹ phòng (`quyHen`), thẻ Đã chốt, chi tiết nhóm xổ theo cấp |
 | `kt-dot33.js` | v=73: mục tiêu Góp quỹ phòng (phần Vy góp) nằm trong Cần để dành, tách khỏi tiền giữ hộ; chuyển chung một lần; dòng Chuyển quỹ phòng trong khung ngân sách (`quyNS`); v=76: phải bù tiền quỹ phòng (`quyBuCan`) |
 | `kt-dot34.js` | v=75: một nút Thêm mục tiêu / khoản chi, tự nhận diện theo tháng cần đủ tiền (`loaiThem`, `themDc`, `mtVeDc`), phần Vy góp quỹ phòng là khoản chi biết trước |
+| `kt-dot35.js` | v=79: còn phải chuyển lúc chốt sổ đã trừ khoản góp (`chiaGop`), góp thiếu dồn sang tháng sau (`mtConThieu`), khối Nhóm vượt hạn mức ở Tổng kết (`nvDs`, `khoiNhomVuot`) |
 | `kt-dot13.js` | Tab Ngân sách › Lập ngân sách dùng chung khung bốn bước (đang lập / đã chốt chỉ đọc / tháng trước chưa chốt sổ), học quy tắc "dùng nhiều việc", tháng đã chốt sổ chỉ xem |
 | `kt-ung-nhieu.js` | Chọn nhiều khoản ứng ở tab Giao dịch (gắn sau khi lưu) và Ghi tay, dư thành Thu khác |
 | `kt-nhap-giu.js` | Tab Nhập: không bỏ khoản trùng ngày-số tiền-người khác giờ, giữ màn Kiểm tra khi thoát app, nhóm Gia đình & Mối quan hệ XH |

@@ -1321,7 +1321,7 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 .qn-bt>i{font-style:normal;font-weight:600}
 .qn-ct{background:var(--card);padding-top:4px}
 .qn-ct>.xo-in.ct-in{padding:0 14px 4px}
-.qn-nut{display:flex;flex-wrap:wrap;gap:0 18px;padding-left:22px}
+.qn-nut{display:flex;flex-wrap:wrap;gap:0 12px;padding-left:4px}
 .qn-nut .chk-btn{min-height:42px;padding:0}
 /* Nhập: ô tick góp cho mục tiêu, tick rồi ô chọn hiện ngay trên dòng */
 .mtk{display:flex;align-items:center;gap:8px;min-height:42px;margin-top:4px}
@@ -1520,3 +1520,7 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 .hmd{padding:0 0 4px 6px}.hmd>.ct-in{padding:0 0 4px}.hmd>.chk-btn{min-height:40px;padding:0 0 0 22px}
 .hmd .c3-r .hmd-go{flex:none;min-height:32px;padding:0 2px 0 6px;color:var(--ink-3)}
 #app .panel>.xow>.hmd{padding:0 14px 8px 12px}
+/* chữ không xuống dòng nửa vời (v=71): số đếm đi nguyên cụm, dòng phụ chia đều hai dòng */
+.c2-t i{display:inline-block}
+.kd-need,.ct-t,.ns-r small,.chn-o small,.chn-kq span,.kd-chip button,.kdt-bb small,.ps-qh small,.ct-r.sub>span{text-wrap:balance}
+.chn-kq span{min-width:0}

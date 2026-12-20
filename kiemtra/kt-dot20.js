@@ -120,7 +120,7 @@ HOM='2026-12-16';
 db=so(); db.nsChot['2026-12'].dc=[{id:'dc1',ten:'Đám cưới bạn',ma:'gd_cuoi',a:700000}];
 db.fixedItems=[{id:'f1',name:'Tiền nhà',a:1200000,code:'gt'}]; nap(db);
 let q=E('thanhKhoan(cursor)'), w=E('paceWhy2(pace(cursor))');
-ok(!w.includes('Nợ, cố định chưa trả')&&w.includes('Nợ và chi phí cố định còn phải chi'),'đổi tên: "Nợ và chi phí cố định còn phải chi"');
+ok(!w.includes('Nợ, cố định chưa trả')&&w.replace(/\u00a0/g,' ').includes('Nợ và chi phí cố định còn phải chi'),'đổi tên: "Nợ và chi phí cố định còn phải chi"');
 ok(w.includes('Khoản chi biết trước chưa dùng')&&w.includes('Đám cưới bạn')&&w.includes('Tiền nhà'),'dòng đó xổ ra nợ, cố định chưa trả VÀ khoản chi biết trước chưa dùng');
 eq(q.dcCon,700000,'khoản chi biết trước chưa dùng 700.000 (trước đây bị trừ mà không hiện)');
 ok(w.includes('<b>'+M(q.noConPhai+q.cdLeft+q.dcCon)+'</b>'),'số của dòng = nợ + cố định + khoản chi biết trước');

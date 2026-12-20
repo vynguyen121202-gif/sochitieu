@@ -49,4 +49,8 @@ nap(); ok(/Đã chốt ngân sách tháng 12 17\/12 · 21:00 Tiêu được theo
 const de=g=>{const h=E('hmDetail(groupOf("'+g+'"))'); return chu(h);}; ok(/Hạn mức linh hoạt 200\.000 .*Đã chi linh hoạt 1 khoản 290\.000 .*12\/12 Chăn 290\.000/.test(de('gdu')),'Gia dụng: hạn mức → đã chi → giao dịch',de('gdu'));
 ok(/Khoản chi biết trước 600\.000/.test(de('gd'))&&/Hạn mức linh hoạt 750\.000/.test(de('gd')),'Gia đình: 150.000 + 600.000 dành riêng');
 E('for(let i=0;i<6;i++)DB.txns.push({id:100+i,d:"2026-12-1"+i,t:"chi",a:10000,c:i%2?"an_sang":"an_cafe",s:"bidv",n:"Món "+i});save()'); const an=E('hmDetail(groupOf("an"))'); ok((an.match(/data-k="hmdanm/g)||[]).length===3&&/Ăn sáng 3 khoản 30\.000/.test(chu(an)),'trên 5 giao dịch: gom theo mục rồi mới ra giao dịch',chu(an));
+console.log('5 · Xóa mục tiêu đang có trong bản ngân sách đã chốt');
+nap({goals:[{id:'g1',name:'Học đàn',target:3000000,due:'',c:''},{id:'g2',name:'Du lịch',target:900000,due:'',c:''}]},{gop:{mt:{g1:1000000,g2:400000},tong:1400000}}); const m0=tien(); eq(E('gopConGiu('+D+')'),1400000,'còn đủ hai mục tiêu: giữ 1.400.000');
+E('delGoal("g2")'); eq([E('gopConGiu('+D+')'),tien()-m0],[1000000,400000],'xóa Du lịch: thôi giữ 400.000'); eq(E('gopNhacDs('+D+').reduce((s,x)=>s+x.con,0)'),E('gopConGiu('+D+')'),'kiểm chéo: các dòng hiện ra cộng bằng số đang giữ');
+ok(/Mục tiêu đã xóa 400\.000/.test(khung()),'khung đã chốt vẫn ghi số cũ, gọi đúng tên'); E('lapLaiNS()'); eq(E('NS.gop'),{g1:1000000},'lập lại: không mang theo mục tiêu đã xóa'); E('NS=null');
 process.exit(loi?1:0);

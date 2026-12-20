@@ -1654,7 +1654,7 @@ function paceWhy2(pa){
   var c=(no.length?ct2('kq7n','Nợ đến hạn',q.noConPhai,no.map(function(r){return dongTen(esc(r.name)+(r.d?' <small class="sm-c">hạn '+dm(r.d)+'</small>':''),r.conPhai);}).join(''),no.length+' khoản'):'')
     +(cd.length?ct2('kq7c','Chi phí cố định chưa trả',q.cdLeft,cd.map(function(r){return dongTen(esc(r.n),r.a);}).join(''),cd.length+' khoản'):'')
     +(dc.length?ct2('kq7d','Khoản chi biết trước chưa dùng',q.dcCon,dc.map(function(r){return dongTen(esc(r.n),r.a);}).join(''),dc.length+' khoản'):'');
-  x+=ctX('kq7',so,'Nợ và chi phí cố định còn phải chi',q.noConPhai+q.cdLeft+q.dcCon,'',c);tru.push('('+so+')');so++;
+  x+=ctX('kq7',so,'Nợ và chi phí cố định còn phải chi',q.noConPhai+q.cdLeft+q.dcCon,'',c);tru.push('('+so+')');so++;
   /* tiền quỹ phải chuyển: một mục riêng, không nằm trong Cần để dành (Vy 20/12/2026) */
   if(q.quy){x+=ctR(so,'Chuyển quỹ phòng',q.quy,DB.quyHen?'ngày '+dm(DB.quyHen):'chưa hẹn ngày');tru.push('('+so+')');so++;}
   if(q.henTong){x+=ctR(so,'Thu nợ đã hẹn',q.henTong,q.henNgay?'gần nhất '+dm(q.henNgay):'');hen='('+so+')';so++;}
@@ -1667,11 +1667,11 @@ function paceWhy2(pa){
   var s8=so; x+=ctX('kq8',so,'Cần để dành',q.B-q.quy,'',c);so++;
   x+='</div>';
   /* chọn số nhỏ hơn: hai ô cạnh nhau, ô được chọn có viền nhấn + quầng sáng + nhãn */
-  var f='('+s6+')'+cong.map(function(s){return ' + '+s;}).join('')+tru.map(function(s){return ' − '+s;}).join('')+' − ('+s8+')';
+  var f='('+s6+')'+cong.map(function(s){return ' + '+s;}).join('')+tru.map(function(s){return ' − '+s;}).join('')+' − ('+s8+')';
   var o=function(on,nhan,so2,ghi,them){return '<div class="chn-o'+(on?' on':'')+'">'+(on?'<em>✓ Đang dùng</em>':'')+'<span>'+nhan+'</span>'
     +'<b class="'+(so2<0?'am':'duong')+'">'+soAm(so2)+'</b>'+(them||'')+'<small>'+ghi+'</small></div>';};
   x+='<div class="chn"><div class="chn-tieu">'+(q.haiAm?'Cả hai đều âm · theo số dư hiện tại':'Lấy số nhỏ hơn · bỏ qua số âm')+'</div><div class="chn-hai">'
-    +o(!q.theoTien,'Theo hạn mức',q.conHM,'hạn mức linh hoạt '+money(pa.duTru)+' − đã chi '+money(pa.daChi)+(q.splGiu?' − SPayLater chưa trả '+money(q.splGiu):''))
+    +o(!q.theoTien,'Theo hạn mức',q.conHM,'hạn mức '+money(pa.duTru)+'<br>− đã chi '+money(pa.daChi)+(q.splGiu?'<br>− SPayLater chưa trả '+money(q.splGiu):''))
     +o(q.theoTien&&!q.haiAm,'Theo tiền thật',q.conTien,f+(hen?' · sau khi thu + '+hen:''),q.henTong?'<small><i>→ '+soAm(q.conTien1)+'</i> sau khi thu</small>':'')
     +'</div><div class="chn-kq"><span>Số tiền còn lại được dùng để chi</span><b class="'+(q.conDuoc<0?'am':'duong')+'">'+soAm(q.conDuoc)+'</b></div></div>';
   return x+'</div>';
@@ -2275,7 +2275,9 @@ function gopConGiu(d){
     const goc=DB.goals, m0=_memo; DB.goals=goc.filter(g=>!quy.includes(g.id)); _memo={};
     try{return gopConGiu(d);}finally{DB.goals=goc; _memo=m0;}
   }
-  return Object.keys(mt).filter(id=>!quy.includes(id)).reduce((s2,id)=>s2+Math.max(0,(mt[id]||0)-gopTx(id,d)),0);
+  /* mục tiêu Vy đã xóa thì thôi giữ tiền cho nó, dù bản chốt còn ghi (20/12/2026) */
+  const con=goalList().map(g=>g.id);
+  return Object.keys(mt).filter(id=>con.includes(id)&&!quy.includes(id)).reduce((s2,id)=>s2+Math.max(0,(mt[id]||0)-gopTx(id,d)),0);
 }
 function offsetNet(gid,d){
   const k=ym(d);
@@ -4038,7 +4040,7 @@ function khungNS(d,n,mode){
     const chuaNh=s.spl.chua.filter(x=>x.k===r.k).reduce((t,x)=>t+x.a,0);
     return [r.name,`<span class="ns-spl-so">${money(r.a)}</span>`,'hạn '+ddmm(r.d)+' · tính trong hạn mức nhóm, không trừ ở dòng này'
       +(chuaNh?' · '+money(chuaNh)+' chưa chọn nhóm nên còn trừ ở đây':'')];});
-  const goals=goalList(), tenMT=id=>(goals.find(g=>g.id===id)||{name:'Mục tiêu'}).name;
+  const goals=goalList(), tenMT=id=>(goals.find(g=>g.id===id)||{name:'Mục tiêu đã xóa'}).name;
   const mtDs=Object.entries(n.gop).filter(([,a])=>a>0);
   const gopThan=(mtDs.length?'<div class="ns-nt">Mục tiêu</div>'+con(mtDs.map(([id,a])=>[tenMT(id),a,''])):'')
     +(n.dc.length?'<div class="ns-nt">Khoản chi biết trước</div>'+con(n.dc.map(x=>[x.ten,x.a,labelOf(x.ma)+(x.tk>0?' · '+(x.xong?'đã xong, ':'')+'dư '+money(x.tk)+' ghi ở Phát sinh sau khi chốt':x.xong?' · đã xong':' · khi chi tính vào mục này, không trừ hạn mức')])):'')
@@ -4067,11 +4069,11 @@ function khungNS(d,n,mode){
     +(!s.vuot.length?''
       :cho?`<div class="ns-r${md}"><span>− Khấu trừ hạn mức bị vượt<span class="ns-tag">bắt buộc</span></span><b>?</b></div>`
       :lap&&s.st<=1?`<button class="ns-r ns-bam${s.st===1?' ns-do':' ns-mo-di'}" onclick="nsMo('tv')" aria-haspopup="dialog"><span>− Khấu trừ hạn mức bị vượt<span class="ns-tag">bắt buộc</span><small>${s.vuot.length} nhóm đang vượt · bấm vào để chọn số kỳ</small></span><span class="ns-phai"><b>?</b><i>›</i></span></button>`
-      :xo('nsxtv','− Khấu trừ hạn mức bị vượt<small>'+s.vuot.length+' nhóm · trừ vào hạn mức của chính nhóm đó</small>',money(s.tra),tvThan))
+      :xo('nsxtv','− Khấu trừ hạn mức bị vượt<small>'+s.vuot.length+' nhóm · trừ vào chính nhóm đó</small>',money(s.tra),tvThan))
     +(cho?`<div class="ns-r${md}"><span>− Tiêu được theo nhóm<span class="ns-tam">tạm tính</span></span><b>${money(Math.max(0,s.tieu))}</b></div>`
       :lap&&s.st<=2
       ?`<button class="ns-r ns-bam${s.st===2?' ns-do':' ns-mo-di'}" onclick="nsMo('hm')" aria-haspopup="dialog"><span>− Tiêu được theo nhóm<span class="ns-tam">tạm tính</span><small>${s.st===2?'bắt buộc · bấm vào để lập hạn mức '+th:'hạn mức '+money(s.hm)+(s.tra?' − khấu trừ '+money(s.tra):'')}${s.spl.coNhom?' · gồm SPayLater '+money(s.spl.coNhom):''}</small></span><span class="ns-phai"><b>${money(Math.max(0,s.tieu))}</b><i>›</i></span></button>`
-      :xo('nsxhm','− Tiêu được theo nhóm<small>hạn mức '+nsDsHM(d).length+' nhóm '+money(s.hm)+' − khấu trừ '+money(s.tra)+(s.spl.coNhom?' · gồm SPayLater '+money(s.spl.coNhom):'')+'</small>',money(s.tieu),hmThan))
+      :xo('nsxhm','− Tiêu được theo nhóm<small>hạn mức '+nsDsHM(d).length+' nhóm '+money(s.hm)+' − khấu trừ '+money(s.tra)+(s.spl.coNhom?' · gồm SPayLater '+money(s.spl.coNhom):'')+'</small>',money(s.tieu),hmThan))
     +nsDongCuoi(d,n,s,{lap,doc,cho,md,th,tkDung})
     +(doc?khoiPS(d,th):'')
     +`</div>`;
@@ -4471,7 +4473,7 @@ function lapLaiNS(){
   if(!cu)return;
   if(!confirm('Lập lại ngân sách '+th+'? Vy sẽ đi lại các bước Góp → Khấu trừ → Hạn mức → Chốt; số đang chốt được điền sẵn.'))return;
   DB.nsChot=Object.assign({},DB.nsChot); delete DB.nsChot[k];
-  memoClear(); NS=nsKhoiTao(d,cu); NS.dc.forEach(x=>{delete x.goc; delete x.tk; delete x.hoi;});
+  memoClear(); NS=nsKhoiTao(d,cu); Object.keys(NS.gop).forEach(id=>{if(!goalList().some(g=>g.id===id))delete NS.gop[id];}); NS.dc.forEach(x=>{delete x.goc; delete x.tk; delete x.hoi;});
   NS.ht=NS.ht.filter(x=>x.d>=iso(new Date())); nsLuu();   /* hẹn đã qua ngày: tiền về đã nằm trong Thu nợ ròng, không đếm lần nữa */
   if(tab==='home')open.lns=1; toTop=true; save(); render();
 }
@@ -4996,7 +4998,7 @@ function vHome(){
         <div class="kd-need">${q.haiAm
           ?`<span class="fc-k thieu">cả hai cách tính đều âm</span> · ${q.tien>0?'tính theo số dư hiện tại':'không còn tiền để chi'}`
           :q.vuotHM
-          ?`<span class="fc-k thieu">tính theo số dư thật</span> · hạn mức đã vượt nên không dùng${q.lan?' · thiếu để dành '+money(q.lan):''}`
+          ?`<span class="fc-k thieu">tính theo số dư thật</span> · hạn mức đã vượt nên không dùng${q.lan?' · thiếu để dành '+money(q.lan):''}`
           :q.theoTien
           ?`<span class="fc-k thieu">tính theo số dư thật</span> · tiền không đủ cho hạn mức còn lại ${money(q.conHM)}${q.lan?' · thiếu để dành '+money(q.lan):''}`
           :`theo hạn mức linh hoạt còn lại · <span class="fc-so"><span>tiền thật còn tiêu được</span> <b>${money(q.conTien)}</b></span>`}</div>

@@ -181,7 +181,7 @@ ok(h.indexOf('Thấp hơn')<0,'KHÔNG báo khi tiêu ít hơn tháng trước');
   ok(doan.indexOf('>Thiếu<')<0&&doan.indexOf('>Dư<')<0,'KẾT QUẢ KHÔNG còn dòng Thiếu / Dư');
   { const q=c.__thanhKhoan();
     ok(q.luongChuaVe?doan.indexOf('Lương chưa về')>=0:doan.indexOf('Lương chưa về')<0,'Lương chưa về: có thì hiện, bằng 0 thì ẩn'); }
-  ok(/\(6\) \+ \(7\) − \(8\) − \(9\)/.test(h)||/\(6\) − \(7\) − \(8\)/.test(h),'v=56: ô Theo tiền thật ghi công thức bằng ký hiệu (6)…');
+  ok(/\(6\) \+ \(7\) − \(8\) − \(9\)/.test(h.replace(/\u00a0/g,' '))||/\(6\) − \(7\) − \(8\)/.test(h.replace(/\u00a0/g,' ')),'v=56: ô Theo tiền thật ghi công thức bằng ký hiệu (6)…');
   ok(h.indexOf('<span class="ct-sy">4</span><span class="ct-t">Tiền cho vay ròng</span> <span class="ct-f">cho mượn − thu nợ</span>')>=0,'(4) Tiền cho vay ròng, chú thích "cho mượn − thu nợ"');
   ok(h.indexOf('<span class="ct-sy">5</span><span class="ct-t">Tiền vay mượn</span> <span class="ct-f">trả nợ − đi vay</span>')>=0,'(5) Tiền vay mượn, chú thích "trả nợ − đi vay"');
   /* sổ mẫu: lương về ngày 5 — trước đó (2) Thực thu chưa có dòng nào để xổ */

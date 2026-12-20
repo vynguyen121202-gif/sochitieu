@@ -1481,8 +1481,8 @@ html.xo-chay .mtg-tt{backdrop-filter:none}
 .mtx-t .daygroup+.mtg-dong{border-top:0}
 .mtx-t .mtg-dong small{color:var(--ink-3);font-size:11px;font-weight:400}
 /* ---- phát sinh sau khi chốt, ngày chuyển quỹ, thẻ đã chốt (phác thảo 42, v=70) ---- */
-.ps-chot{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--jade);color:var(--onacc)}
-.ps-chot+.ps-chot{margin-left:6px}.ps-chot.cu{background:none;border:1px solid var(--line);color:var(--ink-3);font-weight:500}
+.ps-chot{display:inline-block;margin:4px 6px 0 0;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--jade);color:var(--onacc)}
+.ps-chot.cu{background:none;border:1px solid var(--line);color:var(--ink-3);font-weight:500}
 .ps-k{background:var(--tint);border-left:4px solid var(--jade)}
 .ps-k .ns-r,.ps-k .ns-r>span:first-child,.ps-k .ns-r b{color:var(--tinttx);font-weight:600}
 .ps-k .ns-r small{color:var(--tinttx);opacity:.8;font-weight:400}
@@ -1543,3 +1543,4 @@ body{text-wrap:pretty}
 .ns-than .ns-rc>span:first-child{flex:1;min-width:0}
 .gt-nut{margin:14px 0 4px}
 .qh-mui{margin-left:auto}.qh-nd{padding:4px 14px 10px;background:var(--card)}
+.ns-xoa{opacity:.6}.ns-xoa b{text-decoration:line-through;font-weight:400}

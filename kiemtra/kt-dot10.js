@@ -85,7 +85,7 @@ HOM='2026-11-30'; ctx.__set(db,T11);
 eq(F.ungCon(db.txns[2]),50000,'dữ liệu cũ (t.ung) vẫn đếm: B còn 50.000');
 const bal0=F.balances(), b0=F.bangTien(T11);
 const al=F.ungNhac(); ok(al.length===2&&al.every(a=>a.k==='ung'),'hai lời nhắc, bấm vào là mở khối ngay dưới (k:ung)');
-ok(F.vHome().includes('data-xo="ungNhac"'),'Tổng quan có khối xổ "ungNhac" dưới lời nhắc');
+ok(/data-xo="ung_[^"]+"/.test(F.vHome()),'Tổng quan: khối ứng trước xổ ngay dưới dòng nhắc (v=68)');
 ok(F.khoiUngNhac().includes('Vẫn chờ nhận')&&F.khoiUngNhac().includes('Không nhận lại nữa'),'mỗi khoản có hai nút');
 F.ungBoLuu('3'); eq(ctx.__db().txns.length,4,'chưa chọn nhóm → không ghi gì');
 F.openPicker('ungbo','3','chi'); F.pickCode('gt');

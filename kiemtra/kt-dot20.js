@@ -61,7 +61,7 @@ ok(!k.includes('Tiết kiệm'),'KHÔNG nhắc Tiết kiệm & Đầu tư');
 ok(k.includes('tk-bang')&&k.includes('ct-r sub')&&k.includes("go('goal')"),'xổ theo chuẩn chung (tk-bang, ctS) và có nút sang tab Mục tiêu');
 let h=E('vHome()');
 ok(h.includes('data-xo="gopNhac"')&&h.includes('cần góp <b>'+M(1300000)+'</b>'),'Tổng quan có dòng nhắc và khối xổ gopNhac');
-E("jump('gopNhac')"); ok(E('open.gopNhac')===true,"bấm dòng nhắc → toggle('gopNhac'), không render lại");
+ok(/data-tg="gopNhac"[^>]*onclick="toggle\('gopNhac'\)"/.test(E('khoiCanhBao(alerts())')),"bấm dòng nhắc → toggle('gopNhac'), xổ ngay dưới dòng (v=68)");
 ok(!h.includes('<b>Mục tiêu</b>')&&!h.includes('class="mt1"'),'không còn khối Mục tiêu cũ ở Tổng quan');
 
 HOM='2026-12-24'; nap(so());

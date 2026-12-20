@@ -33,6 +33,8 @@ node kiemtra/chay-tat-ca.js
 | `kt-dot25.js` | v=65 (phác thảo 38): đồng bộ Google Drive với Drive giả và hai máy giả — nối, mất mạng, máy mới, hai máy cùng sửa, mã hết hạn, bản cũ; sổ trống không bao giờ ghi đè Drive; v=66 (phác thảo 39): đã nối thì thôi tải file sao lưu, nhắc theo ngày đồng bộ |
 | `kt-dot26.js` | v=67: mã giao dịch không trùng khi lưu nhiều khoản cùng lúc; sổ cũ có mã trùng thì tự tách, giữ mã cho khoản hóa đơn SPayLater trỏ tới, hai máy ra cùng kết quả |
 | `kt-dot27.js` | v=67 (phác thảo 40): khoản đã nhập / đang nhập là tiền quỹ phòng — góp, trả lại, đổi lại, xóa; số dư không đổi; Thu khác chung chung thì bắt chọn nhóm |
+| `kt-dot28.js` | hẹn thu tự đặt và hẹn thu lúc lập ngân sách trùng ngày là một lời hẹn: thu đủ thì hết báo, thu thiếu vẫn báo |
+| `kt-dot29.js` | v=68 (phác thảo 41): chốt / sửa / mở lại khoản chi biết trước, phần dư vào Tiết kiệm; hẹn thu lại; cảnh báo xổ tại dòng; tổng quỹ NET |
 | `kt-dot13.js` | Tab Ngân sách › Lập ngân sách dùng chung khung bốn bước (đang lập / đã chốt chỉ đọc / tháng trước chưa chốt sổ), học quy tắc "dùng nhiều việc", tháng đã chốt sổ chỉ xem |
 | `kt-ung-nhieu.js` | Chọn nhiều khoản ứng ở tab Giao dịch (gắn sau khi lưu) và Ghi tay, dư thành Thu khác |
 | `kt-nhap-giu.js` | Tab Nhập: không bỏ khoản trùng ngày-số tiền-người khác giờ, giữ màn Kiểm tra khi thoát app, nhóm Gia đình & Mối quan hệ XH |

@@ -85,7 +85,7 @@ ctx.__set({txns:[],debts:[],rules:{},opts:{}});
 
 console.log('\nE · Sửa khoản cố định chỉ đổi nhóm → không đụng hạn mức Tiết kiệm');
 {const src=SRC_APP.slice(SRC_APP.indexOf('function saveFixed'),SRC_APP.indexOf('function delFixed'));
-  ok(/doiTien\)balanceToSavings\(\)/.test(src),'sửa khoản cố định: chỉ tính lại Tiết kiệm khi số tiền đổi');
+  ok(/doiTien&&!chot\)balanceToSavings\(\)/.test(src),'sửa khoản cố định: chỉ tính lại Tiết kiệm khi số tiền đổi (và chưa chốt ngân sách)');
   ok((src.match(/balanceToSavings\(\)/g)||[]).length===2,'thêm khoản mới vẫn tính lại Tiết kiệm như cũ');}
 
 console.log('\n'+(loi?'✗ '+loi+' LỖI':'✓ ĐẠT HẾT'));

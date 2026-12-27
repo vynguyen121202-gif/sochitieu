@@ -4883,7 +4883,7 @@ function khoiQuy(){
   const dg=(d,n,v)=>'<div class="c3-r">'+(d?'<span class="c3-d">'+d+'</span>':'')+'<span class="c3-n sm-wrap">'+esc(n)+'</span><b>'+soAm(v)+'</b></div>';
   const raQ=[].concat(...(DB.debts||[]).filter(laQuy).map(d=>debtTxns(d.id))).sort((p,q)=>p.d<q.d?-1:1);
   const chi=raQ.filter(t=>t.quy!==2), tra=raQ.filter(t=>t.quy===2);
-  const ck=DB.txns.filter(t=>dNguon(t,'zp')).sort((p,q)=>p.d<q.d?-1:1);
+  const ck=DB.txns.filter(t=>dNguon(t,'zp')&&!laVyGop(t)).sort((p,q)=>p.d<q.d?-1:1);
   let h='<div class="xo-in ct-in"><div class="qn-net"><span>Tổng tiền quỹ NET</span><b>'+soAm(giu)+'</b></div>'+ct2('qngop','Đã góp',tong,ng.map((p,i)=>ct2('qnng'+i,esc(quyTenGon(p.ten)),p.tong,p.ds.map(d=>dg('',quyTen(d),d.principal||0)).join(''),p.ds.length+' lần')).join(''),ng.length+' người');
   if(tra.length)h+=ct2('qntra','Đã trả lại',-sum(tra),tra.map(t=>dg(ddmm(t.d),quyTenGon(t.qn),t.a)).join(''),tra.length+' khoản');
   if(chi.length)h+=ct2('qnchi','Đã chi từ quỹ',-sum(chi),chi.map(t=>dg(ddmm(t.d),t.n,t.a)).join(''),chi.length+' khoản');
@@ -4933,8 +4933,11 @@ function quyDu(d){return d&&ym(d)!==ym(new Date())?0:quyChua()>=0?0:Math.min(-qu
 /* ghi phần Vy góp: tiền đã ở ZaloPay. Một khoản chi (Thực chi, góp cho mục tiêu, không trừ hạn mức) + quỹ nhận đúng số đó từ Vy */
 function quyVyTx(d,a){
   const v=quyVy(), c=v.dc?v.dc.ma:mtMuc(v.g)||'gd';
-  return [{id:idMoi(),d,t:'chi',c,a,s:'zp',n:'Vy góp quỹ phòng',[v.dc?'dcId':'mt']:(v.dc||v.g).id},{id:idMoi(),d,t:'thu',c:'divay',a,s:'zp',n:'Quỹ phòng nhận phần Vy góp',quy:1,qn:'Vy'}];
+  return [{id:idMoi(),d,t:'chi',c,a,s:'zp',n:'Vy góp quỹ phòng',vq:1,[v.dc?'dcId':'mt']:(v.dc||v.g).id},{id:idMoi(),d,t:'thu',c:'divay',a,s:'zp',n:'Quỹ phòng nhận phần Vy góp',vq:1,quy:1,qn:'Vy'}];
 }
+/* cặp ghi phần Vy góp nằm cùng ở ZaloPay, cộng lại = 0: không liệt kê trong phần xổ ZaloPay (Vy 27/12/2026) —
+   ZaloPay chỉ hiện các lần nạp; Vy vẫn có tên trong danh sách góp quỹ, phần góp vẫn ở (3) Thực chi. Khoản cũ chưa có vq nhận theo mẫu quyVyTx. */
+const laVyGop=t=>(t.s||'bidv')==='zp'&&(t.vq===1||t.t==='thu'&&t.quy===1&&t.qn==='Vy'||t.t==='chi'&&t.n==='Vy góp quỹ phòng'&&!!(t.dcId||t.mt));
 function quyVyGhi(ds){ds.forEach(t=>{DB.txns.push(t); if(t.quy===1)quyThem(t);});}
 function quyVyLuu(){
   const a=quyDu(); if(!a)return;
@@ -5070,7 +5073,7 @@ function dNguon(t,s){
 function nguonThang(d,s){
   const tr=new Date(d.getFullYear(),d.getMonth()-1,1), dau=balSrcAt(tr)[s]||0;
   let vao=0, ra=0; const ds=[];
-  monthRaw(d).forEach(t=>{const x=dNguon(t,s); if(!x)return; if(x>0)vao+=x; else ra-=x; ds.push({t,x});});
+  monthRaw(d).forEach(t=>{const x=dNguon(t,s); if(!x||s==='zp'&&laVyGop(t))return; if(x>0)vao+=x; else ra-=x; ds.push({t,x});});
   ds.sort((p,q)=>(p.t.d+' '+(p.t.tm||'')).localeCompare(q.t.d+' '+(q.t.tm||'')));
   return {dau,vao,ra,cuoi:dau+vao-ra,ds};
 }
@@ -6282,7 +6285,7 @@ function vInfo(){
    ['Mục tiêu đổi sau khi chốt ngân sách','khung đã chốt giữ nguyên mức góp lúc chốt (mục tiêu đã xóa hiện mờ, gạch ngang), phần đổi nằm ở Phát sinh sau khi chốt. Khi Phát sinh cộng lại bằng 0 thì có nút Cập nhật vào ngân sách: khung đổi sang số hiện tại, Tiết kiệm và hạn mức các nhóm giữ nguyên. Xóa mục tiêu: cộng lại phần chưa góp. Thêm khoản chi biết trước: trừ đúng số dành riêng. Sửa mức góp: trừ phần tăng, cộng phần giảm. Ví dụ: xóa mục tiêu 1.000.000 đã góp 300.000 → +700.000; thêm khoản chi biết trước 200.000 → −200.000.'],
    ['Mục tiêu hay khoản chi biết trước','chung một nút Thêm, app tự nhận diện theo tháng cần đủ tiền. Cần đủ ngay trong tháng này là khoản chi biết trước: giữ riêng cả số tiền trong tháng, nằm ở Nợ và chi phí cố định còn phải chi. Từ tháng sau trở đi, hoặc không ghi tháng, là mục tiêu: góp dần nhiều tháng, nằm ở Cần để dành. Thêm khoản chi biết trước sau khi chốt ngân sách thì ghi ở Phát sinh sau khi chốt, và chỉ tính giao dịch ghi sau lúc thêm. Ví dụ: 300.000 cần trong tháng này → chi biết trước 300.000; 900.000 cần sau hai tháng → mục tiêu, 3 tháng × 300.000.'],
    ['Phải bù tiền quỹ phòng','tiền quỹ giữ hộ từ trước tháng này mà Vy đã tiêu vào, tới hẹn phải bù. = tiền quỹ chưa chuyển − tiền quỹ nhận trong tháng (trừ phần đã trả lại). Tiền nhận trong tháng thì chuyển thẳng qua, không phải bù. App báo để Vy xác nhận; xác nhận xong thì thành khoản chi biết trước và ghi ở Phát sinh sau khi chốt. Tiền quỹ chỉ trừ một lần: phần bù nằm ở khoản chi biết trước, phần nhận trong tháng nằm ở Chuyển quỹ phòng. Ví dụ: chưa chuyển 1.000.000, nhận trong tháng 500.000 → phải bù 500.000.'],
-   ['Phần Vy góp quỹ phòng','tiền Vy tự góp cho quỹ thì thêm một khoản tên "Góp quỹ phòng". Đóng trong tháng này thì là khoản chi biết trước, góp nhiều tháng thì là mục tiêu. Dù là loại nào cũng không cộng vào Chuyển quỹ phòng (chỉ là tiền giữ hộ người khác). Lúc chuyển sang ZaloPay thì chuyển chung: phần giữ hộ là chuyển chỗ, phần Vy góp tính vào Thực chi, không trừ hạn mức nhóm. Ví dụ: giữ hộ 1.000.000, Vy góp 300.000 → chuyển 1.300.000, Thực chi thêm 300.000.'],
+   ['Phần Vy góp quỹ phòng','tiền Vy tự góp cho quỹ thì thêm một khoản tên "Góp quỹ phòng". Đóng trong tháng này thì là khoản chi biết trước, góp nhiều tháng thì là mục tiêu. Dù là loại nào cũng không cộng vào Chuyển quỹ phòng (chỉ là tiền giữ hộ người khác). Lúc chuyển sang ZaloPay thì chuyển chung: phần giữ hộ là chuyển chỗ, phần Vy góp tính vào Thực chi, không trừ hạn mức nhóm. Ví dụ: giữ hộ 1.000.000, Vy góp 300.000 → chuyển 1.300.000, Thực chi thêm 300.000. Khi xổ ZaloPay chỉ thấy lần chuyển 1.300.000, không có dòng thu / chi 300.000 riêng; tên Vy nằm trong danh sách góp quỹ như mọi người.'],
    ['Chuyển quỹ phòng trong khung ngân sách','tiền quỹ giữ hộ từ trước tháng này, phải chuyển trong tháng, được trừ trước khi ra Khả dụng để chia. = đang giữ chưa chuyển − nhận trong tháng + đã trả lại hoặc chi từ quỹ trong tháng + đã chuyển sang ZaloPay trong tháng. Tiền nhận trong tháng không trừ vì nó cũng không nằm trong Thu nhập. Ví dụ: 1.000.000 − 600.000 + 100.000 + 0 = 500.000. Hẹn chuyển tháng sau thì không trừ.'],
    ['Ngày hẹn chuyển quỹ phòng','Vy đặt ngày phải chuyển tiền quỹ sang ZaloPay ở dải quỹ phòng đầu Tổng quan. Hẹn trong tháng này, hoặc chưa hẹn ngày, thì toàn bộ tiền quỹ chưa chuyển được trừ khỏi tiền thật còn tiêu được, thành mục Chuyển quỹ phòng trong Xem chi tiết. Hẹn tháng sau thì tháng này chưa trừ. Chuyển hết thì ngày hẹn tự bỏ.'],
    ['Phát sinh sau khi chốt ngân sách','khung đã chốt giữ nguyên số lúc chốt. Khoản nào ghi vào sổ sau giờ chốt thì nằm ở đây: lương thật − lương ước, thưởng và thu khác, thu nợ, cho mượn thêm, nợ đến hạn, phần dư khoản chi biết trước. Thu nợ về trước thì lấp phần Vy đã hẹn thu lúc chốt, phần sau mới là phát sinh. Vay rồi trả trong cùng tháng thì ghi cả hai chiều nên cộng lại bằng 0. Tổng dương thì chờ Vy phân bổ: bù vào nhóm vượt hạn mức, còn lại đẩy vào Tiết kiệm, rồi chốt lại với ngày giờ mới; chưa phân bổ thì giữ riêng, chưa được chi, hết tháng tự tính vào Tiết kiệm. Tổng âm thì trừ vào Tiết kiệm. Ví dụ: Tiết kiệm lúc chốt 250.000, phát sinh 550.000, bù nhóm vượt 130.000 → Tiết kiệm 670.000.'],

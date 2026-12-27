@@ -44,6 +44,7 @@ node kiemtra/chay-tat-ca.js
 | `kt-dot36.js` | v=80: khoản chuyển MB có tick mục tiêu trả lời hẹn lúc chốt sổ tháng trước (`traHenCT`), không cộng hai lần |
 | `kt-dot37.js` | v=83: phần Vy góp quỹ phòng không hiện thành Đã thu / Đã chi riêng khi xổ ZaloPay (`laVyGop`), vẫn ở danh sách góp quỹ và Thực chi |
 | `kt-dot38.js` | v=84: thẻ Quỹ phòng PCN (NET, khớp / dư / chưa chuyển), tiền của Vy ở ZaloPay (`zpVy`, `zpQuyCo`, `zpLech`, `zpDuMax`), xổ ZaloPay theo mục (`zpPhan`), "Tiền này là" (`zpmO`, Chi quỹ phòng), đối chiếu ra tiền lãi, ô nhóm một lựa chọn |
+| `kt-dot39.js` | v=85: tab Mục tiêu sửa bằng hộp thoại (`mtNoi`: thêm, sửa, xóa hỏi lại, sửa số tiền khoản chi biết trước, Quỹ dự phòng) |
 | `kt-dot13.js` | Tab Ngân sách › Lập ngân sách dùng chung khung bốn bước (đang lập / đã chốt chỉ đọc / tháng trước chưa chốt sổ), học quy tắc "dùng nhiều việc", tháng đã chốt sổ chỉ xem |
 | `kt-ung-nhieu.js` | Chọn nhiều khoản ứng ở tab Giao dịch (gắn sau khi lưu) và Ghi tay, dư thành Thu khác |
 | `kt-nhap-giu.js` | Tab Nhập: không bỏ khoản trùng ngày-số tiền-người khác giờ, giữ màn Kiểm tra khi thoát app, nhóm Gia đình & Mối quan hệ XH |

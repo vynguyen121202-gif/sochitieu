@@ -80,7 +80,7 @@ nap([],{g9:800000}); E('save();quyBuLuu();psV={};psLuu()'); eq([PS(),E('budGoc("
 nap([],{g9:800000}); E('save()'); ck('1.000.000'); eq([PS().length,bu(),q()[2]],[2,0,s0],'chuyển đủ mà chưa bấm xác nhận: app tự ghi phần bù');
 nap([],{g9:800000},0,{quyHen:'2027-01-05'}); E('save()'); eq([PS(),bu()],[[['Xóa mục tiêu',800000]],0],'phủ định: quỹ hẹn chuyển tháng sau thì tháng này chưa phải bù');
 nap([],{g9:800000},0,{debts:[],txns:[t('2026-12-07','thu',5000000,'luong','Lương')]}); E('save()'); eq([bu(),E('psCho('+D+')')],[0,800000],'phủ định: không giữ quỹ thì không phải bù');
-nap([{id:'g5',name:'Chuyển tiền quỹ',target:800000,due:'2027-05',c:''}],{g5:800000}); eq(bu(),0,'phủ định: mục tiêu chuyển quỹ chưa xóa thì chưa phải xác nhận'); E('xoaMT("g5")'); eq([PS(),bu()],[[['Xóa "Chuyển tiền quỹ"',800000]],500000],'xóa rồi thì báo phải bù 500.000');
+nap([{id:'g5',name:'Chuyển tiền quỹ',target:800000,due:'2027-05',c:''}],{g5:800000}); eq(bu(),0,'phủ định: mục tiêu chuyển quỹ chưa xóa thì chưa phải xác nhận'); E('xoaMT("g5")'); eq([E('QF.loai'),E('DB.goals.some(g=>g.id==="g5")')],['mtx',true],'bấm Xóa: mở hộp hỏi lại, chưa xóa'); E('mtXoaOK("g5")'); eq([PS(),bu()],[[['Xóa "Chuyển tiền quỹ"',800000]],500000],'xóa rồi thì báo phải bù 500.000');
 sanBu=true; nap(); eq([bu(),nhac()],[0,0],'phủ định: ngân sách đã có dòng Chuyển quỹ phòng thì không báo');
 nap([H],{g2:1000000},0,{chot:{'2026-12':{}}}); E('delGoal("g2")'); eq(PS(),[],'phủ định: tháng đã chốt sổ thì không đổi');
 process.exit(loi?1:0);

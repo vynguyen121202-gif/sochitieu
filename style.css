@@ -1599,3 +1599,9 @@ button.c3-r.qf-r:active,button.c3-r.qf-r.on{background:var(--rowb)}
 .zpm.cho select{border-color:var(--warnbd);background:var(--warnbg)}
 .chip.pk-quy{margin-top:0;background:var(--vibg);border-color:var(--vitx);color:var(--vitx)}
 .pk-goi{display:block;margin-top:6px}
+/* hộp thoại dài thì cuộn bên trong; hai ô cạnh nhau không bóp hẹp (phác thảo 54) */
+.bd-hop{max-height:calc(100dvh - 36px);overflow-y:auto}
+.bd-hop .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bd-hop .two>*{min-width:0}
+.bd-hop .fld input,.bd-hop .fld select{width:100%;min-width:0;box-sizing:border-box}
+.qf-huy.mth-xoa{color:var(--brick)}
+.btn.mth-do{background:var(--brick)}

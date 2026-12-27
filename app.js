@@ -2120,7 +2120,7 @@ function dcSuaLuu(k,id,o){
   const r=x.r, chi=x.dung+x.lo, them=v-r.a, loi=!v?'Chưa có số tiền.':v<chi?'Đã chi '+money(chi)+' rồi — số dành riêng không thể ít hơn.'
     :them>dcTkCon(k)?'Cần thêm '+money(them)+' nhưng Tiết kiệm tháng này chỉ còn '+money(dcTkCon(k))+'. Muốn dành nhiều hơn thì Lập lại ngân sách.':'';
   if(loi){if(e){e.textContent=loi; e.hidden=false;} return;}
-  dcDat(k,r,v); delete r.hoi; delete open['dcs'+o+id]; save();
+  dcDat(k,r,v); delete r.hoi; delete open['dcs'+o+id]; if(o==='g'){QF=null; qfVe();} save();
   flash('Đã đổi số dành riêng cho '+r.ten+' thành '+money(v)+(them?' · '+(them<0?'dư '+money(-them)+' ghi vào Phát sinh sau khi chốt':'lấy thêm '+money(them)+' từ Tiết kiệm & Đầu tư'):'')+'.','ok');
 }
 /* các nút của một khoản, dùng chung cho cảnh báo (o='a') và tab Mục tiêu (o='g') */
@@ -2128,10 +2128,10 @@ function dcNut(k,x,o){
   const r=x.r, chi=x.dung+x.lo, id=r.id, s='dcs'+o+id;
   if(r.xong)return `<div class="ung-nut"><button onclick="dcMoLai('${k}','${id}')">Mở lại khoản này</button></div>`;
   return `<div class="ung-nut">${`<button class="dc-ok" onclick="dcXong('${k}','${id}')">${chi?'Đã chi xong, chốt '+money(chi):'Không chi nữa'}</button>${o==='a'?`<button onclick="dcConChi('${k}','${id}')">Còn chi tiếp</button>`:''}`}
-      <button class="${open[s]?'on':''}" onclick="this.classList.toggle('on');toggle('${s}')">Sửa số tiền</button></div>
-    <div class="xow" data-xo="${s}" data-open="${open[s]?1:0}"><div class="ung-kq"><div class="cat-meta" style="margin:0 0 5px"><span>Số tiền dành riêng</span></div>
+      ${o==='g'?`<button onclick="QF={loai:'dcs',k:'${k}',id:'${id}'};qfVe()">Sửa số tiền</button>`:`<button class="${open[s]?'on':''}" onclick="this.classList.toggle('on');toggle('${s}')">Sửa số tiền</button>`}</div>
+    ${o==='g'?'':`<div class="xow" data-xo="${s}" data-open="${open[s]?1:0}"><div class="ung-kq"><div class="cat-meta" style="margin:0 0 5px"><span>Số tiền dành riêng</span></div>
       <input class="rename" id="dcs-${o}${id}" inputmode="numeric" style="margin:0" value="${money(r.a)}" oninput="this.value=fmtTien(this.value)" aria-label="Số tiền dành riêng ${esc(r.ten)}">
-      <div class="err" id="dcl-${o}${id}" hidden></div><button class="btn" style="margin-top:10px" onclick="dcSuaLuu('${k}','${id}','${o}')">Lưu số tiền</button></div></div>`;
+      <div class="err" id="dcl-${o}${id}" hidden></div><button class="btn" style="margin-top:10px" onclick="dcSuaLuu('${k}','${id}','${o}')">Lưu số tiền</button></div></div>`}`;
 }
 function khoiDcNhac(d,x){
   const k=ym(d); return `<div class="ung-the"><div class="ung-h"><div><b>${esc(x.r.ten)}</b><small>${esc(labelOf(x.r.ma))} · dành riêng ${money(x.r.a)}</small></div><b class="ung-con">đã chi ${money(x.dung+x.lo)}</b></div>
@@ -2742,10 +2742,10 @@ function nsBoMuc(id,ten){
   const k=ym(new Date()), c=(DB.nsChot||{})[k], kh=c&&c.gop&&c.gop.mt?c.gop.mt[id]||0:0; if(!kh)return;
   const da=Math.min(kh,Math.max(0,gopTx(id,thangK(k)))); nsDoiMuc(id,da||null,ten,{xoa:1,da});
 }
-function xoaMT(id){
-  const g=(DB.goals||[]).find(x=>x.id===id); if(!g)return; const d=new Date(), k=ym(d), kh=suaGopDuoc()?DB.nsChot[k].gop.mt[id]||0:0, con=Math.max(0,kh-Math.max(0,gopTx(id,d)));
-  if(!confirm('Xóa mục tiêu "'+g.name+'"?'+(con?'\n\nNgân sách '+MONTH(d.getMonth()).toLowerCase()+' đã chốt sẽ thay đổi: Phát sinh sau khi chốt ghi +'+money(con)+' (phần chưa góp).':'')+'\n\nGiao dịch đã góp vẫn còn trong sổ.'))return;
-  delGoal(id); flash('Đã xóa "'+g.name+'"'+(con?' · '+money(con)+' ghi ở Phát sinh sau khi chốt':'')+'.','ok');
+function xoaMT(id){ if((DB.goals||[]).some(x=>x.id===id)){QF={loai:'mtx',id}; qfVe();} }
+function mtXoaOK(id){
+  const g=(DB.goals||[]).find(x=>x.id===id); if(!g)return qfDong(); const d=new Date(), k=ym(d), kh=suaGopDuoc()?DB.nsChot[k].gop.mt[id]||0:0, con=Math.max(0,kh-Math.max(0,gopTx(id,d)));
+  QF=null; qfVe(); delGoal(id); flash('Đã xóa "'+g.name+'"'+(con?' · '+money(con)+' ghi ở Phát sinh sau khi chốt':'')+'.','ok');
 }
 /* mục tiêu đã xóa trước bản này: bản chốt còn ghi mức góp, không còn tên */
 function nsXoaCu(){
@@ -5053,6 +5053,7 @@ function qfMot(loai,id){
 }
 function qfNoi(){
   const q=QF;
+  if(MT_HOP.includes(q.loai))return mtNoi(q);
   if(q.loai==='gop')return '<h3>Ghi tiền góp</h3><p>Tiền của người khác Vy giữ hộ, không tính vào Thực thu.</p>'
     +qfF('Người góp','qf-ten','',' list="qf-ds" placeholder="Họ tên"')+qfDsNg()+'<div class="two">'+qfTien('qf-a')+qfNgay('qf-d')+'</div>'+qfNguon('qf-s','bidv')+qfCuoi('qfGop()','Ghi tiền góp');
   if(q.loai==='chi')return '<h3>Phòng chi từ quỹ</h3><p>Trừ vào tiền quỹ, không tính vào Thực chi của Vy.</p>'
@@ -6112,15 +6113,11 @@ function goalProgress(){
     return Object.assign({},x,{thang,soThang,eta,canMonth});
   });
 }
-function editEf(){
-  const v=prompt('Mục tiêu quỹ dự phòng — để trống thì app tự tính bằng 3 lần chi phí trung bình ('+money(efAuto())+'):',
-    DB.efTarget?money(DB.efTarget):'');
-  if(v===null)return;
-  const t=(v||'').trim();
-  if(!t){DB.efTarget=0;save();flash('Quỹ dự phòng quay về tự tính.','ok');return;}
-  const a=parseAmt(t);
-  if(!a||isNaN(a)){flash('Số tiền chưa hợp lệ.','err');return;}
-  DB.efTarget=a;save();flash('Đã đặt mục tiêu quỹ dự phòng.','ok');
+function editEf(){QF={loai:'ef'}; qfVe();}
+function efLuu(){
+  const t=(qfV('ef-a')||'').trim(); if(!t){DB.efTarget=0; return qfXong('Quỹ dự phòng quay về tự tính.');}
+  const a=parseAmt(t); if(!a||isNaN(a)){const e=document.getElementById('ef-loi'); if(e){e.textContent='Số tiền chưa hợp lệ.'; e.hidden=false;} return;}
+  DB.efTarget=a; qfXong('Đã đặt mục tiêu quỹ dự phòng.');
 }
 function editGoalPlan(){
   const gp=DB.goalPlan||{};
@@ -6157,17 +6154,18 @@ function themDc(ten,a,ma){
   return false;
 }
 function addGoal(){
+  const loi=t=>{const e=document.getElementById('g-loi'); if(e){e.textContent=t; e.hidden=false;} else flash(t,'err');};
   const x=themDoc(), k=ym(new Date()), n=x.ten, a=x.a;
-  if(!n){flash('Chưa đặt tên.','err');return;}
-  if(!a||isNaN(a)){flash('Số tiền chưa hợp lệ.','err');return;}
-  if(x.han&&x.han<k){flash('Tháng cần đủ tiền đã qua.','err');return;}
+  if(!n){loi('Chưa đặt tên.');return;}
+  if(!a||isNaN(a)){loi('Số tiền chưa hợp lệ.');return;}
+  if(x.han&&x.han<k){loi('Tháng cần đủ tiền đã qua.');return;}
   if(loaiThem(x.han,k)==='dc'){
-    const ma=x.c||(laMtGopQuy({name:n})?'gd':''); if(!ma){flash('Khoản chi trong tháng cần chọn hạng mục, để app nhận ra giao dịch.','err');return;}
-    if(!themDc(n,a,ma)){flash('Chốt sổ tháng trước rồi lập ngân sách tháng này, sau đó mới thêm được khoản chi biết trước.','err');return;}
-    delete open.gadd; save(); flash('Đã thêm khoản chi biết trước · giữ riêng '+money(a)+' trong tháng này.','ok'); return;
+    const ma=x.c||(laMtGopQuy({name:n})?'gd':''); if(!ma){loi('Khoản chi trong tháng cần chọn hạng mục, để app nhận ra giao dịch.');return;}
+    if(!themDc(n,a,ma)){loi('Chốt sổ tháng trước rồi lập ngân sách tháng này, sau đó mới thêm được khoản chi biết trước.');return;}
+    QF=null; qfVe(); save(); flash('Đã thêm khoản chi biết trước · giữ riêng '+money(a)+' trong tháng này.','ok'); return;
   }
   DB.goals=(DB.goals||[]).concat([{id:'g'+Date.now(),name:n.slice(0,40),target:a,due:x.han||'',c:x.c||''}]);
-  delete open.gadd; save(); flash('Đã thêm mục tiêu. Mức góp tháng này đặt ở "Sửa mục tiêu".','ok');
+  QF=null; qfVe(); save(); flash('Đã thêm mục tiêu. Mức góp tháng này đặt ở "Sửa mục tiêu".','ok');
 }
 /* Mục tiêu tạo trong tháng này, hạn cũng tháng này, chưa góp lần nào và không có trong bản chốt → đúng ra là khoản chi biết trước: chuyển sang.
    Chưa có hạng mục thì để nguyên (trừ Góp quỹ phòng, ghi vào Gia đình & Mối quan hệ XH). */
@@ -6185,17 +6183,43 @@ function mtVeDc(){
 /* sửa tên, tổng cần, hạn, hạng mục và mức góp tháng đang chạy (Vy duyệt 14/12/2026). Mức góp sửa thẳng vào kế hoạch
    của tháng đã lập ngân sách, nên "Tiền thật còn tiêu được" đổi theo; tháng đã chốt sổ hoặc chưa lập ngân sách thì không có ô này. */
 const suaGopDuoc=()=>{const k=ym(new Date()), n=(DB.nsChot||{})[k]; return !daChotK(k)&&!!(n&&n.gop&&n.gop.mt);};
-function khoiSuaMT(g,i,x){
-  const nay=new Date(), kh=((gopKeHoach(nay)||{})[g.id])||0, con=Math.max(0,(g.target||0)-x.co), sau=x.r.filter(m=>m.sau), th=MONTH(nay.getMonth()).toLowerCase();
-  return `<div class="xow" data-xo="mts${i}" data-open="${open['mts'+i]?1:0}"><div><div class="mtg-sua">
-    <div class="fld"><span>Tên mục tiêu</span><input id="ms-n-${i}" value="${esc(g.name)}"></div>
-    <div class="two"><div class="fld"><span>Tổng cần</span><input id="ms-t-${i}" inputmode="numeric" value="${money(g.target||0)}" oninput="this.value=fmtTien(this.value)"></div>
-      <div class="fld"><span>Mong muốn đạt</span><input id="ms-h-${i}" type="month" value="${esc(g.due||'')}"></div></div>
-    <div class="fld"><span>Thuộc hạng mục</span><select id="ms-c-${i}">${nsMucMT().map(([c,t])=>'<option value="'+c+'"'+(c===mtMuc(g)?' selected':'')+'>'+esc(t)+'</option>').join('')}</select></div>
-    ${suaGopDuoc()?`<div class="fld"><span>Góp ${th} (kế hoạch)</span><input id="ms-g-${i}" inputmode="numeric" value="${money(kh)}" oninput="this.value=fmtTien(this.value)"></div>`:''}
-    <div class="mtg-goi">Còn thiếu <b>${money(con)}</b>${sau.length?' · tới hạn còn '+sau.length+' tháng → mỗi tháng khoảng <b>'+money(sau[0].kh)+'</b>':''}.${suaGopDuoc()?'<br>Đổi mức góp '+th+' thì "Tiền thật còn tiêu được" '+th+' đổi theo.':''}</div>
-    <div class="err" id="ms-loi-${i}" hidden></div>
-    <button class="btn" onclick="suaMT('${g.id}',${i})">Lưu mục tiêu</button></div></div></div>`;
+/* tab Mục tiêu: thêm / sửa / xóa mở hộp thoại chung #qfhop, không còn khối sửa xổ dưới (Vy duyệt phác thảo 54, 27/12/2026) */
+const MT_HOP=['mts','mtx','mtt','dcs','ef'];
+const mtCuoi=(luu,nut,loi)=>'<div class="err" id="'+loi+'" hidden></div><button class="btn" onclick="'+luu+'">'+nut+'</button><button class="qf-huy" onclick="qfDong()">Hủy</button>';
+function mtNoi(q){
+  if(q.loai==='mts'){ const g=goalList().find(x=>x.id===q.id); if(!g)return '';
+    const x=soMT(g), nay=new Date(), kh=((gopKeHoach(nay)||{})[g.id])||0, con=Math.max(0,(g.target||0)-x.co), sau=x.r.filter(m=>m.sau), th=MONTH(nay.getMonth()).toLowerCase();
+    return '<h3>Sửa mục tiêu</h3><p>'+esc(g.name)+' · đã có <b>'+money(x.co)+'</b> / '+money(g.target||0)+'</p>'
+      +'<div class="fld"><span>Tên mục tiêu</span><input id="ms-n-h" value="'+esc(g.name)+'"></div>'
+      +'<div class="two"><div class="fld"><span>Tổng cần</span><input id="ms-t-h" inputmode="numeric" value="'+money(g.target||0)+'" oninput="this.value=fmtTien(this.value)"></div>'
+      +'<div class="fld"><span>Mong muốn đạt</span><input id="ms-h-h" type="month" value="'+esc(g.due||'')+'"></div></div>'
+      +'<div class="fld"><span>Thuộc hạng mục</span><select id="ms-c-h">'+nsMucMT().map(([c,t])=>'<option value="'+c+'"'+(c===mtMuc(g)?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div>'
+      +(suaGopDuoc()?'<div class="fld"><span>Góp '+th+' (kế hoạch)</span><input id="ms-g-h" inputmode="numeric" value="'+money(kh)+'" oninput="this.value=fmtTien(this.value)"></div>':'')
+      +'<div class="mtg-goi">Còn thiếu <b>'+money(con)+'</b>'+(sau.length?' · tới hạn còn '+sau.length+' tháng → mỗi tháng khoảng <b>'+money(sau[0].kh)+'</b>':'')+'.'
+        +(suaGopDuoc()?'<br>Đổi mức góp '+th+' thì "Tiền thật còn tiêu được" '+th+' đổi theo.':'')+'</div>'
+      +mtCuoi("suaMT('"+g.id+"','h')",'Lưu mục tiêu','ms-loi-h')
+      +'<button class="qf-huy mth-xoa" onclick="xoaMT(\''+g.id+'\')">Xóa mục tiêu</button>'; }
+  if(q.loai==='mtx'){ const g=(DB.goals||[]).find(x=>x.id===q.id); if(!g)return ''; const d=new Date(), kh=suaGopDuoc()?DB.nsChot[ym(d)].gop.mt[g.id]||0:0, con=Math.max(0,kh-Math.max(0,gopTx(g.id,d)));
+    return '<h3>Xóa mục tiêu "'+esc(g.name)+'"?</h3><p>Giao dịch đã góp vẫn còn trong sổ.'+(con?' Ngân sách '+MONTH(d.getMonth()).toLowerCase()+' đã chốt sẽ đổi: Phát sinh sau khi chốt ghi <b>+'+money(con)+'</b> (phần chưa góp).':'')+'</p>'
+      +'<button class="btn mth-do" onclick="mtXoaOK(\''+g.id+'\')">Xóa</button><button class="qf-huy" onclick="qfDong()">Hủy</button>'; }
+  if(q.loai==='mtt'){ const nay=ym(new Date());
+    return '<h3>Thêm mục tiêu / khoản chi</h3><p>Cần đủ trong tháng này là khoản chi biết trước, từ tháng sau trở đi là mục tiêu.</p>'
+      +'<div class="fld"><span>Tên</span><input id="gn" placeholder="Mua máy ảnh, Đám cưới bạn"></div>'
+      +'<div class="two"><div class="fld"><span>Số tiền</span><input id="ga" inputmode="text" placeholder="10tr" oninput="themNhan()"></div>'
+      +'<div class="fld"><span>Cần đủ trong tháng</span><input id="gd" type="month" min="'+nay+'" onchange="themNhan()" oninput="themNhan()"></div></div>'
+      +'<div class="fld"><span>Thuộc hạng mục</span><select id="gc">'+nsMucMT().map(([c,t])=>'<option value="'+c+'">'+esc(t)+'</option>').join('')+'</select></div>'
+      +'<div class="mtg-goi" id="g-kq">'+themTxt(0,'',nay)+'</div>'
+      +'<div class="err" id="g-loi" hidden></div><button class="btn" id="g-bt" onclick="addGoal()">Thêm mục tiêu</button><button class="qf-huy" onclick="qfDong()">Hủy</button>'; }
+  if(q.loai==='dcs'){ const x=dcTim(q.k,q.id); if(!x)return ''; const r=x.r, chi=x.dung+x.lo;
+    return '<h3>'+esc(r.ten)+'</h3><p>'+esc(labelOf(r.ma))+' · tháng '+kTxt(q.k)+' · đã chi <b>'+money(chi)+'</b></p>'
+      +'<div class="fld"><span>Số tiền dành riêng</span><input id="dcs-g'+r.id+'" inputmode="numeric" value="'+money(r.a)+'" oninput="this.value=fmtTien(this.value)"></div>'
+      +'<div class="mtg-goi">Nâng lên thì lấy thêm từ Tiết kiệm &amp; Đầu tư tháng này (còn <b>'+money(dcTkCon(q.k))+'</b>); hạ xuống thì phần dư ghi vào Phát sinh sau khi chốt.</div>'
+      +mtCuoi("dcSuaLuu('"+q.k+"','"+r.id+"','g')",'Lưu số tiền','dcl-g'+r.id); }
+  if(q.loai==='ef')
+    return '<h3>Quỹ dự phòng</h3><p>Để trống thì app tự tính bằng 3 tháng chi phí sống: <b>'+money(efAuto())+'</b>.</p>'
+      +'<div class="fld"><span>Số tiền mục tiêu</span><input id="ef-a" inputmode="numeric" value="'+(DB.efTarget?money(DB.efTarget):'')+'" placeholder="'+money(efAuto())+'" oninput="this.value=fmtTien(this.value)"></div>'
+      +mtCuoi('efLuu()','Lưu','ef-loi');
+  return '';
 }
 function suaMT(id,i){
   const g=(DB.goals||[]).find(x=>x.id===id); if(!g)return;
@@ -6205,7 +6229,7 @@ function suaMT(id,i){
   let gop=null; if(suaGopDuoc()){gop=v('g')?parseAmt(v('g')):0; if(isNaN(gop)||gop<0)return quyLoi('ms-loi-'+i,'Mức góp chưa hợp lệ.');}
   g.name=n.slice(0,40); g.target=a; g.due=/^\d{4}-\d{2}$/.test(v('h'))?v('h'):''; g.c=v('c');
   if(gop!==null&&gop!==(DB.nsChot[ym(new Date())].gop.mt[id]||0))nsDoiMuc(id,gop,g.name);
-  delete open['mts'+i]; save(); flash('Đã lưu mục tiêu "'+g.name+'".','ok');
+  QF=null; qfVe(); save(); flash('Đã lưu mục tiêu "'+g.name+'".','ok');
 }
 function delGoal(id){const g0=(DB.goals||[]).find(x=>x.id===id); if(g0)nsBoMuc(id,g0.name);DB.goals=(DB.goals||[]).filter(x=>x.id!==id);save();render();}
 function moveGoal(id,dir){
@@ -6321,15 +6345,7 @@ function vGoal(){
     <div class="dc-top"><span class="dc-lb">Đã tích lũy cho mục tiêu</span>${tam?'<span class="dc-chip mtg-tam">Tạm tính</span>':''}</div>
     <div class="dc-so mtg-so">${money(tong)}</div>
     <div class="mtg-day"><span>Tính đến</span><b>${tam?ddmm(iso(new Date()))+'/'+new Date().getFullYear():'hết tháng '+kTxt(nay)}</b></div></div>`;
-  h+='<button class="ns-them gt-nut" onclick="toggle(\'gadd\')"><span class="xomui" data-mui="gadd" data-a="Đóng" data-b="+ Thêm mục tiêu / khoản chi">'+(open.gadd?'Đóng':'+ Thêm mục tiêu / khoản chi')+'</span></button>';
-  h+='<div class="xow" data-xo="gadd" data-open="'+(open.gadd?1:0)+'"><div>'
-    +`<div class="panel" style="margin-bottom:10px">
-      <div class="fld"><span>Tên</span><input id="gn" placeholder="Mua máy ảnh, Đám cưới bạn"></div>
-      <div class="two"><div class="fld"><span>Số tiền</span><input id="ga" inputmode="text" placeholder="10tr" oninput="themNhan()"></div>
-        <div class="fld"><span>Cần đủ trong tháng</span><input id="gd" type="month" min="${nay}" onchange="themNhan()" oninput="themNhan()"></div></div>
-      <div class="fld"><span>Thuộc hạng mục</span><select id="gc">${nsMucMT().map(([c,t])=>'<option value="'+c+'">'+esc(t)+'</option>').join('')}</select></div>
-      <div class="mtg-goi" id="g-kq">${themTxt(0,'',nay)}</div>
-    </div><button class="btn" id="g-bt" onclick="addGoal()">Thêm mục tiêu</button><div class="sp"></div></div></div>`;
+  h+='<button class="ns-them gt-nut" onclick="QF={loai:\'mtt\'};qfVe()">+ Thêm mục tiêu / khoản chi</button>';
   h+=`<h2 class="hl"><i style="background:${gcA('#9A6B95')}"></i><b>Mục tiêu</b><span class="mtg-dem">${gs.length>1?(gs.length-1)+' mục tiêu':''}</span></h2>`;
   const khoiMT=(x,i)=>{ let h='';
     const g=x.g, id='mtg'+i, mau=g.auto?'#5476C4':'#7A9470';
@@ -6342,11 +6358,11 @@ function vGoal(){
       h+=`<div class="mtg-th"><b>${kTxt(m.k)}</b><span class="r">${nhan}</span><span class="so">${m.sau?'—':soAm(m.gop)} <i>/ ${money(m.kh)}</i></span>
         ${gd.map(t=>'<span class="mtg-ph"><i>'+ddmm(t.d)+'</i><span>'+esc(t.n)+(gopCuaTx(t,g)<0?' · rút ra':traHenCT(thangK(m.k)).tx[t.id]?' · trả phần hẹn lúc chốt '+MONTH(thangK(kSau(m.k,-1)).getMonth()).toLowerCase():'')+'</span><span'+(gopCuaTx(t,g)<0?' class="am"':'')+'>'+(gopCuaTx(t,g)<0?'−':'')+money(t.a)+'</span></span>').join('')}
         ${!m.sau&&henChia(m.k).mt[g.id]?'<span class="mtg-ph"><i></i><span>Giữ lại lúc chốt sổ</span><span>'+money(henChia(m.k).mt[g.id])+'</span></span>':''}</div>`;});
-    h+=`<div class="mtg-nut"><button class="chk-btn" onclick="toggle('mts${i}')"><span class="xomui" data-mui="mts${i}" data-a="Đóng" data-b="Sửa mục tiêu">${open['mts'+i]?'Đóng':'Sửa mục tiêu'}</span></button>
+    h+=`<div class="mtg-nut"><button class="chk-btn" onclick="QF={loai:'mts',id:'${g.id}'};qfVe()">Sửa mục tiêu</button>
         <button class="chk-btn" onclick="moveGoal('${g.id}',-1)" aria-label="Ưu tiên lên">▲ Lên</button>
         <button class="chk-btn" onclick="moveGoal('${g.id}',1)" aria-label="Ưu tiên xuống">▼ Xuống</button>
         <button class="chk-btn" style="color:var(--brick);margin-left:auto" onclick="xoaMT('${g.id}')">Xóa</button></div>`
-      +khoiSuaMT(g,i,x)+'</div></div>';
+      +'</div></div>';
     return h; };
   const thieu=tkKh-tkDat;
   let tkH=mtDau('mtgtk','Đã để dành theo kế hoạch','#47897A',tkDat,tkKh,thieu>0?'<span style="color:var(--brick)">còn thiếu '+money(thieu)+'</span>':tkKh?'đủ':'')

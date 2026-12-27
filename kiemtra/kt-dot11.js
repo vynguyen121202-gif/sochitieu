@@ -139,7 +139,7 @@ ctx.__set(db,T12);
 const tong=Object.values(F.balances()).reduce((s,x)=>s+x,0);
 eq([tong,F.quyGiu(),tong-F.quyGiu()],[1086048,1200000,-113952],'1.086.048 − 1.200.000 = −113.952');
 h=F.khoiQuyBao(tong);
-ok(h.includes('Số dư hiện tại</small><b class="">1.086.048<')&&h.includes('Quỹ chưa chuyển</small><b class="">1.200.000<')&&h.includes('<b class="am">−113.952<'),'dải cảnh báo: 1.086.048 − 1.200.000 = −113.952 (đỏ)');
+ok(h.includes('số dư hiện tại 1.086.048 − 1.200.000')&&h.includes('chưa chuyển 1.200.000')&&h.includes('<b class="am">−113.952<')&&!h.includes('✓ khớp'),'thẻ quỹ: 1.086.048 − 1.200.000 = −113.952 (đỏ)');
 eq(F.quyNguoi().map(p=>[p.ten,p.tong]),[['Lê Văn A',1000000],['Trần Thị B',200000]],'người góp: người A 1.000.000, người B 200.000');
 ok(/Trước 01\/09<\/span><b>400\.000/.test(F.khoiQuy())&&/14\/10<\/span><b>600\.000/.test(F.khoiQuy()),'xổ người góp ra từng lần: Trước 01/09 400.000 · 14/10 600.000');
 ok(!F.nguoiNo().some(p=>/Lê Văn A|Trần Thị B/.test(p.ten))&&F.debtTotals().no===300000,'tab Nợ KHÔNG còn tiền quỹ; chỉ laptop 300.000');

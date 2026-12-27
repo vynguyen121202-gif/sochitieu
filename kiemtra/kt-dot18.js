@@ -114,8 +114,8 @@ console.log('8 · Quỹ phòng: chuyển sang ZaloPay là chuyển chỗ');
   eq([E('balances().zp'),E('quyGiu()'),E('quyChua()')],[150000,1150000,1000000],'phòng chi 50.000 từ ZaloPay: ZaloPay và tiền quỹ cùng giảm 50.000');
   eq(E(`bangTien(${T12}).tongRa`),chi0,'phòng chi KHÔNG vào (3) Thực chi của Vy');
   els['qc-a']={value:'9.000.000'}; const n0=E('DB.txns.length'); E('quyCkLuu()'); eq(E('DB.txns.length'),n0,'chuyển nhiều hơn số chưa chuyển → không ghi');
-  els['qc-a']={value:'1.000.000'}; E('quyCkLuu()'); eq(E('khoiQuyBao(1)'),'','chuyển hết → dải cảnh báo tự mất');
-  ok(E('vHome()').includes('+ Ghi tiền góp'),'vẫn ghi được tiền góp, trong dòng ZaloPay'); HOM='2026-12-07'; }
+  els['qc-a']={value:'1.000.000'}; E('quyCkLuu()'); {const h=E('khoiQuyBao(1)'); ok(h.includes('✓ khớp')&&!h.includes('chưa chuyển')&&!h.includes('Số dư thực tế'),'chuyển hết → thẻ quỹ ghi khớp, hết dòng Số dư thực tế');}
+  ok(E('vHome()').includes("qfMo('gop')"),'vẫn ghi được tiền góp, nút Ghi góp ở thẻ quỹ'); HOM='2026-12-07'; }
 
 console.log('9 · Tick góp cho mục tiêu ngay lúc nhập');
 { const d=so(); nap(d); const ten=t=>E('mtDs')(t).map(g=>g.name);

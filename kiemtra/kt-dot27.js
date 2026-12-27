@@ -20,7 +20,8 @@ ok(!/Thu khác/.test(nut(1)),'phủ định: nút không ghi sẵn "Thu khác"')
 ok(/pill need/.test(nut(1)),'nút chọn nhóm giữ màu vàng');
 ok(!/quỹ/.test(nut(3)),'phủ định: bánh mì không có nút quỹ');
 ok(!/quỹ/.test(nut(4)),'phủ định: lương không có nút quỹ');
-ok(/Pham Van Cuong <small>/.test(nut(2))&&!/Nhận tiền từ Pham Van Cuong <small>/.test(nut(2)),'tên người bỏ chữ "Nhận tiền từ"');
+ok(!/quỹ/.test(nut(2))&&/Trả nợ|trả nợ/i.test(nut(2)),'đã chọn nhóm trả nợ: chỉ còn nút nhóm, không có nút tiền quỹ');
+E("QCH['2']=1"); ok(/Pham Van Cuong <small>/.test(nut(2))&&!/Nhận tiền từ Pham Van Cuong <small>/.test(nut(2)),'chọn Trả lại tiền quỹ ở bảng nhóm: tên người bỏ chữ "Nhận tiền từ"');
 eq(E('khoiHoan')(t(1)),'','phủ định: Thu khác không còn hỏi "Hoàn cho khoản chi nào?"');
 ok(E('khoiHoan')(Object.assign({},t(1),{c:'tkhac_hoan'})).includes('Hoàn cho khoản chi nào?'),'đúng nhóm Hoàn tiền thì vẫn hỏi');
 console.log('2 · Tiền thu hộ');
@@ -39,7 +40,8 @@ eq([giu(),E("quyNguoi().map(p=>p.left)")],[1400000,[800000,400000,200000]],'gi�
 eq(E("debtInfo(DB.debts[0]).left"),500000,'nợ cũ của người khác không còn bị trừ nhầm');
 eq(bang().tongRa,b0.tongRa,'phủ định: Thực chi không đổi');
 const kq=E('khoiQuy()'); ok(/Đã trả lại/.test(kq)&&!/Đã chi từ quỹ/.test(kq),'khối quỹ: dòng Đã trả lại, không lẫn với Đã chi từ quỹ');
-ok(/không phải tiền quỹ/.test(nut(2)),'đã ghi rồi thì có nút đổi lại');
+ok(/pill quy/.test(nut(2))&&!/chọn nhóm|pill need/.test(nut(2)),'đã là tiền quỹ: chỉ còn nút tím, không có nút chọn nhóm');
+ok(/không còn là tiền quỹ/.test((E("picker={mode:'txn',ref:2,kind:'chi'}"),E('vPicker()'))),'bảng nhóm ghi cách đổi lại');
 console.log('4 · Đổi lại, xóa');
 E("quyThoi('2')"); eq([t(2).debt,t(2).c,giu()],['n1','trano',1600000],'đổi lại: về đúng nhóm và khoản nợ cũ');
 E("setDate('1','17/12/26')"); eq(E("DB.debts.find(d=>d.gd==='1').start"),'2026-12-17','sửa ngày giao dịch thì ngày góp đổi theo');

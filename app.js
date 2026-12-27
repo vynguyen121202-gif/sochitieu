@@ -3021,8 +3021,11 @@ function hmDetail(g){
 
 function vBudRun(inc){
   const items=fixedItems();
-  const fxTong=items.reduce((s2,x)=>s2+x.a,0);
-  const fxDa=items.reduce((s2,x)=>s2+Math.min(x.a,fixedPaid(x,cursor).tien),0);
+  /* trả từ 85% trở lên là xong (cùng quy tắc fixedOfGroup / dongCoDinh): ghi đúng số đã chuyển, không còn "chưa trả" phần lẻ
+     (Vy 27/12/2026: khoản trả 298.800 / 300.000 từng hiện "chưa trả 1.200") */
+  const pd=items.map(it=>{const p=fixedPaid(it,cursor).tien, xong=it.a&&p>=it.a*0.85; return {it,tien:xong?p:Math.min(it.a,p),ke:xong?p:it.a};});
+  const fxTong=pd.reduce((s2,x)=>s2+x.ke,0);
+  const fxDa=pd.reduce((s2,x)=>s2+x.tien,0);
   const fxPc=fxTong?Math.round(fxDa/fxTong*100):0;
   let h=`<div class="panel" style="margin-bottom:10px">
     <button class="fold" style="margin:0;border:0;border-left:3px solid var(--info);border-radius:var(--r)" onclick="toggle('bfx')">
@@ -3031,10 +3034,10 @@ function vBudRun(inc){
         <span style="font-size:12px;padding:3px 9px;border-radius:20px;background:${fxPc>=100?'var(--tintb)':'var(--warnbg)'};color:${fxPc>=100?'var(--tinttx)':'var(--warntx)'};font-weight:600">${fxPc}%</span>
         <span style="color:var(--ink-3)"><span class="xomui" data-mui="bfx" data-a="▴" data-b="▾">${open.bfx?'▴':'▾'}</span></span></span></button>`;
   if(1){ h+='<div class="xow" data-xo="'+("bfx")+'" data-open="'+((open.bfx)?1:0)+'">';
-    const pd=items.map(it=>({it,tien:Math.min(it.a,fixedPaid(it,cursor).tien)})), dg=(n,v,g)=>'<div class="c3-r"><span class="c3-n sm-wrap">'+esc(n)+(g?'<small>'+g+'</small>':'')+'</span><b>'+money(v)+'</b></div>';
-    const da=pd.filter(x=>x.tien>0), cho=pd.filter(x=>x.it.a>x.tien);
-    h+='<div class="tk-bang hmd"><div class="ct-in">'+(items.length?ct2('fxda','Đã trả',fxDa,da.map(x=>dg(x.it.name,x.tien,x.tien<x.it.a?'trong '+money(x.it.a):'')).join(''),da.length+' / '+items.length+' khoản')
-      +ct2('fxcho','Chưa trả',fxTong-fxDa,cho.map(x=>dg(x.it.name,x.it.a-x.tien,x.tien?'đã trả '+money(x.tien)+' / '+money(x.it.a):'')).join(''),cho.length?cho.length+' khoản':''):'<div class="c3-r">Chưa khai khoản cố định nào.</div>')+'</div></div>';
+    const dg=(n,v,g)=>'<div class="c3-r"><span class="c3-n sm-wrap">'+esc(n)+(g?'<small>'+g+'</small>':'')+'</span><b>'+money(v)+'</b></div>';
+    const da=pd.filter(x=>x.tien>0), cho=pd.filter(x=>x.ke>x.tien);
+    h+='<div class="tk-bang hmd"><div class="ct-in">'+(items.length?ct2('fxda','Đã trả',fxDa,da.map(x=>dg(x.it.name,x.tien,x.tien<x.ke?'trong '+money(x.ke):'')).join(''),da.length+' / '+items.length+' khoản')
+      +ct2('fxcho','Chưa trả',fxTong-fxDa,cho.map(x=>dg(x.it.name,x.ke-x.tien,x.tien?'đã trả '+money(x.tien)+' / '+money(x.ke):'')).join(''),cho.length?cho.length+' khoản':''):'<div class="c3-r">Chưa khai khoản cố định nào.</div>')+'</div></div>';
     h+='</div>';
   }
   h+=`</div>`;
@@ -5024,7 +5027,7 @@ function ngZp(d,v,cur){
   const gd=(p,y,i)=>{const so=(y.a<0?'−':'+')+money(Math.abs(y.a)), cl=y.a<0?'zpx-am':'zpx-duong';
     if(y.du&&cur)return qfDongR('qfl-z'+p.k+i,ddmm(y.d),y.n,so,qfSX('svy',y.du.id),cl);
     if(y.t&&p.k==='cho'&&cur)return '<button class="c3-r qf-r" onclick="qfMo(\'zpm\',\''+y.t.id+'\')"><span class="c3-d">'+ddmm(y.d)+'</span><span class="c3-n sm-wrap">'+esc(y.n)+' <small class="zpx-cho">· chọn mục ›</small></span><b class="'+cl+'">'+so+'</b></button>';
-    if(y.ck){const ps=y.ck.zpc.filter(p=>p.l!=='cua'); return '<div class="zpc">'+ct2('zpc'+y.ck.id,'<span class="c3-d zpc-d">'+ddmm(y.d)+'</span>'+esc(y.n),y.a,ps.map(p=>ctS(esc(zpcTen(p)),p.a)).join(''),ps.length+' phần')+'</div>';}
+    if(y.ck){const ps=y.ck.zpc.filter(p=>p.l!=='cua'); return '<div class="zpc">'+ct2('zpc'+y.ck.id,'<span class="c3-d zpc-d">'+ddmm(y.d)+'</span>'+esc(y.n),'<span class="'+cl+'">'+so+'</span>',ps.map(p=>ctS(esc(zpcTen(p)),'<span class="zpx-duong">+'+money(p.a)+'</span>')).join(''),ps.length+' phần')+'</div>';}
     return qfTh(ddmm(y.d),y.n,so,cl);};
   let c=ps.map(p=>ct2('zpp'+p.k,p.k==='cho'?'<span class="zpx-cho">Chưa chọn mục</span>':esc(p.ten),p.tong,
       (p.dau?qfTh('','Đầu tháng',(p.dau<0?'−':'+')+money(Math.abs(p.dau))):'')+p.ds.map((y,i)=>gd(p,y,i)).join(''),p.ds.length?p.ds.length+' khoản':'')).join('')

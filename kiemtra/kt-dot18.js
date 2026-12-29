@@ -99,7 +99,7 @@ console.log('7 · Một nguồn: đầu tháng − đã chi + đã thu = số d�
   eq(E(`mbGiu(${T12})`),[],'MB: góp 1.500.000 rồi rút 1.500.000 → không giữ cho mục tiêu nào');
   const d=so(); d.txns.push(mv('2026-12-16',1000000,'bidv','mb','Góp tiếng',{mt:'g1'}),mv('2026-12-16',300000,'bidv','mb','Góp quỹ',{mt:'__ef'})); nap(d);
   eq(E(`mbGiu(${T12})`),[{n:'Học tiếng',a:1000000},{n:'Quỹ dự phòng',a:300000}],'MB đang giữ: Học tiếng 1.000.000 · Quỹ dự phòng 300.000');
-  const h=E('vHome()'); ok(h.includes('Đang giữ cho mục tiêu')&&h.includes('data-k="ngmbg"'),'xổ MB có dòng "Đang giữ cho mục tiêu"');
+  const h=E('vHome()'); ok(h.includes('Đang giữ theo mục đích')&&h.includes('data-k="ngmbg"'),'xổ MB có dòng "Đang giữ theo mục đích" (phác thảo 57)');
   eq(E(`mbGiu(${T11})`),[],'tháng 11 chưa góp: không lấy khoản tháng 12'); }
 
 console.log('8 · Quỹ phòng: chuyển sang ZaloPay là chuyển chỗ');

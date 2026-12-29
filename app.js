@@ -914,7 +914,7 @@ function doPaste(){
   splGhepP();
   msg=''; render();
 }
-const needCat=t=>t.keep&&((t.t!=='mv'&&!t.c&&!t.splK)||(t.t==='mv'&&t.s2==='vi'&&!t.decided));
+const needCat=t=>t.keep&&((t.t!=='mv'&&!t.c&&!t.splK&&!laMhChi(t))||(t.t==='mv'&&t.s2==='vi'&&!t.decided));
 const needRep=t=>t.keep&&!!t.rep&&t.repDo===null;
 function repYes(i){const t=pending[i];t.repDo=1;
   if(!t.c&&t.rep&&t.rep.c&&groupOf(t.rep.c).k===t.t)t.c=t.rep.c;
@@ -999,9 +999,26 @@ const monthRaw=d=>{const k=ym(d), mk='mr'+k;
 const hoanGoc=t=>{if(t.t!=='thu'||!t.hoan)return null; const g=txById()[String(t.hoan)];
   return g&&g.t==='chi'&&g.c?g:null;};
 const txById=()=>{if('tid' in _memo)return _memo.tid; const m={}; DB.txns.forEach(t=>{m[String(t.id)]=t;}); return _memo.tid=m;};
+/* ---- Mua hộ (Vy duyệt phác thảo 57, 29/12/2026) ----
+   Khoản chuyển vào MB gắn tag Mua hộ: t.mh = {n: mua gì, tu: id khoản tiền vào}. Khoản chi từ MB trả món đó: t.mh = id khoản chuyển.
+   Phần mua hộ KHÔNG tính vào thu, chi ở bất kỳ đâu: khoản tiền vào chỉ còn tính phần của Vy, khoản chi trả món thì bỏ hẳn.
+   Mọi phép cộng thu chi qua monthTx tự bỏ; số dư từng nguồn vẫn tính đủ (balances, balSrcAt đọc thẳng DB.txns),
+   nên bảng (1)…(5) có thêm dòng "± Tiền mua hộ" = nhận trong tháng − trả trong tháng, để cộng ra đúng số dư cuối tháng.
+   Ví dụ (số giả): nhận 500.000, chuyển MB giữ 480.000 mua hộ → Thực thu 20.000, ± Tiền mua hộ +480.000; tháng trả 480.000 → −480.000. */
+const mhMap=()=>{if('mhm' in _memo)return _memo.mhm; const m={};
+  DB.txns.forEach(x=>{if(x.t==='mv'&&x.mh&&typeof x.mh==='object'&&x.mh.tu)m[String(x.mh.tu)]=(m[String(x.mh.tu)]||0)+x.a;}); return _memo.mhm=m;};
+const mhTru=t=>t&&t.t==='thu'?Math.min(t.a,mhMap()[String(t.id)]||0):0;
+const laMhChi=t=>!!t&&t.t==='chi'&&typeof t.mh==='string'&&!!t.mh;
+const laMhMv=t=>!!t&&t.t==='mv'&&!!t.mh&&typeof t.mh==='object';
+const mhMv=()=>DB.txns.filter(laMhMv);
+const mhTra=m=>DB.txns.find(t=>laMhChi(t)&&t.mh===String(m.id));
+function mhThang(d){
+  const l=monthRaw(d), vao=l.filter(t=>mhTru(t)>0), ra=l.filter(laMhChi);
+  return {vao,ra,nhan:vao.reduce((s,t)=>s+mhTru(t),0),tra:sum(ra),get v(){return this.nhan-this.tra;}};
+}
 const monthTx=d=>{const k=ym(d), mk='mt'+k;
   if(mk in _memo)return _memo[mk];
-  return _memo[mk]=monthRaw(d).map(t=>{const g=hoanGoc(t);
+  return _memo[mk]=monthRaw(d).filter(t=>!laMhChi(t)).map(t=>{const tr=mhTru(t); return tr?(t.a>tr?Object.assign({},t,{a:t.a-tr,_mh:tr}):null):t;}).filter(Boolean).map(t=>{const g=hoanGoc(t);
     return g?Object.assign({},t,{t:'chi',c:g.c,a:-t.a,_hoan:t}):t;});};
 /* tổng đã hoàn cho từng khoản chi gốc (mọi tháng) */
 const daHoan=()=>{if('dh' in _memo)return _memo.dh; const m={};
@@ -1326,7 +1343,8 @@ function bangTien(d){
   list.forEach(t=>{ if(t.t==="mv")return;
     else if(t.t==="dc")bien+=(t.dir==="-"?-t.a:t.a);
     else bien+=(t.t==="thu"?t.a:-t.a); });
-  const dauThang=tien-bien;
+  /* tiền mua hộ không có trong monthTx nhưng vẫn ở số dư: cộng lại để Số dư đầu tháng đúng */
+  const muaHo=mhThang(d).v, dauThang=tien-bien-muaHo;
   const pp=payPeriods(d), vao=[];
   const luong=gs("luong"), thuong=gs("thuong"), tkhac=gs("tkhac");
   let ke=0;
@@ -1368,8 +1386,8 @@ function bangTien(d){
      đầu + Thực thu − Thực chi − cho vay ròng − trả nợ cá nhân ròng = cuối */
   const choRong=muon-thuno, vayRong=traCN-divay;
   return _memo[mk]={dauThang,vao,tongVao,ra,tongRa,thuNhap,tien,
-    tieuThat:pa.daChi+cdThat, traGop, muon, thuno, traCN, divay, choRong, vayRong,
-    cuoi:dauThang+tongVao-tongRa-choRong-vayRong};
+    tieuThat:pa.daChi+cdThat, traGop, muon, thuno, traCN, divay, choRong, vayRong, muaHo,
+    cuoi:dauThang+tongVao-tongRa-choRong-vayRong+muaHo};
 }
 /* ---------- nut xo: doi cach xem thi KHONG ve lai ca trang (diem 6) ----------
    Trang thai giu trong XO nen lan ve lai sau (doi thang, ghi giao dich) cac khoi
@@ -1535,6 +1553,7 @@ function bangSoDuXo(t,thang){
   c=(t.traCN?ct2('c5t','Trả nợ cá nhân',t.traCN,dsGD(b.traCN),dem(b.traCN)):'')
     +(t.divay?ct2('c5v','Đi vay',-t.divay,dsGD(b.divay,1),dem(b.divay)):'');
   x+='<div class="tk-vm">'+ctX('ct5',5,'Tiền vay mượn',t.vayRong,'trả nợ − đi vay',c)+'</div>';
+  x+=dongMuaHo(cursor);
   return '<div class="tk-bang">'+x+'</div>';
 }
 /* thẻ "Đã chi" của tháng đã chốt (Vy duyệt 25/11/2026): Thực chi, tỷ lệ Thực chi ÷ Thu nhập,
@@ -3479,8 +3498,8 @@ function vPicker(){
   if(!pk.g&&!pk.q){const t=gdCua(pk.mode,pk.ref), cho=pk.mode==='pending', ma=cho?'p'+pk.ref:String(pk.ref);
     const s=!t||(t.t!=='thu'&&t.t!=='chi')?'':t.qn?'<button class="chip pk-quy" disabled>Đang là: '+esc(quyNhan(t))+'</button><span class="qf-lngoi pk-goi">Chọn một nhóm bên dưới thì khoản này không còn là tiền quỹ.</span>'
       :coQuy(t,cho)?'<button class="chip pk-quy" onclick="pkQuy(\''+ma+'\')">'+(t.t==='thu'?'Tiền góp quỹ phòng':'Trả lại tiền quỹ phòng')+'</button>':'';
-    if(s)h+='<div class="stack-note"><span>QUỸ PHÒNG PCN</span></div><div style="margin:8px 0 14px">'+s+'</div>';
-    if(coMTp(t))h+=pkMtKhoi(t);}
+    /* quỹ phòng và góp mục tiêu là tag ngoài ô nhóm (Vy 29/12/2026): bảng chỉ còn báo khi khoản đang là tiền quỹ */
+    if(s&&t.qn)h+='<div style="margin:0 0 14px">'+s+'</div>';}
   if(!pk.g){
     const q=noAccent(pk.q||'');
     if(q){
@@ -3526,13 +3545,25 @@ function vPicker(){
 function catBtn(val,kind,mode,ref){
   const t=gdCua(mode,ref), ma=mode==='pending'?'p'+ref:String(ref);
   /* đã là tiền quỹ: chỉ nút tiền quỹ; đã chọn nhóm: chỉ nút nhóm; chưa chọn gì: cả hai (Vy duyệt phác thảo 50, 27/12/2026) */
-  if(t&&t.t==='chi'&&t.mt&&!t.qn)return mtPill(t,mode,ref,kind);
-  if(t&&t.qn)return `<div class="qp-hang" onclick="event.stopPropagation()"><button class="pill quy" onclick="openPicker('${mode}','${ref}','${kind}')">${esc(quyNhan(t))} ▾</button></div>`;
+  /* TAG ngoài ô nhóm, luôn có khi dùng được (Vy duyệt phác thảo 57, 29/12/2026): góp mục tiêu xanh dương · tiền quỹ phòng tím ·
+     tiền mua hộ xanh ngọc (khoản chi từ MB). Đã chọn một tag thì chỉ còn tag đó. Bảng Chọn nhóm không còn hai khối này. */
+  const mtgMo="event.stopPropagation();QF={loai:'mtg',mode:'"+mode+"',ref:'"+ref+"'};qfVe()";
+  if(laMhChi(t))return '<div class="qp-hang" onclick="event.stopPropagation()"><button class="tg tg-mh on" onclick="QF={loai:\'mhc\',mode:\''+mode+'\',ref:\''+ref+'\'};qfVe()">Mua hộ: '+esc(tenMh(t))+'</button><span class="tg-ghi">không tính vào thu, chi</span></div>';
+  if(t&&t.t==='chi'&&t.mt&&!t.qn)return '<div class="qp-hang" onclick="event.stopPropagation()"><button class="tg tg-mt on" onclick="'+mtgMo+'">Góp: '+esc(tenMT(t.mt))+'</button><span class="tg-ghi">'+esc(labelOf(t.c))+' · không tính vào hạn mức</span></div>';
+  if(t&&t.qn)return `<div class="qp-hang" onclick="event.stopPropagation()"><button class="tg tg-quy on" onclick="openPicker('${mode}','${ref}','${kind}')">${esc(quyNhan(t))}</button></div>`;
   if(t&&t.zq)return '<span class="pill quy">Chi quỹ phòng</span>'+zpmO(t,mode,ref);
-  const mtNut=!val&&coMTp(t)?'<button class="pill mtp mo" onclick="event.stopPropagation();openPicker(\''+mode+'\',\''+ref+'\',\''+kind+'\')">góp mục tiêu ▾</button>':'';
-  if(t){const chua=!val||(mode!=='pending'&&val==='tkhac'); if(QCH[ma]||chua){const q=quyNut(chua?val:'',kind,mode,ref); if(q)return mtNut?q.replace('</button>','</button>'+mtNut):q;}}
-  const lab=val?labelOf(val):'chọn nhóm';
-  return `<button class="pill ${val?'':'need'}" style="max-width:100%;text-align:left" onclick="openPicker('${mode}','${ref}','${kind}')">${esc(lab)} ▾</button>`+mtNut+zpmO(t,mode,ref);
+  const tags=[], cho=mode==='pending', qk='q'+ma;
+  const quy=t&&(mode==='txn'||cho)&&quyGd(ma)&&coQuy(t,cho);
+  /* khoản đã lưu ghi Thu khác chung chung mà có thể là tiền quỹ: vẫn ghi "chọn nhóm" màu vàng (như phác thảo 40) */
+  const chua=!val||(!cho&&val==='tkhac'&&quy);
+  const nhom=`<button class="pill ${chua?'need':''}" style="max-width:100%;text-align:left" onclick="event.stopPropagation();openPicker('${mode}','${ref}','${kind}')">${esc(chua?'chọn nhóm':labelOf(val))} ▾</button>`;
+  if(t&&t.t==='chi'&&t.s==='mb'&&mhMv().some(m=>!mhTra(m)))tags.push('<button class="tg tg-mh" onclick="event.stopPropagation();QF={loai:\'mhc\',mode:\''+mode+'\',ref:\''+ref+'\'};qfVe()">tiền mua hộ</button>');
+  if(coMTp(t))tags.push('<button class="tg tg-mt" onclick="'+mtgMo+'">góp mục tiêu</button>');
+  /* khung quỹ luôn vẽ sẵn (đóng): lúc vẽ nó chọn sẵn người góp — tag chỉ mở / đóng khung, như nút tím cũ */
+  if(quy)tags.push('<button class="tg tg-quy'+(open[qk]?' on':'')+'" onclick="event.stopPropagation();this.classList.toggle(\'on\');toggle(\''+qk+'\')">'+(t.t==='thu'?'tiền góp quỹ phòng':'trả lại tiền quỹ')+'</button>');
+  const hang='<div class="tg-ds" onclick="event.stopPropagation()">'+nhom+tags.join('')+'</div>';
+  if(quy)return '<div onclick="event.stopPropagation()">'+hang+'<div class="xow" data-xo="'+qk+'" data-open="'+(open[qk]?1:0)+'"><div id="kq-'+ma+'">'+quyKhung(quyGd(ma),ma)+'</div></div></div>'+zpmO(t,mode,ref);
+  return (tags.length?hang:nhom)+zpmO(t,mode,ref);
 }
 
 /* những việc cần Vy để mắt, gom lên đầu Tổng quan */
@@ -5177,6 +5208,92 @@ function mtcNoi(q){
     +'<button class="'+(v===''?'on':'')+'" onclick="QF.v=\'\';qfVe()"><span>Không phải góp mục tiêu<small>tính là Tiết kiệm &amp; Đầu tư</small></span><i>✓</i></button></div>'
     +'<button class="btn" onclick="mtcLuu()">Lưu</button><button class="qf-huy" onclick="qfDong()">Hủy</button>';
 }
+/* ==================== Mua hộ · tag ở dòng giao dịch (Vy duyệt phác thảo 57, 29/12/2026) ==================== */
+const coMh=t=>!!t&&t.t==='mv'&&t.s2==='mb'&&t.s!=='mb'&&!t.doi;
+const tenMh=t=>{const m=laMhChi(t)&&txById()[t.mh]; return m&&m.mh?m.mh.n:'';};
+/* dòng bảng (1)…(5): chỉ hiện ở tháng có nhận hoặc trả tiền mua hộ */
+function dongMuaHo(d){
+  const m=mhThang(d); if(!m.vao.length&&!m.ra.length)return '';
+  const ds=mhMv();
+  const con=(m.vao.length?ct2('c6mv','Nhận để mua hộ',m.nhan,m.vao.map(u=>ds.filter(x=>x.mh.tu===String(u.id)).map(x=>'<div class="c3-r"><span class="c3-d">'+ddmm(u.d)+'</span><span class="c3-n sm-wrap">'+esc(x.mh.n)+' <small>· từ '+esc(u.n)+'</small></span><b>'+money(x.a)+'</b></div>').join('')).join(''),''):'')
+    +(m.ra.length?ct2('c6mr','Đã trả',-m.tra,m.ra.map(x=>'<div class="c3-r"><span class="c3-d">'+ddmm(x.d)+'</span><span class="c3-n sm-wrap">'+esc(tenMh(x)||x.n)+' <small>· '+esc(x.n)+'</small></span><b>−'+money(x.a)+'</b></div>').join(''),m.ra.length>1?m.ra.length+' món':''):'');
+  return ctX('ct6m','','± Tiền mua hộ',(m.v<0?'−':'+')+money(Math.abs(m.v)),'Không tính vào thu, chi',con);
+}
+/* MB xổ "Đang giữ theo mục đích": Mục tiêu · Mua hộ (món đang giữ + món trả trong tháng này; tháng sau chỉ còn món chưa trả) · Tiết kiệm */
+function mbMucDich(d,v){
+  const k=ym(d), g=mbGiu(d), tg=g.reduce((s,y)=>s+y.a,0);
+  const giu=mhMv().filter(m=>m.d.slice(0,7)<=k&&(()=>{const r=mhTra(m); return !r||r.d.slice(0,7)>=k;})());
+  const dang=giu.filter(m=>{const r=mhTra(m); return !r||r.d.slice(0,7)>k;}), tm=dang.reduce((s,m)=>s+m.a,0);
+  if(!g.length&&!giu.length)return '';
+  const mh=giu.map(m=>{const r=mhTra(m), da=r&&r.d.slice(0,7)<=k;
+    return '<div class="c3-r"><span class="c3-n sm-wrap">'+esc(m.mh.n)+' <small class="'+(da?'':'zpx-cho')+'">· '+(da?'đã trả '+ddmm(r.d):'cần giữ để trả')+'</small></span><b'+(da?' class="mh-xong"':'')+'>'+money(m.a)+'</b></div>';}).join('');
+  return ct2('ngmbg','Đang giữ theo mục đích',v,
+    (g.length?ct2('ngmbgt','Mục tiêu',tg,g.map(y=>'<div class="c3-r"><span class="c3-n sm-wrap">'+esc(y.n)+'</span><b>'+soAm(y.a)+'</b></div>').join(''),g.length+' mục'):'')
+    +(giu.length?ct2('ngmbgm','Mua hộ',tm,mh,dang.length?dang.length+' món cần giữ':'đã trả hết'):'')
+    +ctS('Tiết kiệm <small class="sm-c">phần còn lại</small>',v-tg-tm),'');
+}
+/* hàng tag của khoản chuyển: Góp mục tiêu (xanh dương) · Mua hộ (xanh ngọc) · Đổi thành khoản chi / thu (xám). Chỉ một tag được chọn. */
+function khoiMvTag(t){
+  const id=String(t.id), g=coMvMT(t)&&mtDs(t).length, mh=coMh(t), loai=mvLoai(t);
+  const goal=mvGoal(t), rut=deDong(t)<0, u=laMhMv(t)&&txById()[t.mh.tu], ds=[];
+  if(g&&!laMhMv(t))ds.push('<button class="tg tg-mt'+(goal?' on':'')+'" onclick="QF={loai:\'mtc\',mode:\'txn\',ref:\''+id+'\'};qfVe()">'+(goal?(rut?'Rút: ':'Góp: ')+esc(tenMT(goal)):(rut?'rút mục tiêu':'góp mục tiêu'))+'</button>');
+  if(mh&&!goal)ds.push('<button class="tg tg-mh'+(laMhMv(t)?' on':'')+'" onclick="QF={loai:\'mh\',id:\''+id+'\'};qfVe()">'+(laMhMv(t)?'Mua hộ: '+esc(t.mh.n):'mua hộ')+'</button>');
+  if(loai&&!goal&&!laMhMv(t))ds.push('<button id="mvb-c-'+id+'" class="tg tg-ve'+(open['mvc'+id]?' on':'')+'" onclick="mvMo(\''+id+'\',\'c\')">đổi thành khoản '+loai+'</button>');
+  if(loai==='chi'&&mvKia(t)==='tm'&&!goal&&!laMhMv(t))ds.push('<button id="mvb-u-'+id+'" class="tg tg-ve'+(open['mvu'+id]?' on':'')+'" onclick="mvMo(\''+id+'\',\'u\')">ứng trước · chờ nhận lại</button>');
+  if(!ds.length)return '';
+  const ghi=laMhMv(t)?(u?'từ '+esc(u.n)+' '+ddmm(u.d)+' · ':'')+'không tính vào thu, chi':goal||!(g||mh)?'':deDong(t)>0?'chưa gắn tag · đang tính là Tiết kiệm &amp; Đầu tư':'';
+  return '<div class="tg-ds" onclick="event.stopPropagation()">'+ds.join('')+'</div>'+(ghi?'<div class="tg-ghi">'+ghi+'</div>':'');
+}
+function mhNoi(q){
+  const t=txById()[q.id]; if(!t)return '';
+  const tu=q.tu!==undefined?q.tu:(laMhMv(t)?t.mh.tu:''), ten=q.n!==undefined?q.n:(laMhMv(t)?t.mh.n:'');
+  const tu0=iso(new Date(new Date(t.d+'T00:00').getTime()-30*864e5));
+  const ds=DB.txns.filter(x=>x.t==='thu'&&!x.quy&&x.d<=t.d&&x.d>=tu0&&groupOf(x.c).id!=='luong').sort((a,b)=>a.d<b.d?1:-1);
+  const u=tu&&txById()[tu], khac=u?(mhMap()[String(u.id)]||0)-(laMhMv(t)&&t.mh.tu===tu?t.a:0):0, con=u?u.a-khac-t.a:0;
+  return '<h3>Mua hộ</h3><p>'+ddmm(t.d)+' · '+esc(t.n)+' · <b>'+money(t.a)+'</b></p>'
+    +qfF('Mua gì','qf-mhn',ten,' maxlength="40" placeholder="Chuột, bàn phím…" oninput="QF.n=this.value"')
+    +'<div class="fld"><span>Tiền này từ khoản tiền vào</span><select id="qf-mht" onchange="QF.n=qfV(\'qf-mhn\');QF.tu=this.value;qfVe()"><option value="">— chọn —</option>'
+    +ds.map(x=>'<option value="'+x.id+'"'+(String(x.id)===String(tu)?' selected':'')+'>'+ddmm(x.d)+' · '+esc(x.n)+' · '+money(x.a)+'</option>').join('')+'</select></div>'
+    +(u?'<div class="qf-xinfo"><span>'+esc(u.n)+'<small>'+money(u.a)+(khac?' − mua hộ khác '+money(khac):'')+' − món này '+money(t.a)+'</small></span><b class="'+(con<0?'zpx-am':'')+'">Thực thu còn '+money(con)+'</b></div>':'')
+    +'<div class="mtg-goi">Tiền mua hộ không tính vào thu, chi. Nằm ở MB để Vy nhớ giữ lại trả.</div>'
+    +'<div class="qf-loi" id="qf-loi" hidden></div><button class="btn" onclick="mhLuu()">Lưu</button>'+(laMhMv(t)?'<button class="qf-huy" onclick="mhBo()">Bỏ mua hộ</button>':'')+'<button class="qf-huy" onclick="qfDong()">Hủy</button>';
+}
+function mhLuu(){
+  const t=txById()[QF.id], n=qfV('qf-mhn').trim(), tu=qfV('qf-mht'); if(!t)return qfDong();
+  if(!n)return qfLoi('Ghi mua gì để Vy nhớ.'); if(!tu)return qfLoi('Chọn khoản tiền vào.');
+  const u=txById()[tu], khac=(mhMap()[tu]||0)-(laMhMv(t)&&t.mh.tu===tu?t.a:0);
+  if(!u)return qfLoi('Không thấy khoản tiền vào.'); if(khac+t.a>u.a)return qfLoi('Nhiều hơn khoản tiền vào '+money(u.a)+'.');
+  hoiChot({},()=>{t.mh={n:n.slice(0,40),tu:String(tu)}; delete t.mt; qfXong('Đã ghi mua hộ '+n+' · '+money(t.a)+'.'); render();});
+}
+function mhBo(){const t=txById()[QF.id]; if(!t)return qfDong();
+  if(DB.txns.some(x=>laMhChi(x)&&x.mh===String(t.id)))return qfLoi('Món này đã có khoản trả. Bỏ tag ở khoản trả trước.');
+  hoiChot({},()=>{delete t.mh; qfXong('Đã bỏ mua hộ.'); render();});}
+/* khoản chi từ MB: "Tiền này là" — một món mua hộ đang giữ, hoặc chi của Vy */
+function mhcNoi(q){
+  const t=gdCua(q.mode,q.ref); if(!t)return ''; const v=q.v!==undefined?q.v:(laMhChi(t)?t.mh:'');
+  const ds=mhMv().filter(m=>!mhTra(m)||String(m.id)===t.mh);
+  return '<h3>Tiền này là</h3><p>'+ddmm(t.d)+' · '+esc(t.n)+' · MB · <b>−'+money(t.a)+'</b></p><div class="qf-ch">'
+    +ds.map(m=>'<button class="'+(v===String(m.id)?'on':'')+'" onclick="QF.v=\''+m.id+'\';qfVe()"><span>Mua hộ · '+esc(m.mh.n)+'<small>đang giữ '+money(m.a)+(m.a!==t.a?' · khác số khoản chi':'')+'</small></span><i>✓</i></button>').join('')
+    +'<button class="'+(v===''?'on':'')+'" onclick="QF.v=\'\';qfVe()"><span>Chi của Vy<small>chọn nhóm như khoản chi thường</small></span><i>✓</i></button></div>'
+    +'<button class="btn" onclick="mhcLuu()">Lưu</button><button class="qf-huy" onclick="qfDong()">Hủy</button>';
+}
+function mhcLuu(){
+  const q=QF, t=gdCua(q.mode,q.ref); if(!t)return qfDong(); const v=q.v!==undefined?q.v:(laMhChi(t)?t.mh:'');
+  const lam=()=>{if(v){t.mh=v; t.c=''; delete t.mt;} else delete t.mh;};
+  if(q.mode==='pending'){lam(); QF=null; qfVe(); giuNhap(); render(); return;}
+  hoiChot({},()=>{lam(); qfXong(v?'Đã ghi trả mua hộ '+tenMh(t)+'.':'Đã ghi là chi của Vy.'); render();});
+}
+/* góp mục tiêu ở khoản chi (tag ngoài ô nhóm, thay khối trong bảng Chọn nhóm) */
+function mtgNoi(q){
+  const t=gdCua(q.mode,q.ref); if(!t)return ''; const v=q.v!==undefined?q.v:(t.mt||'');
+  return '<h3>Góp cho mục tiêu</h3><p>'+ddmm(t.d)+' · '+esc(t.n)+' · <b>−'+money(t.a)+'</b></p><div class="qf-ch">'
+    +goalList().map(g=>'<button class="'+(v===g.id?'on':'')+'" onclick="QF.v=\''+g.id+'\';qfVe()"><span>'+esc(g.name)+'<small>nhóm '+esc(labelOf(mtMa(g)))+'</small></span><i>✓</i></button>').join('')
+    +'<button class="'+(v===''?'on':'')+'" onclick="QF.v=\'\';qfVe()"><span>Không góp mục tiêu<small>chi thường, tính vào hạn mức nhóm</small></span><i>✓</i></button></div>'
+    +'<button class="btn" onclick="mtgLuu()">Lưu</button><button class="qf-huy" onclick="qfDong()">Hủy</button>';
+}
+function mtgLuu(){const q=QF, t=gdCua(q.mode,q.ref); if(!t)return qfDong(); const v=q.v!==undefined?q.v:(t.mt||''); QF=null; qfVe();
+  if(v){picker={mode:q.mode,ref:String(q.ref),kind:'chi'}; pkMT(v);}
+  else if(t.mt){if(q.mode==='pending'){delete t.mt; giuNhap(); render();} else datMT(String(t.id),'-');} }
 function mtcLuu(){
   const q=QF, t=gdCua(q.mode,q.ref); if(!t||q.v===undefined)return qfDong();
   if(q.mode==='pending'){if(q.v)t.mt=q.v; else delete t.mt; QF=null; qfVe(); giuNhap(); render(); return;}
@@ -5273,6 +5390,9 @@ function qfNoi(){
   const q=QF;
   if(MT_HOP.includes(q.loai))return mtNoi(q);
   if(q.loai==='mtc')return mtcNoi(q);
+  if(q.loai==='mh')return mhNoi(q);
+  if(q.loai==='mhc')return mhcNoi(q);
+  if(q.loai==='mtg')return mtgNoi(q);
   if(q.loai==='zpc')return zpcNoi(q);
   if(q.loai==='gop')return '<h3>Ghi tiền góp</h3><p>Tiền của người khác Vy giữ hộ, không tính vào Thực thu.</p>'
     +qfF('Người góp','qf-ten','',' list="qf-ds" placeholder="Họ tên"')+qfDsNg()+'<div class="two">'+qfTien('qf-a')+qfNgay('qf-d')+'</div>'+qfNguon('qf-s','bidv')+qfCuoi('qfGop()','Ghi tiền góp');
@@ -5570,8 +5690,7 @@ function ngDong(d,x,v,cur,chk){
   if(x.id==='zp')return ngZp(d,v,cur);
   const f=nguonThang(d,x.id), k='ng'+x.id;
   let c=ctS('Đầu tháng',f.dau<0?f.dau:'+'+money(f.dau))+ngBen(k+'c','Đã chi',f.ra,f.ds.filter(o=>o.x<0),'−')+ngBen(k+'t','Đã thu',f.vao,f.ds.filter(o=>o.x>0),'+');
-  if(x.id==='mb'){const g=mbGiu(d); if(g.length){ if(XO[k+'g']===undefined)XO[k+'g']=1;
-    c+=ct2(k+'g','Đang giữ cho mục tiêu',g.reduce((s,y)=>s+y.a,0),g.map(y=>'<div class="c3-r"><span class="c3-n sm-wrap">'+esc(y.n)+'</span><b>'+soAm(y.a)+'</b></div>').join(''),g.length+' mục');}}
+  if(x.id==='mb'){const m=mbMucDich(d,v); if(m){ if(XO[k+'g']===undefined)XO[k+'g']=1; c+=m;}}
   if(cur){
     const dc=DB.checks&&DB.checks[x.id], ng=dc?Math.floor((Date.now()-dc)/864e5):null;
     const note=x.id==='bidv'&&chk?(chk.diff===0?'<span class="khop">khớp ngân hàng lúc '+ddmm(chk.at.d)+(chk.at.tm?' '+chk.at.tm:'')+'</span>'
@@ -6120,7 +6239,7 @@ function vList(){
         ? `<button class="chk ${picked?'on':''}" style="flex:none;margin-right:10px" aria-label="Chọn" onclick="event.stopPropagation();toggleSel('${t.id}')">${picked?'✓':''}</button>`
         : `<span class="spine" style="background:${gcA(col)}"></span>`}
       <div class="tx-body"><div class="tx-n">${esc(t.n)}</div>
-        <div class="tx-m">${meta}${(t.t==='chi'||t.t==='thu')?' · <span style="color:var(--ink-2)">'+esc(t.qn?quyNhan(t):labelOf(t.c))+(t.c==='gd_sn'&&t.ai?' '+esc(t.ai):'')+'</span>':''}${nhanTT(t)}${tagDc(t)}${zpcNhan(t)}${tagSpl(t)}${laUng(t)?tagUng(t):''}</div>
+        <div class="tx-m">${meta}${(t.t==='chi'||t.t==='thu')?' · <span style="color:var(--ink-2)">'+esc(t.qn?quyNhan(t):laMhChi(t)?'Mua hộ · '+tenMh(t):labelOf(t.c))+(t.c==='gd_sn'&&t.ai?' '+esc(t.ai):'')+'</span>':''}${nhanTT(t)}${tagDc(t)}${zpcNhan(t)}${tagMhD(t)}${tagSpl(t)}${laUng(t)?tagUng(t):''}</div>
         ${laNhanUng(t)?tagUng(t):''}
         ${t.xoa&&t.xoaTu?`<div class="ho-ghi" style="color:var(--ink-3)">không nhận lại khoản ứng ${txById()[t.xoaTu]?ddmm(txById()[t.xoaTu].d):''} · số dư không đổi</div>`:''}
         ${hoanGoc(t)?`<div class="ho-ghi">hoàn cho "${esc(hoanGoc(t).n)}" · ${ddmm(hoanGoc(t).d)}</div>`:''}
@@ -6143,9 +6262,9 @@ function vList(){
         ${khoiMvVe(t)}
         ${khoiSplL(t)}
         <div style="display:flex;gap:8px;margin-top:9px" onclick="event.stopPropagation()">
-          <div style="flex:1"><div class="cat-meta" style="margin:0 0 5px"><span>Ngày</span></div>
+          <div style="flex:1">
             ${dtInput('td-'+t.id,t.d,'qua',`onchange="setDate('${t.id}',this.value)"`)}</div>
-          <div style="width:112px"><div class="cat-meta" style="margin:0 0 5px"><span>Giờ</span></div>
+          <div style="width:112px">
             <input type="time" value="${t.tm||''}" onchange="setTime('${t.id}',this.value)"
               class="dt" style="width:100%"></div>
         </div>
@@ -6759,6 +6878,7 @@ function vInfo(){
    ['Nhóm vượt hạn mức ở Tổng kết tháng','mọi nhóm còn phải trừ sang tháng sau. Phải trừ = vượt của tháng đó + phần còn dồn từ các tháng trước. Trừ vào tháng sau = số thật sự trừ được theo số kỳ Vy chọn; phần còn lại dồn sang các tháng sau nữa. Ví dụ: vượt 600.000, còn dồn 300.000 → phải trừ 900.000; chia 3 kỳ thì tháng sau trừ 300.000, dồn 600.000.'],
    ['Nhóm vượt hạn mức khi chốt sổ','bắt buộc chọn từng nhóm vượt: bù từ nhóm còn dư (gõ bao nhiêu từ nhóm nào cũng được, không quá phần dư) hoặc trừ hết vào hạn mức tháng sau. Phần chưa bù trừ vào phần linh hoạt của tháng sau; trừ không hết thì dồn tiếp sang tháng kế. Phần bù ghi thành khoản bù trừ của tháng chốt.'],
    ['Khoản cố định đã trả','tự nhận khi có giao dịch cùng mã tài khoản và cùng nhóm, hoặc đúng mục con của khoản cố định (vd Hóa đơn › A.I). Không tự nhận được thì Vy chọn giao dịch (khác nhóm thì app đổi sang nhóm của khoản cố định, để không đếm hai lần) hoặc chọn "tháng này không trả" — khi đó khoản đó không giữ chỗ trong hạn mức tháng.'],
+   ['Tiền mua hộ','khi có người nhờ Vy mua giúp, Vy chuyển phần tiền cần giữ sang MB rồi gắn tag Mua hộ ở khoản chuyển đó (ghi mua gì, tiền từ khoản tiền vào nào). Phần mua hộ không tính vào thu, chi: khoản tiền vào chỉ còn phần dôi ra là Thực thu, khoản chi trả món hàng từ MB gắn tag Mua hộ cũng không vào (3) Thực chi, không vào hạn mức. Bảng (1)…(5) có dòng ± Tiền mua hộ = nhận để mua hộ − đã trả trong tháng, để (1) + (2) − (3) − (4) − (5) ± mua hộ vẫn khớp số dư cuối tháng. Ví dụ: nhận 500.000, chuyển MB giữ 120.000 + 370.000 → Thực thu Thu khác 10.000, dòng ± Tiền mua hộ +490.000; tháng sau trả món 120.000 từ MB → ± −120.000, Thực chi không đổi. MB xổ Đang giữ theo mục đích ghi món cần giữ; món trả xong chỉ còn ghi ở tháng trả.'],
    ['Sửa, xóa, thêm khoản cố định','ở Tình hình thực hiện › Chi phí cố định, Vy bấm một khoản để sửa hoặc xóa. Số mới chỉ áp từ tháng đang mở, tháng đã qua giữ số cũ. Xóa thì tháng này giữ phần đã trả, từ tháng sau không còn khoản đó. Ngân sách tháng này đã chốt thì khung giữ số lúc chốt, phần chênh ghi ở Phát sinh sau khi chốt: sửa giảm thì cộng, sửa tăng thì trừ, xóa thì cộng phần chưa trả, thêm khoản mới thì trừ số tiền khoản đó. Ví dụ: khoản 300.000 sửa còn 298.800 → +1.200; xóa khoản 1.000.000 đã trả 600.000 → +400.000; thêm khoản 200.000 → −200.000. Chưa chốt ngân sách thì sửa thẳng, không có Phát sinh.'],
    ['Đổi nguồn một khoản chuyển đã lưu','mở giao dịch ở tab Giao dịch, chọn lại Từ nguồn / Sang nguồn. Số dư hai nguồn tự tính lại; ngày, giờ, số tiền giữ nguyên. Ví dụ: 500.000 đang ghi Ví MoMo → BIDV, đổi Từ nguồn thành MB → Ví MoMo cộng lại 500.000, MB trừ 500.000, BIDV không đổi. Khoản chi hay thu thật ra là chuyển nguồn thì bấm vào nhóm, chọn mục "Chuyển giữa các nguồn". Đụng tháng đã chốt thì app hỏi lại.'],
    ['Đổi nhóm khoản cố định','bấm vào hạng mục của khoản đó trong Chi phí cố định. Chỉ áp dụng từ tháng đang mở; các tháng trước vẫn tính theo nhóm cũ, nên số các tháng đã qua không đổi. Ví dụ: Học phí bơi 400.000 chuyển từ Làm đẹp sang Sức khỏe ngày 07/12 → tháng 10, 11 vẫn là cố định của Làm đẹp; từ tháng 12 khoản bơi ghi ở Sức khỏe được tự nhận là đã trả, Làm đẹp thôi giữ chỗ 400.000.'],
@@ -7251,9 +7371,9 @@ function mvSach(t,s,s2){
 }
 function khoiMvNg(t){
   if(t.t!=='mv')return '';
-  const o=(k,ten,v)=>`<div style="flex:1;min-width:0"><div class="cat-meta" style="margin:0 0 5px"><span>${ten}</span></div>
-    <select class="mtg-chon" style="width:100%;min-height:44px" aria-label="${ten}" onchange="mvNguon('${t.id}','${k}',this.value)">${SRC.map(x=>`<option value="${x.id}"${x.id===v?' selected':''}>${x.n}</option>`).join('')}</select></div>`;
-  return `<div style="display:flex;gap:8px;margin:9px 0 2px" onclick="event.stopPropagation()">${o('s','Từ nguồn',t.s||'bidv')}${o('s2','Sang nguồn',t.s2||'tm')}</div>`;
+  /* gọn (Vy duyệt phác thảo 57): không nhãn, mũi tên giữa hai nguồn */
+  const o=(k,ten,v)=>`<select class="mtg-chon tg-ng" aria-label="${ten}" onchange="mvNguon('${t.id}','${k}',this.value)">${SRC.map(x=>`<option value="${x.id}"${x.id===v?' selected':''}>${x.n}</option>`).join('')}</select>`;
+  return `<div class="tg-hang" onclick="event.stopPropagation()">${o('s','Từ nguồn',t.s||'bidv')}<span class="tg-mui">→</span>${o('s2','Sang nguồn',t.s2||'tm')}</div>`;
 }
 function mvNguon(id,k,v){
   const t=DB.txns.find(x=>String(x.id)===String(id)); if(!t||t.t!=='mv'||!SRC.some(x=>x.id===v))return;
@@ -7278,7 +7398,13 @@ function doiMvL(id,ng){
     DB.txns=DB.txns.map(x=>x===t?moi:x); save();
     flash('Đã đổi thành chuyển nguồn: '+srcOf(moi.s).n+' → '+srcOf(moi.s2).n+' '+money(t.a)+'.','ok');},render);
 }
-function khoiMvVe(t){ return (coMvMT(t)&&mtDs(t).length?mvMtPill(t,'txn',t.id):'')+(coZpc(t)?zpcKhoi(t):'')+khoiMvVe0(t); }
+function khoiMvVe(t){
+  const tag=khoiMvTag(t); if(!tag)return (coZpc(t)?zpcKhoi(t):'')+khoiMvVe0(t);
+  /* đã có hàng tag: bỏ dòng "Đang ghi là" và nút đổi riêng của khoiMvVe0, chỉ giữ khối xổ khi bấm tag đổi */
+  const h0=mvMtXong(t)?'':khoiMvVe0(t), i=h0.indexOf('<div class="xow"');
+  return tag+(coZpc(t)?zpcKhoi(t):'')+(i>0?'<div onclick="event.stopPropagation()">'+h0.slice(i):'');
+}
+const mvMtXong=t=>!!mvGoal(t)||laMhMv(t);
 function khoiMvVe0(t){
   const loai=mvLoai(t); if(!loai)return '';
   const id=String(t.id), a=t.a, c=mvVeC[id], thang=MONTH(+t.d.slice(5,7)-1).toLowerCase();
@@ -7805,6 +7931,11 @@ function khoiSplL(t){
 /* nhãn khoản chi biết trước: bấm để gỡ ra / tính lại (Vy duyệt 06/12/2026) */
 function tagDc(t){const x=dcCuaTx(t); if(!x)return '';
   return `<button class="dc-tag${x.bo?' bo':''}" onclick="event.stopPropagation();dcBoL('${t.id}')">${x.bo?'không tính vào dành riêng · tính lại':'dành riêng · '+esc(x.r.ten)+' · gỡ ra'}</button>`;}
+/* dòng giao dịch: khoản chuyển mua hộ / khoản tiền vào có phần mua hộ */
+function tagMhD(t){
+  if(laMhMv(t))return '<span class="mh-tag">Mua hộ · '+esc(t.mh.n)+'</span>';
+  const tr=mhTru(t); return tr?'<div class="ho-ghi" style="color:var(--ink-3)">mua hộ '+money(tr)+' không tính · Thực thu '+money(t.a-tr)+'</div>':'';
+}
 function tagSpl(t){return t.spl?'<span class="spl-tag">SPayLater · '+(t.gop?'góp '+esc(t.gop):'HĐ T'+(+t.spl.slice(5)))+'</span>':'';}
 /* tab Nợ: khối SPayLater theo cách sắp xếp của Tổng quan (hai ô + bảng nhiều cấp); trả xong sang Lịch sử */
 function khoiSpl(){

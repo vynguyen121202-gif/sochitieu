@@ -156,7 +156,7 @@ db.txns.push({id:7,d:'2026-11-21',t:'mv',a:200000,s:'tm',s2:'bidv',doi:1,n:'Bạ
 db.txns.push({id:8,d:'2026-11-21',t:'mv',a:100000,s:'bidv',s2:'vi',n:'Nạp ví'});
 HOM='2026-11-22'; ctx.__set(db,T11);
 eq([F.mvLoai(db.txns[3]),F.mvLoai(db.txns[4]),F.mvLoai(db.txns[5])],['chi','thu',''],'BIDV→Tiền mặt: về chi · Tiền mặt→BIDV (đổi tiền mặt): về thu · nạp ví: không có nút');
-ok(F.khoiMvVe(db.txns[3]).includes('Đây là Ứng trước · chờ nhận lại')&&!F.khoiMvVe(db.txns[4]).includes('Ứng trước'),'chỉ dòng BIDV→Tiền mặt có lựa chọn Ứng trước');
+ok(F.khoiMvVe(db.txns[3]).includes('ứng trước · chờ nhận lại</button>')&&!/[Ứứ]ng trước/.test(F.khoiMvVe(db.txns[4])),'chỉ dòng BIDV→Tiền mặt có lựa chọn Ứng trước');
 let tmA=F.balances().tm;
 F.openPicker('mvve','6','chi'); F.pickCode('an_cafe'); F.mvVeLuu('6','c'); db=ctx.__db(); ctx.__set(db,T11);
 const v6=db.txns.find(x=>x.id===6);

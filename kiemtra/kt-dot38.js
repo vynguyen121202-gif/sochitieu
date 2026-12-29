@@ -70,9 +70,9 @@ eq(E('zpLech()'),0,'phủ định: tiền lãi không thành tiền quỹ');
 
 console.log('7 · Ô nhóm chỉ còn một lựa chọn');
 dat(so()); E("DB.txns.push({id:17,d:'2026-12-14',t:'thu',a:200000,c:'divay',s:'bidv',n:'Người C góp quỹ',quy:1,qn:'Người C'});quyThem(DB.txns.find(t=>t.id===17));save()");
-ok(/pill quy/.test(nut(17))&&!/chọn nhóm|pill need/.test(nut(17)),'đã là tiền góp: chỉ nút tím');
+ok(/tg tg-quy on/.test(nut(17))&&!/chọn nhóm|pill need/.test(nut(17)),'đã là tiền góp: chỉ tag tím (phác thảo 57)');
 ok(!/quỹ/.test(nut(15))&&/pill/.test(nut(15)),'đã chọn nhóm: chỉ nút nhóm');
-E("picker={mode:'txn',ref:17,kind:'thu'}"); {const p=E('vPicker()'); ok(p.includes('QUỸ PHÒNG PCN')&&p.includes('Đang là:'),'bảng nhóm: mục QUỸ PHÒNG PCN, ghi "Đang là"');}
+E("picker={mode:'txn',ref:17,kind:'thu'}"); {const p=E('vPicker()'); ok(!p.includes('QUỸ PHÒNG PCN')&&p.includes('Đang là:'),'bảng nhóm: không còn mục QUỸ PHÒNG PCN (đã là tag ngoài), vẫn ghi "Đang là"');}
 E("picker={mode:'txn',ref:15,kind:'chi'}"); ok(!E('vPicker()').includes('QUỸ PHÒNG PCN'),'phủ định: bánh mì không có mục quỹ');
 
 console.log(loi?'  ✗ '+loi+' điểm hỏng':'  ✓ hết');

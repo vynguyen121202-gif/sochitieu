@@ -23,12 +23,13 @@ const nut=(m,i)=>{const t=m==='pending'?E('pending['+i+']'):tx(i); return E('cat
 
 console.log('1 · Nút Góp mục tiêu ở ô nhóm');
 dat(so()); E("pending=[{id:'p1',d:'2026-12-27',t:'chi',a:300000,c:'',s:'bidv',n:'Học phí'}]");
-ok(/chọn nhóm ▾/.test(nut('pending',0))&&/góp mục tiêu ▾/.test(nut('pending',0)),'chưa chọn nhóm: có "chọn nhóm" và "góp mục tiêu"');
-E("picker={mode:'pending',ref:'0',kind:'chi'}"); {const p=E('vPicker()'); ok(p.includes('GÓP MỤC TIÊU')&&p.includes('Học tiếng')&&p.includes('Quỹ dự phòng'),'bảng chọn nhóm có mục GÓP MỤC TIÊU, đủ mục tiêu');}
+ok(/chọn nhóm ▾/.test(nut('pending',0))&&/tg tg-mt"[^>]*>góp mục tiêu</.test(nut('pending',0)),'chưa chọn nhóm: có "chọn nhóm" và tag "góp mục tiêu" (phác thảo 57)');
+E("picker={mode:'pending',ref:'0',kind:'chi'}"); {const p=E('vPicker()'); ok(!p.includes('GÓP MỤC TIÊU')&&!p.includes('Học tiếng'),'bảng chọn nhóm không còn mục GÓP MỤC TIÊU (đã là tag ngoài)');}
+E("QF={loai:'mtg',mode:'pending',ref:'0'}"); {const q=E('qfNoi()'); ok(q.includes('Học tiếng')&&q.includes('Quỹ dự phòng'),'bấm tag: hộp thoại có đủ mục tiêu');}
 E("pkMT('g1')"); eq([E('pending[0].mt'),E('pending[0].c')],['g1','ht_khoa'],'chọn Học tiếng: gắn mục tiêu, nhóm tự là Khóa học');
 ok(/Góp: Học tiếng/.test(nut('pending',0))&&!/chọn nhóm|pill need/.test(nut('pending',0)),'đã chọn mục tiêu: chỉ còn nút mục tiêu');
 E("picker={mode:'pending',ref:'0',kind:'chi'}"); E("pickCode('an_sang')"); eq([E('pending[0].mt'),E('pending[0].c')],[undefined,'an_sang'],'chọn nhóm thường: thôi là góp mục tiêu');
-ok(!/góp mục tiêu/.test(nut('txn',8)),'phủ định: khoản đã có nhóm không hiện thêm nút');
+ok(/tg tg-mt"[^>]*>góp mục tiêu</.test(nut('txn',8))&&!/góp mục tiêu/.test(nut('txn',1)),'tag góp mục tiêu vẫn có ở khoản đã có nhóm; phủ định: khoản thu (lương) không có');
 
 console.log('2 · Gửi tiết kiệm cho Quỹ dự phòng: không đếm hai lần');
 {const r0=E('bangTien('+D+')'), tk0=E("spentOf('tk',"+D+")"), g0=E("gopTx('__ef',"+D+")");
@@ -40,7 +41,7 @@ console.log('2 · Gửi tiết kiệm cho Quỹ dự phòng: không đếm hai l
  eq([(r1.ra.find(x=>x.n==='Góp mục tiêu')||{}).a,(r1.ra.find(x=>x.n==='Chuyển vào tiết kiệm')||{a:0}).a],[1300000,0],'(3): dòng Góp mục tiêu 1.300.000 (gửi tiết kiệm 1.000.000 + Vy góp quỹ 300.000), không còn Chuyển vào tiết kiệm');}
 
 console.log('3 · Chuyển MB: nút mục tiêu thay ô chọn');
-E("rowOpen='3'"); {const h=E('vList()'); ok(h.includes('góp mục tiêu ▾')&&!h.includes('cho mục tiêu…'),'mở khoản chuyển MB: có nút "góp mục tiêu", không còn ô chọn cũ');}
+E("rowOpen='3'"); {const h=E('vList()'); ok(/tg tg-mt"[^>]*>góp mục tiêu</.test(h)&&!h.includes('cho mục tiêu…'),'mở khoản chuyển MB: có tag "góp mục tiêu", không còn ô chọn cũ');}
 E("QF={loai:'mtc',mode:'txn',ref:'3'}"); ok(E('qfNoi()').includes('Không phải góp mục tiêu'),'hộp chọn có "Không phải góp mục tiêu"');
 E("QF.v='g1'"); E('mtcLuu()'); eq([tx(3).mt,E('QF')],['g1',null],'lưu: góp cho Học tiếng, đóng hộp');
 E("QF={loai:'mtc',mode:'txn',ref:'3',v:''}"); E('mtcLuu()'); eq(tx(3).mt,undefined,'chọn Không phải góp: bỏ mục tiêu');

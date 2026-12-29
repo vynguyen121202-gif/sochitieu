@@ -48,6 +48,7 @@ node kiemtra/chay-tat-ca.js
 | `kt-dot40.js` | v=86: nút Góp mục tiêu ở ô nhóm (`coMTp`, `pkMT`, `mtMa`), gửi tiết kiệm cho mục tiêu không tính vào Tiết kiệm, nút mục tiêu ở khoản chuyển MB (`mvMtPill`, `mtcLuu`), chia khoản chuyển vào ZaloPay (`zpcMo`, `zpcLuu`, `zpcVy`, `zpcBo`) |
 | `kt-dot41.js` | v=87: khoản nạp ZaloPay đã chia phần hiện + xanh (`ngZp`), khoản cố định trả từ 85% ghi đúng số đã chuyển ở bảng Chi phí cố định (`vBudRun`) |
 | `kt-dot42.js` | v=88: sửa / xóa / thêm khoản cố định ở Tình hình thực hiện (`fxThang`, `fxSua`, `fxXoa`, `fxThem`, `fxPSDs`, `fxKhung`): tháng đã qua giữ số cũ, đã chốt ngân sách thì chênh lệch vào Phát sinh |
+| `kt-dot43.js` | v=89: tag Mua hộ (`mhThang`, `dongMuaHo`, `mbMucDich`): tiền mua hộ không vào thu, chi; dòng ± Tiền mua hộ giữ bảng (1)…(5) khớp số dư; tag ngoài ô nhóm, bảng Chọn nhóm không còn khối quỹ / góp mục tiêu |
 | `kt-dot13.js` | Tab Ngân sách › Lập ngân sách dùng chung khung bốn bước (đang lập / đã chốt chỉ đọc / tháng trước chưa chốt sổ), học quy tắc "dùng nhiều việc", tháng đã chốt sổ chỉ xem |
 | `kt-ung-nhieu.js` | Chọn nhiều khoản ứng ở tab Giao dịch (gắn sau khi lưu) và Ghi tay, dư thành Thu khác |
 | `kt-nhap-giu.js` | Tab Nhập: không bỏ khoản trùng ngày-số tiền-người khác giờ, giữ màn Kiểm tra khi thoát app, nhóm Gia đình & Mối quan hệ XH |

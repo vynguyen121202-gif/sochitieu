@@ -49,7 +49,7 @@ nap(0); E('fxSua("fa",{a:298800})'); eq(E('psDs('+D+').length'),0,'không có Ph
 console.log('5 · Tình hình thực hiện và hộp thoại');
 nap(1); E('tab="budget";bTab="run";cursor=new Date(2026,11,1)');
 {const h=E('vBudRun()'); ok(h.includes("qfDongMo('qfl-fafa')")&&h.includes("qfMo('fxs','fa')")&&h.includes("qfHoiXoa('fxs','fa')"),'bấm khoản → Sửa / Xóa xổ dưới dòng');
- ok(h.includes('Bấm một khoản để sửa hoặc xóa'),'có dòng gợi ý');}
+ ok(/Bấm một khoản để (đối chiếu, )?sửa hoặc xóa/.test(h),'có dòng gợi ý');}
 E('QF={loai:"fxs",id:"fa"}'); {const h=E('qfNoi()'); ok(/Sửa khoản cố định/.test(h)&&/Dùng số đã trả 298\.800/.test(h),'hộp Sửa có nút dùng số đã trả');}
 E('QF={loai:"xoa",l2:"fxs",id:"fb"}'); {const h=E('qfNoi()').replace(/<[^>]+>/g,''); ok(/giữ 600\.000 đã trả, \+400\.000 chưa trả ghi ở Phát sinh/.test(h),'hộp Xóa báo trước +400.000',h);}
 E('cursor=new Date(2026,10,1)'); ok(!E('vBudRun()').includes("qfMo('fxs'"),'phủ định: tháng đã qua không có nút sửa');

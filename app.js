@@ -3001,7 +3001,7 @@ let bTab='plan';
 function setBTab(v){bTab=v;render();}
 
 /* Một khoản cố định trong tháng đang xem (Vy duyệt phác thảo đợt 11b): tự nhận được → vòng xanh ✓ + ngày;
-   chưa nhận được → vòng chờ + "Chọn giao dịch đã trả" (khoản chi tháng này gần số tiền) / "Tháng này không trả". */
+   chưa nhận được → vòng chờ + nút Đối chiếu (hộp fxdc: chọn khoản đã trả / "Tháng này không trả"). */
 /* hạng mục chỉ đổi từ tháng đang mở, nên xem tháng đã qua thì chỉ hiện chữ, không có nút */
 const fxSuaMuc=()=>ym(cursor)>=ym(new Date());
 function dongCoDinh(it){
@@ -3019,28 +3019,57 @@ function dongCoDinh(it){
   /* tháng đã chốt sổ chỉ xem: không chọn / bỏ giao dịch, không đánh dấu "không trả" (đổi nhóm giao dịch là sửa sổ) */
   if(daChotXem(cursor)){}
   else if(khong)h+=`<button class="chk-btn" onclick="fxKhongL('${id}',0)">Bỏ "không trả"</button>`;
-  else if(tay)h+=`<button class="chk-btn" onclick="fxBo('${id}')">Bỏ giao dịch đã chọn</button>`;
-  else if(!xong){
-    const daDung=fixedTxIds(cursor), ung=monthTx(cursor).filter(t=>t.t==='chi'&&!t._hoan&&!daDung[t.id]&&it.a&&Math.abs(t.a-it.a)<=it.a*0.3)
-      .sort((p,q)=>Math.abs(p.a-it.a)-Math.abs(q.a-it.a)).slice(0,6);
-    h+=`<button class="chk-btn" onclick="toggle('${kk}')">Chọn giao dịch đã trả <span class="xomui" data-mui="${kk}" data-a="▾" data-b="›">${open[kk]?'▾':'›'}</span></button>
-      <div class="xow" data-xo="${kk}" data-open="${open[kk]?1:0}"><div>
-      ${ung.length?`<div class="cat-meta" style="margin-top:6px"><span>Khoản chi ${MONTH(cursor.getMonth()).toLowerCase()} gần ${money(it.a)}</span></div>`
-        +ung.map(t=>`<button class="cdx-c" onclick="fxChon('${id}','${t.id}')"><span>${esc(t.n)}<small>${ddmm(t.d)} · ${esc(srcOf(t.s).n)} · ${esc(labelOf(t.c))}</small></span><b>${money(t.a)}</b></button>`).join('')
-        :`<div class="cat-meta" style="margin-top:6px"><span>Không có khoản chi nào gần ${money(it.a)} trong tháng.</span></div>`}
-      <button class="ho-khong" onclick="fxKhongL('${id}',1)">Tháng này không trả</button></div></div>`;
-  }
+  else if(tay&&xong)h+=`<button class="chk-btn" onclick="fxBo('${id}')">Bỏ giao dịch đã chọn</button>`;
+  else if(!xong)h+=`<button class="chk-btn" style="min-height:40px" onclick="fxdcMo('${id}')">Đối chiếu ›</button>`;
   return h+`<div style="margin-top:8px"><button class="chk-btn" onclick="editFixed('${id}')">sửa</button>
       <button class="chk-btn" style="color:var(--brick);margin-left:14px" onclick="qfHoiXoa('fxs','${id}')">xóa</button></div></div>
     <span class="cdx-a">${money(it.a)}</span></div>`;
 }
-/* Vy chọn giao dịch đã trả khoản cố định. Khác nhóm thì đổi sang nhóm của khoản cố định — để nguyên nhóm cũ thì
-   khoản đó bị đếm hai lần (một lần ở nhóm cũ, một lần ở phần cố định), đúng lỗi yoga tháng 10. */
-function fxChon(fid,tid){
-  const it=fixedItems().find(x=>x.id===fid), t=txById()[tid]; if(!it||!t)return;
-  const ic=codeOf(it,t.d), doi=groupOf(t.c).id!==groupOf(ic).id;
-  t.fx=fid; if(doi)t.c=ic; delete open['fxc'+fid];
-  save(); flash('Đã tính "'+t.n+'" là khoản '+it.name+(doi?' — đổi sang nhóm '+labelOf(ic):'')+'.','ok');
+/* ---- Đối chiếu khoản cố định CHƯA TRẢ ĐỦ (Vy duyệt phác thảo 60, 29/12/2026) ----
+   Mở từ Tình hình thực hiện › Chi phí cố định › Chưa trả (nút Đối chiếu hoặc bấm đúp) và trang Chi phí cố định.
+   Trả tiền mặt thì không có số tài khoản để tự nhận; trả từng phần thì không gần số kế hoạch → Vy tick khoản chi đã trả.
+   Phần còn thiếu = kế hoạch − các lần app tự nhận. Khoản để chọn: chưa tính là cố định, cùng nhóm và ≤ phần còn thiếu,
+   hoặc khác nhóm mà lệch ≤ 30% phần còn thiếu; gần phần còn thiếu nhất lên đầu.
+   Ví dụ (số giả): kế hoạch 2.400.000, tự nhận 2.000.000 → còn thiếu 400.000; tick khoản 400.000 → đủ. */
+function fxGan(it,t){   /* khác nhóm thì đổi sang nhóm của khoản cố định, để nguyên thì bị đếm hai lần (lỗi yoga tháng 10) */
+  const ic=codeOf(it,t.d); t.fx=it.id; if(groupOf(t.c).id!==groupOf(ic).id)t.c=ic;
+}
+function fxdcSo(id){
+  const it=fxThang(cursor).find(x=>x.id===id); if(!it)return null;
+  const gid=groupOf(codeOf(it,cursor)).id, dung=fixedTxIds(cursor), pd=fixedPaid(it,cursor).rows, that=t=>{const g=txById()[t.id]; return g&&g.a===t.a;};
+  const tu=pd.filter(t=>t.fx!==id), tay=pd.filter(t=>t.fx===id), thieu=it.a-tu.reduce((s,t)=>s+t.a,0);
+  const ung=thieu<=0?[]:monthTx(cursor).filter(t=>t.t==='chi'&&!t._hoan&&!dung[t.id]&&!t.fx&&!t.mt&&!t.mh&&!t.quy&&!t.vq&&!t.dcId&&!t.nhm&&that(t)
+      &&(groupOf(t.c).id===gid?t.a<=thieu:Math.abs(t.a-thieu)<=thieu*0.3))
+    .sort((p,q)=>Math.abs(p.a-thieu)-Math.abs(q.a-thieu)||(p.d<q.d?1:-1)).slice(0,6);
+  return {it,gid,tu,tay,thieu,ds:tay.concat(ung)};
+}
+function fxdcMo(id){QF={loai:'fxdc',id}; qfVe();}
+function fxdcNoi(q){
+  const x=fxdcSo(q.id); if(!x)return '<h3>Không tìm thấy khoản này</h3><button class="qf-huy" onclick="qfDong()">Đóng</button>';
+  const it=x.it; if(!q.ch){q.ch={}; x.tay.forEach(t=>{q.ch[t.id]=1;});}
+  const tong=it.a-x.thieu+x.ds.reduce((s,t)=>s+(q.ch[t.id]?t.a:0),0), con=it.a-tong, khong=((DB.fxKhong||{})[ym(cursor)]||{})[it.id];
+  const phu=t=>ddmm(t.d)+' · '+esc(srcOf(t.s).n);
+  return '<h3>Đối chiếu khoản cố định</h3><p>'+esc(it.name)+' · '+MONTH(cursor.getMonth()).toLowerCase()+' · kế hoạch <b>'+money(it.a)+'</b></p>'
+    +(x.tu.length?'<div class="fxd-n">App tự nhận</div>'+x.tu.map(t=>'<div class="fxd-r"><span>'+esc(t.n)+'<small>'+phu(t)+'</small></span><b>'+money(t.a)+'</b></div>').join(''):'')
+    +(x.ds.length?'<div class="fxd-n">Chọn khoản đã trả</div><div class="qf-ch fxd-ch">'+x.ds.map(t=>'<button class="'+(q.ch[t.id]?'on':'')+'" aria-pressed="'+!!q.ch[t.id]+'" onclick="fxdcBam(\''+t.id+'\')"><span>'+esc(t.n)
+        +'<small>'+phu(t)+(groupOf(t.c).id!==x.gid?' · đang ở '+esc(labelOf(t.c)):'')+(t.a===(q.ch[t.id]?con+t.a:con)?' · <em class="fxd-du">đúng số còn thiếu</em>':'')+'</small></span><b>'+money(t.a)+'</b><i>✓</i></button>').join('')+'</div>'
+      :'<div class="fxd-n">Không có khoản chi nào phù hợp trong tháng này.</div>')
+    +'<div class="qf-xinfo fxd-kq"><span>Đã trả '+money(tong)+'</span><b class="'+(con===0?'zpx-duong':'zpx-cho')+'">'+(con>0?'còn thiếu '+money(con):con<0?'dư '+money(-con):'đủ')+'</b></div>'
+    +(x.ds.length?qfCuoi('fxdcLuu()','Lưu'):'<button class="qf-huy" onclick="qfDong()">Đóng</button>')
+    +(!x.tay.length?'<button class="qf-huy" onclick="fxdcKhong()">'+(khong?'Bỏ "tháng này không trả"':'Tháng này không trả')+'</button>':'');
+}
+function fxdcBam(id){
+  if(QF.ch[id])delete QF.ch[id]; else QF.ch[id]=1;
+  const e=document.querySelector('.fxd-ch'), y=e?e.scrollTop:0; qfVe(); const m=document.querySelector('.fxd-ch'); if(m)m.scrollTop=y;
+}
+function fxdcKhong(){const id=QF.id, k=((DB.fxKhong||{})[ym(cursor)]||{})[id]; QF=null; qfVe(); fxKhongL(id,k?0:1);}
+function fxdcLuu(){
+  const x=fxdcSo(QF.id); if(!x)return qfDong(); const ch=QF.ch||{}; let n=0;
+  x.ds.forEach(r=>{const t=txById()[r.id]; if(!t)return; if(ch[t.id]){n++; fxGan(x.it,t);} else if(t.fx===x.it.id)delete t.fx;});
+  /* chọn giao dịch đã trả thì thôi đánh dấu "tháng này không trả" */
+  const k=(DB.fxKhong||{})[ym(cursor)]; if(n&&k)delete k[x.it.id];
+  memoClear(); delete open['qfl-fa'+x.it.id]; delete open['qfl-fc'+x.it.id]; QFD='';
+  qfXong(n?'Đã đối chiếu "'+x.it.name+'" với '+n+' khoản Vy chọn.':'Không còn khoản nào Vy chọn cho "'+x.it.name+'".'); render();
 }
 function fxBo(fid){DB.txns.forEach(t=>{if(t.fx===fid&&t.d.slice(0,7)===ym(cursor))delete t.fx;}); save(); render();}
 function fxKhongL(fid,on){const k=ym(cursor); DB.fxKhong=Object.assign({},DB.fxKhong||{}); DB.fxKhong[k]=Object.assign({},DB.fxKhong[k]||{});
@@ -3162,11 +3191,11 @@ function vBudRun(inc){
     /* tháng đang mở: bấm một khoản → Sửa / Xóa xổ ngay dưới dòng, như dòng ZaloPay (phác thảo 56) */
     const dg=(x,v,g,k)=>{g=x.it.het?'đã xóa · không còn từ tháng sau':g; const ten='<span class="c3-n sm-wrap">'+esc(x.it.name)+(g?'<small>'+g+'</small>':'')+'</span><b>'+money(v)+'</b>';
       if(!suaFx||x.it.het)return '<div class="c3-r">'+ten+'</div>'; k=k+x.it.id;
-      return '<button class="c3-r qf-r'+(open[k]?' on':'')+'" data-qfl="'+k+'" onclick="qfDongMo(\''+k+'\')">'+ten+'</button><div class="xow" data-xo="'+k+'" data-open="'+(open[k]?1:0)+'"><div class="qf-ln">'+qfSX('fxs',x.it.id)+'</div></div>';};
+      return '<button class="c3-r qf-r'+(open[k]?' on':'')+'" data-qfl="'+k+'" onclick="qfDongMo(\''+k+'\')">'+ten+'</button><div class="xow" data-xo="'+k+'" data-open="'+(open[k]?1:0)+'"><div class="qf-ln">'+(k.indexOf('qfl-fc')===0?'<button class="fxd-nut" onclick="fxdcMo(\''+x.it.id+'\')">Đối chiếu</button>':'')+qfSX('fxs',x.it.id)+'</div></div>';};
     const da=pd.filter(x=>x.tien>0), cho=pd.filter(x=>x.ke>x.tien);
     h+='<div class="tk-bang hmd"><div class="ct-in">'+(items.length?ct2('fxda','Đã trả',fxDa,da.map(x=>dg(x,x.tien,x.tien<x.ke?'trong '+money(x.ke):'','qfl-fa')).join(''),da.length+' / '+items.length+' khoản')
       +ct2('fxcho','Chưa trả',fxTong-fxDa,cho.map(x=>dg(x,x.ke-x.tien,x.tien?'đã trả '+money(x.tien)+' / '+money(x.ke):'','qfl-fc')).join(''),cho.length?cho.length+' khoản':''):'<div class="c3-r">Chưa khai khoản cố định nào.</div>')+'</div>'
-      +(items.length&&suaFx?'<div class="stack-note"><span>Bấm một khoản để sửa hoặc xóa</span></div>':'')+'</div>';
+      +(items.length&&suaFx?'<div class="stack-note"><span>Bấm một khoản để '+(cho.length?'đối chiếu, sửa':'sửa')+' hoặc xóa</span></div>':'')+'</div>';
     h+='</div>';
   }
   h+=`</div>`;
@@ -5129,7 +5158,9 @@ function qfDongR(k,d,n,v,nut,cls){
 }
 const qfSX=(loai,id)=>'<button class="sua" onclick="qfMo(\''+loai+'\',\''+id+'\')">Sửa</button><button class="xoa" onclick="qfHoiXoa(\''+loai+'\',\''+id+'\')">Xóa</button>';
 let QFD='';
+let QFB=['',0];   /* bấm đúp vào khoản cố định chưa trả → mở thẳng hộp Đối chiếu */
 function qfDongMo(k){
+  const luc=Date.now(), dup=k.indexOf('qfl-fc')===0&&QFB[0]===k&&luc-QFB[1]<350; QFB=[k,luc]; if(dup)return fxdcMo(k.slice(6));
   const cu=QFD; if(cu&&cu!==k&&open[cu]){toggle(cu); const b=document.querySelector('[data-qfl="'+cu+'"]'); if(b)b.classList.remove('on');}
   toggle(k); QFD=open[k]?k:''; const b=document.querySelector('[data-qfl="'+k+'"]'); if(b)b.classList.toggle('on',!!open[k]);
 }
@@ -5389,6 +5420,7 @@ function qfMot(loai,id){
 function qfNoi(){
   const q=QF;
   if(MT_HOP.includes(q.loai))return mtNoi(q);
+  if(q.loai==='fxdc')return fxdcNoi(q);
   if(q.loai==='mtc')return mtcNoi(q);
   if(q.loai==='mh')return mhNoi(q);
   if(q.loai==='mhc')return mhcNoi(q);
@@ -6877,7 +6909,7 @@ function vInfo(){
    ['★ Không tính vào hạn mức nhóm','ô riêng, chỉ có ở khoản ★, dành cho khoản lớn bất thường: không làm nhóm vượt, không bị khấu trừ sang tháng sau, không ăn vào nhịp tiêu hay số còn được chi. Tiền vẫn ra thật nên vẫn ở (3) Thực chi (dòng "★ Ngoài hạn mức"), Cơ cấu chi tiêu và số dư. Ví dụ: Gia đình hạn mức 500.000, chi thường 800.000 cộng 2.000.000 ★ tích ô này → nhóm vượt 300.000, không phải 2.300.000. Không áp cho Tiết kiệm, Cho mượn, Trả nợ. Khoản ★ ghi trước bản này đã được tích sẵn để số không đổi.'],
    ['Nhóm vượt hạn mức ở Tổng kết tháng','mọi nhóm còn phải trừ sang tháng sau. Phải trừ = vượt của tháng đó + phần còn dồn từ các tháng trước. Trừ vào tháng sau = số thật sự trừ được theo số kỳ Vy chọn; phần còn lại dồn sang các tháng sau nữa. Ví dụ: vượt 600.000, còn dồn 300.000 → phải trừ 900.000; chia 3 kỳ thì tháng sau trừ 300.000, dồn 600.000.'],
    ['Nhóm vượt hạn mức khi chốt sổ','bắt buộc chọn từng nhóm vượt: bù từ nhóm còn dư (gõ bao nhiêu từ nhóm nào cũng được, không quá phần dư) hoặc trừ hết vào hạn mức tháng sau. Phần chưa bù trừ vào phần linh hoạt của tháng sau; trừ không hết thì dồn tiếp sang tháng kế. Phần bù ghi thành khoản bù trừ của tháng chốt.'],
-   ['Khoản cố định đã trả','tự nhận khi có giao dịch cùng mã tài khoản và cùng nhóm, hoặc đúng mục con của khoản cố định (vd Hóa đơn › A.I). Không tự nhận được thì Vy chọn giao dịch (khác nhóm thì app đổi sang nhóm của khoản cố định, để không đếm hai lần) hoặc chọn "tháng này không trả" — khi đó khoản đó không giữ chỗ trong hạn mức tháng.'],
+   ['Khoản cố định đã trả','tự nhận khi có giao dịch cùng mã tài khoản và cùng nhóm, hoặc đúng mục con của khoản cố định (vd Hóa đơn › A.I). Khoản chưa trả đủ (vd trả thêm bằng tiền mặt) thì ở Tình hình thực hiện › Chi phí cố định, Vy bấm khoản đó rồi bấm Đối chiếu, tick một hay nhiều khoản chi đã trả. Còn thiếu = kế hoạch − các lần đã trả. Danh sách gồm khoản chi cùng nhóm không lớn hơn phần còn thiếu, và khoản nhóm khác lệch không quá 30%. Ví dụ: kế hoạch 2.400.000, đã chuyển 2.000.000, tick thêm 400.000 tiền mặt là đủ; 400.000 đó thôi tính vào hạn mức nhóm. Khoản khác nhóm thì app đổi sang nhóm của khoản cố định, để không đếm hai lần. Vy cũng có thể chọn "tháng này không trả" — khi đó khoản đó không giữ chỗ trong hạn mức tháng.'],
    ['Tiền mua hộ','khi có người nhờ Vy mua giúp, Vy chuyển phần tiền cần giữ sang MB rồi gắn tag Mua hộ ở khoản chuyển đó (ghi mua gì, tiền từ khoản tiền vào nào). Phần mua hộ không tính vào thu, chi: khoản tiền vào chỉ còn phần dôi ra là Thực thu, khoản chi trả món hàng từ MB gắn tag Mua hộ cũng không vào (3) Thực chi, không vào hạn mức. Bảng (1)…(5) có dòng ± Tiền mua hộ = nhận để mua hộ − đã trả trong tháng, để (1) + (2) − (3) − (4) − (5) ± mua hộ vẫn khớp số dư cuối tháng. Ví dụ: nhận 500.000, chuyển MB giữ 120.000 + 370.000 → Thực thu Thu khác 10.000, dòng ± Tiền mua hộ +490.000; tháng sau trả món 120.000 từ MB → ± −120.000, Thực chi không đổi. MB xổ Đang giữ theo mục đích ghi món cần giữ; món trả xong chỉ còn ghi ở tháng trả.'],
    ['Sửa, xóa, thêm khoản cố định','ở Tình hình thực hiện › Chi phí cố định, Vy bấm một khoản để sửa hoặc xóa. Số mới chỉ áp từ tháng đang mở, tháng đã qua giữ số cũ. Xóa thì tháng này giữ phần đã trả, từ tháng sau không còn khoản đó. Ngân sách tháng này đã chốt thì khung giữ số lúc chốt, phần chênh ghi ở Phát sinh sau khi chốt: sửa giảm thì cộng, sửa tăng thì trừ, xóa thì cộng phần chưa trả, thêm khoản mới thì trừ số tiền khoản đó. Ví dụ: khoản 300.000 sửa còn 298.800 → +1.200; xóa khoản 1.000.000 đã trả 600.000 → +400.000; thêm khoản 200.000 → −200.000. Chưa chốt ngân sách thì sửa thẳng, không có Phát sinh.'],
    ['Đổi nguồn một khoản chuyển đã lưu','mở giao dịch ở tab Giao dịch, chọn lại Từ nguồn / Sang nguồn. Số dư hai nguồn tự tính lại; ngày, giờ, số tiền giữ nguyên. Ví dụ: 500.000 đang ghi Ví MoMo → BIDV, đổi Từ nguồn thành MB → Ví MoMo cộng lại 500.000, MB trừ 500.000, BIDV không đổi. Khoản chi hay thu thật ra là chuyển nguồn thì bấm vào nhóm, chọn mục "Chuyển giữa các nguồn". Đụng tháng đã chốt thì app hỏi lại.'],

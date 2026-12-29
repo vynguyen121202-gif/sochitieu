@@ -12,7 +12,7 @@ code=code.slice(0,code.indexOf("try{\n  const mf="));
 code+=`
 globalThis.__set=(db,cur)=>{DB=db;cursor=cur;tab='home';open={};msg='';pending=null;vhChon={};memoClear();};
 globalThis.__f={chainGaps,chainSuaB,chainPanel,chotLan,chotDoiChieu,khoiDoiChieuLai,khoiSoDu,nguonThang,balSrcAt,balances,
-  fixedPaid,fixedOfGroup,dongCoDinh,fxChon,fxKhongL,bangTien,quyGiu,quyNguoi,khoiQuyBao,khoiQuy,nguoiNo,debtTotals,quyBoLuu,quyGopLuu,
+  fixedPaid,fixedOfGroup,dongCoDinh,fxGan,fxdcSo,fxKhongL,bangTien,quyGiu,quyNguoi,khoiQuyBao,khoiQuy,nguoiNo,debtTotals,quyBoLuu,quyGopLuu,
   vhNhom,vhXem,vhXong,vhK,vhGo,khoiVuot,vhChonNguon,giuChot,layChot,noVuot,truVuot,avail,spentOf,vHome,alerts,thanhKhoan,khoiChot,chotCan};
 globalThis.__chain=k=>{open.chain=k;};
 globalThis.__vh=()=>vhChon;globalThis.__vhDat=v=>{vhChon=v;};globalThis.__xn=(v,b)=>{if(v!==undefined){chotXN=v;chotXNB=b;}return chotXN;};globalThis.__msg=()=>msg;globalThis.__db=()=>DB;`;
@@ -115,8 +115,8 @@ ctx.__set(db,T11);
 eq(F.fixedPaid(db.fixedItems[0],T11).tien,554444,'A.I (mục con hd_ai, không có mã tài khoản) → tự nhận 554.444');
 ok(F.dongCoDinh(db.fixedItems[0]).includes('cdx-o cdx-ok')&&F.dongCoDinh(db.fixedItems[0]).includes('24/11'),'hiện ✓ và "24/11"');
 eq(F.fixedPaid(db.fixedItems[1],T11).rows.map(t=>t.id),[2],'yoga (Sức khỏe, mã tài khoản) → tự nhận 11/11; thuốc Sức khỏe KHÔNG bị nhận nhầm');
-ok(F.dongCoDinh(db.fixedItems[2]).includes('Chọn giao dịch đã trả')&&F.dongCoDinh(db.fixedItems[2]).includes('Dây chuyền'),'Tiền nhà chưa nhận được → nút chọn, gợi ý khoản gần số tiền');
-F.fxChon('ft','4'); db=ctx.__db(); ctx.__set(db,T11);
+ok(F.dongCoDinh(db.fixedItems[2]).includes("fxdcMo('ft')")&&F.fxdcSo('ft').ds.some(t=>t.n==='Dây chuyền'),'Tiền nhà chưa nhận được → nút chọn, gợi ý khoản gần số tiền');
+F.fxGan(db.fixedItems[2],db.txns[3]); db=ctx.__db(); ctx.__set(db,T11);
 eq([db.txns[3].fx,db.txns[3].c],['ft','gd'],'Vy chọn → gắn khoản cố định, đổi sang nhóm của nó (tránh đếm hai lần)');
 eq(F.fixedOfGroup('gd',T11).da,500000,'Tiền nhà tính là đã trả');
 ok(F.dongCoDinh(db.fixedItems[2]).includes('Vy chọn'),'ghi "Vy chọn"');

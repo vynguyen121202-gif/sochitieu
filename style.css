@@ -1641,3 +1641,13 @@ button.c3-r.qf-r:active,button.c3-r.qf-r.on{background:var(--rowb)}
 .qp-hang .tg-ghi{display:inline;margin-left:8px}
 .mh-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--mhbg);color:var(--mhtx);font-size:11.5px;font-weight:600}
 .mh-xong{color:var(--ink-3);text-decoration:line-through;font-weight:500}
+
+/* Đối chiếu khoản cố định (phác thảo 60) */
+.qf-ln .fxd-nut{border:1px solid var(--jade);background:var(--jade);color:var(--onacc)}
+.fxd-n{font-size:12px;color:var(--ink-3);margin:12px 0 6px}
+.fxd-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 14px;font-size:14px}
+.fxd-r small{display:block;font-size:11.5px;color:var(--ink-3)}
+.fxd-r b,.fxd-ch b{font-weight:600;white-space:nowrap}
+.fxd-ch{max-height:38vh;overflow-y:auto}.fxd-ch button{padding:6px 14px}.fxd-ch button span{flex:1;min-width:0}
+.fxd-du{font-style:normal;font-weight:600;color:var(--pos)}
+.fxd-kq{margin:12px 0}
